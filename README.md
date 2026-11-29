@@ -1,6 +1,8 @@
 # BuggyRide — Smart Campus Mobility & 15-Minute Parking Quick-Exit Platform
 ### Amrapali University • Haldwani, Uttarakhand
 
+🔗 Live Demo: [Add Vercel Link Here]
+
 > A zero-hassle, high-trust campus carpool, bike-pool, electric buggy tracker, and 15-minute geo-fenced parking quick-exit gate pass platform built for college students, staff, and gate security.
 
 ---
@@ -14,10 +16,10 @@
    - AI Commute Analytics predicting peak gate clearance times, weather-based travel advisory, and carbon footprint reduction stats.
 
 2. **15-Minute Parking Quick-Exit Gate Pass (`GP-XXXX`)**:
-   - Dynamic animated countdown timer (900 seconds) for students parking in the outer two-wheeler lots.
-   - Anti-abuse guardrails: Daily quota enforcement (max 2 passes/day), cooldown period, and simulated 120-meter geo-fence check.
-   - Institutional accountability: Mandatory reason selection (Canteen run, ATM cash withdrawal, print shop, medical errand, library book exchange).
-   - Overdue penalty workflow with mandatory photo proof upload and Proctorial Board supervisor escalation.
+   - Dynamic animated 15-minute countdown timer (`15:00` / 900 seconds) for students stepping out to the outer two-wheeler or car parking lots.
+   - Anti-abuse guardrails: Daily quota enforcement (max 2 passes/day), cooldown period, and Haversine-based 120-meter campus gate geo-fence verification.
+   - Mandatory reason selection: *Forgot Helmet on Bike*, *Left Bag/Laptop in Parking*, *Vehicle Document Check*, or *Other*.
+   - Overdue workflow with mandatory return photo proof upload and escalation to the Chief Security Supervisor.
 
 3. **Real-time Synced Gate Security Guard Portal**:
    - Cross-tab synchronized state via React Context, `localStorage`, and `BroadcastChannel('buggyride_sync')`.
@@ -60,8 +62,8 @@
 
 ### 1. Clone & Install Dependencies
 ```bash
-git clone https://github.com/your-username/buggyride.git
-cd buggyride
+git clone https://github.com/rakeshrpandey012-droid/BuggyRide.git
+cd BuggyRide
 npm install
 ```
 
@@ -108,3 +110,18 @@ npx vercel
 |---|---|---|---|
 | Student | Aarav Sharma | 21041042 (B.Tech CSE) | Full Ride Booking, Gate Pass & Ride Buddies |
 | Security Guard | Suraj Singh | G-041 (Gate 1 Post) | Gate Verification Portal & Pass Audit |
+
+---
+
+## 👥 Project Team (B.Tech CSE — November 2026)
+
+**Department of Computer Science & Engineering**  
+**Amrapali Group of Institutes, Haldwani**
+
+| Sr. No. | Team Member | Branch |
+| :---: | :--- | :--- |
+| 1 | **Kunal Bhist** | B.Tech CSE |
+| 2 | **Rakesh Pandey** | B.Tech CSE |
+| 3 | **Gaurav Joshi** | B.Tech CSE |
+| 4 | **Mayank Danu** | B.Tech CSE |
+| 5 | **Abishek Chamiyal** | B.Tech CSE |
