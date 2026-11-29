@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useBuggyRide } from '../context/BuggyRideContext';
 import { CAMPUS_CONFIG } from '../config/campusConfig';
-import type { VehicleType, CampusConditionMode } from '../types';
+import type { VehicleType } from '../types';
 import { 
   PlusCircle, 
   Filter, 
@@ -14,6 +14,7 @@ import {
   AlertCircle,
   X
 } from 'lucide-react';
+import { Tilt3DCard } from '../components/Tilt3DCard';
 
 export const FindAndOfferRides: React.FC = () => {
   const { 
@@ -41,7 +42,7 @@ export const FindAndOfferRides: React.FC = () => {
   const [newVehicleType, setNewVehicleType] = useState<VehicleType>('bike');
   const [newVehicleModel, setNewVehicleModel] = useState<string>(user.vehicleModel || 'Royal Enfield 350');
   const [newVehiclePlate, setNewVehiclePlate] = useState<string>(user.vehiclePlate || `${CAMPUS_CONFIG.rtoPrefix}DX-4412`);
-  const [newDepartureTime, setNewDepartureTime] = useState<string>('11:00 AM');
+  const [newDepartureTime, setNewDepartureTime] = useState<string>('11:00');
   const [newSeats, setNewSeats] = useState<number>(1);
   const [newPrice, setNewPrice] = useState<number>(40);
   const [newSpareHelmet, setNewSpareHelmet] = useState<boolean>(user.hasExtraHelmet);
@@ -79,13 +80,15 @@ export const FindAndOfferRides: React.FC = () => {
 
   const handleOfferRideSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const [hour, minute] = newDepartureTime.split(':').map(Number);
+    const departureTime = `${String(hour % 12 || 12).padStart(2, '0')}:${String(minute).padStart(2, '0')} ${hour >= 12 ? 'PM' : 'AM'}`;
     offerRide({
       from: newFrom,
       to: newTo,
       vehicleType: newVehicleType,
       vehicleModel: newVehicleModel,
       vehiclePlate: newVehiclePlate,
-      departureTime: newDepartureTime,
+      departureTime,
       totalSeats: Number(newSeats),
       spareHelmetIncluded: newSpareHelmet,
       pricePerSeat: Number(newPrice),
@@ -307,12 +310,10 @@ export const FindAndOfferRides: React.FC = () => {
                 return (
                   <div
                     key={ride.id}
-                    className="p-5 rounded-2xl bg-[#FFFFFF] dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1F2937] hover:border-emerald-500/40 dark:hover:border-emerald-500/40 transition-all duration-200 shadow-xs hover:shadow-[0_12px_32px_rgba(16,185,129,0.18)] hover:-translate-y-1 space-y-4 animate-card-mount opacity-0"
-                    style={{
-                      animationDelay: `${index * 80}ms`,
-                      animationFillMode: 'forwards',
-                    }}
+                    className="stagger-item"
+                    style={{ '--stagger': index } as React.CSSProperties}
                   >
+                  <Tilt3DCard className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs transition-all duration-200 hover:border-emerald-500/40 hover:shadow-[0_12px_32px_rgba(16,185,129,0.18)] dark:border-[#1F2937] dark:bg-[#111827]">
                     {/* Header info */}
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3">
@@ -450,6 +451,7 @@ export const FindAndOfferRides: React.FC = () => {
                       </div>
 
                     </div>
+                  </Tilt3DCard>
                   </div>
                 );
               })
@@ -598,7 +600,7 @@ export const FindAndOfferRides: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
                   <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
                     Vehicle Type
@@ -669,6 +671,34 @@ export const FindAndOfferRides: React.FC = () => {
                     value={newVehiclePlate}
                     onChange={e => setNewVehiclePlate(e.target.value)}
                     className="w-full rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 p-2.5 text-gray-900 dark:text-white font-mono uppercase"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                    Departure Time
+                  </label>
+                  <input
+                    type="time"
+                    required
+                    value={newDepartureTime}
+                    onChange={e => setNewDepartureTime(e.target.value)}
+                    className="w-full rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 p-2.5 text-gray-900 dark:text-white font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                    Ride Notes
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={120}
+                    value={newNotes}
+                    onChange={e => setNewNotes(e.target.value)}
+                    placeholder="Pickup details or route notes"
+                    className="w-full rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 p-2.5 text-gray-900 dark:text-white"
                   />
                 </div>
               </div>

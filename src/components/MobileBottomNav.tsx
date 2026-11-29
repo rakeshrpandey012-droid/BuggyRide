@@ -16,7 +16,7 @@ export const MobileBottomNav: React.FC = () => {
   return (
     <nav
       aria-label="Mobile Bottom Navigation"
-      className="fixed bottom-0 inset-x-0 z-40 xl:hidden bg-white/90 dark:bg-[#111827]/95 backdrop-blur-lg border-t border-[#E2E8F0] dark:border-slate-800 px-2 py-1.5 shadow-[0_-8px_24px_rgba(0,0,0,0.08)]"
+      className="fixed bottom-0 inset-x-0 z-40 xl:hidden bg-white/90 dark:bg-[#111827]/95 backdrop-blur-lg border-t border-[#E2E8F0] dark:border-slate-800 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(0,0,0,0.08)]"
     >
       <div className="max-w-md mx-auto grid grid-cols-5 gap-1">
         {items.map((item) => {

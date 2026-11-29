@@ -228,7 +228,7 @@ export const Navbar: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab('gate-pass')}
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-[#F59E0B] hover:bg-[#D97706] text-[#0F172A] font-bold text-xs whitespace-nowrap transition-all shadow-xs active:scale-95 cursor-pointer shrink-0"
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-[#F59E0B] hover:bg-[#D97706] text-[#0F172A] font-bold text-xs whitespace-nowrap transition-all shadow-xs active:scale-95 cursor-pointer shrink-0"
             >
               <QrCode className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden sm:inline">Quick Exit Pass</span>

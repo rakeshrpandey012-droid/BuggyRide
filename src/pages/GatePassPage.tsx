@@ -6,17 +6,13 @@ import type { GatePassReason } from '../types';
 import { QRCodeSVG } from 'qrcode.react';
 import { 
   Clock, 
-  MapPin, 
   CheckCircle, 
   QrCode, 
   History, 
   Navigation,
   CheckCircle2,
   Camera,
-  AlertTriangle,
-  Upload,
-  WifiOff,
-  ShieldAlert
+  AlertTriangle
 } from 'lucide-react';
 
 import { HaldwaniCampusMap } from '../components/HaldwaniCampusMap';
@@ -68,7 +64,10 @@ export const GatePassPage: React.FC = () => {
   }, [activeGatePass]);
 
   // Selected gate object
-  const currentGate = CAMPUS_CONFIG.campusGates.find(g => g.id === selectedGateId) || CAMPUS_CONFIG.campusGates[0];
+  const selectedGate = CAMPUS_CONFIG.campusGates.find(g => g.id === selectedGateId) || CAMPUS_CONFIG.campusGates[0];
+  const currentGate = activeGatePass
+    ? CAMPUS_CONFIG.campusGates.find(g => g.id === activeGatePass.gateId) || selectedGate
+    : selectedGate;
 
   // GPS verification using Haversine formula
   const handleCheckGeo = () => {
@@ -179,7 +178,7 @@ export const GatePassPage: React.FC = () => {
     reason: activeGatePass?.reason || reason,
     vehiclePlate: activeGatePass?.vehiclePlate || vehiclePlate,
     gate: currentGate.name,
-    expiresAt: activeGatePass?.expiresAt || Date.now() + 15 * 60 * 1000,
+    expiresAt: activeGatePass?.expiresAt || 0,
   });
 
   return (
@@ -202,14 +201,26 @@ export const GatePassPage: React.FC = () => {
         </div>
 
         {/* Daily Quota Pill */}
-        <div className="flex items-center gap-2">
-          <span className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${
-            remainingDailyPasses > 0
-              ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
-              : 'bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-300 border-red-300 dark:border-red-800'
-          }`}>
-            🎟️ {remainingDailyPasses} of {CAMPUS_CONFIG.dailyGatePassQuota} Daily Passes Remaining
-          </span>
+        <div className="min-w-52 space-y-1.5 rounded-xl border border-slate-200 bg-white/80 px-3 py-2 dark:border-slate-800 dark:bg-slate-900/80">
+          <div className="flex items-center justify-between gap-3 text-[11px]">
+            <span className="font-semibold text-slate-600 dark:text-slate-300">Daily pass quota</span>
+            <span className={`font-mono font-bold ${remainingDailyPasses > 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+              {remainingDailyPasses} / {CAMPUS_CONFIG.dailyGatePassQuota} left
+            </span>
+          </div>
+          <div
+            className="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
+            role="progressbar"
+            aria-label="Daily gate pass quota used"
+            aria-valuemin={0}
+            aria-valuemax={CAMPUS_CONFIG.dailyGatePassQuota}
+            aria-valuenow={CAMPUS_CONFIG.dailyGatePassQuota - remainingDailyPasses}
+          >
+            <div
+              className={`h-full rounded-full transition-[width] duration-300 ${remainingDailyPasses > 0 ? 'bg-emerald-500' : 'bg-red-500'}`}
+              style={{ width: `${((CAMPUS_CONFIG.dailyGatePassQuota - remainingDailyPasses) / CAMPUS_CONFIG.dailyGatePassQuota) * 100}%` }}
+            />
+          </div>
         </div>
       </div>
 
@@ -237,12 +248,13 @@ export const GatePassPage: React.FC = () => {
                   Select University Gate Outpost:
                 </label>
                 <select
-                  value={selectedGateId}
+                  value={activeGatePass?.gateId || selectedGateId}
+                  disabled={!!activeGatePass}
                   onChange={e => {
                     setSelectedGateId(e.target.value);
                     if (indoorOverride) setDistanceMeters(42);
                   }}
-                  className="w-full rounded-xl bg-gray-50 dark:bg-gray-800/80 border border-gray-300 dark:border-gray-700 p-3 text-gray-900 dark:text-white font-medium"
+                  className="w-full rounded-xl bg-gray-50 dark:bg-gray-800/80 border border-gray-300 dark:border-gray-700 p-3 text-gray-900 dark:text-white font-medium disabled:cursor-not-allowed disabled:opacity-70"
                 >
                   {CAMPUS_CONFIG.campusGates.map(gate => (
                     <option key={gate.id} value={gate.id}>
@@ -489,7 +501,7 @@ export const GatePassPage: React.FC = () => {
                       includeMargin={false}
                     />
                     {/* Animated Laser Scan-Line Sweep */}
-                    <div className="absolute inset-x-2 h-0.5 bg-emerald-500/80 shadow-[0_0_8px_#10B981] animate-qr-laser pointer-events-none" />
+                    <div className="scan-line absolute inset-x-2 h-0.5 bg-emerald-500/80 shadow-[0_0_8px_#10B981] pointer-events-none" />
                   </div>
                 </div>
 

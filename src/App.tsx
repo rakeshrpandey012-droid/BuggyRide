@@ -1,27 +1,31 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { useBuggyRide } from './context/BuggyRideContext';
 import { Navbar } from './components/Navbar';
 import { ToastContainer } from './components/ToastAndModals';
 import { BuggyPreloader } from './components/BuggyPreloader';
 import { MobileBottomNav } from './components/MobileBottomNav';
-
-// Pages
-import { LandingPage } from './pages/LandingPage';
-import { FindAndOfferRides } from './pages/FindAndOfferRides';
-import { GatePassPage } from './pages/GatePassPage';
-import { GuardPortal } from './pages/GuardPortal';
-import { RideBuddies } from './pages/RideBuddies';
-import { LiveTrackerSafety } from './pages/LiveTrackerSafety';
-import { StudentProfile } from './pages/StudentProfile';
-import { AuthPage } from './pages/AuthPage';
 import { DemoControlsDrawer } from './components/DemoControlsDrawer';
+import { PageSkeleton } from './components/MotionPrimitives';
+
+const LandingPage = lazy(() => import('./pages/LandingPage').then(module => ({ default: module.LandingPage })));
+const FindAndOfferRides = lazy(() => import('./pages/FindAndOfferRides').then(module => ({ default: module.FindAndOfferRides })));
+const GatePassPage = lazy(() => import('./pages/GatePassPage').then(module => ({ default: module.GatePassPage })));
+const GuardPortal = lazy(() => import('./pages/GuardPortal').then(module => ({ default: module.GuardPortal })));
+const RideBuddies = lazy(() => import('./pages/RideBuddies').then(module => ({ default: module.RideBuddies })));
+const LiveTrackerSafety = lazy(() => import('./pages/LiveTrackerSafety').then(module => ({ default: module.LiveTrackerSafety })));
+const StudentProfile = lazy(() => import('./pages/StudentProfile').then(module => ({ default: module.StudentProfile })));
+const AuthPage = lazy(() => import('./pages/AuthPage').then(module => ({ default: module.AuthPage })));
 
 export const AppContent: React.FC = () => {
   const { activeTab } = useBuggyRide();
 
   // 3D Campus Preloader (shows once per session, or on Replay Intro)
   const [showLoading, setShowLoading] = useState<boolean>(() => {
-    return !sessionStorage.getItem('buggyride_intro_seen');
+    try {
+      return !window.sessionStorage.getItem('buggyride_intro_seen');
+    } catch {
+      return false;
+    }
   });
 
   useEffect(() => {
@@ -30,10 +34,14 @@ export const AppContent: React.FC = () => {
     return () => window.removeEventListener('buggyride:replay-intro', handleReplay);
   }, []);
 
-  const handleLoadingComplete = () => {
-    sessionStorage.setItem('buggyride_intro_seen', 'true');
+  const handleLoadingComplete = useCallback(() => {
+    try {
+      window.sessionStorage.setItem('buggyride_intro_seen', 'true');
+    } catch {
+      // The intro is optional when storage is disabled.
+    }
     setShowLoading(false);
-  };
+  }, []);
 
   return (
     <>
@@ -62,7 +70,9 @@ export const AppContent: React.FC = () => {
       {/* Full-viewport AuthPage if selected */}
       {activeTab === 'auth' ? (
         <>
-          <AuthPage />
+          <Suspense fallback={<PageSkeleton />}>
+            <AuthPage />
+          </Suspense>
           <ToastContainer />
           <DemoControlsDrawer />
         </>
@@ -73,8 +83,9 @@ export const AppContent: React.FC = () => {
           <Navbar />
 
           {/* Main Page Body Container with Crisp 320ms Page Enter & Mobile Bottom Clearance */}
-          <main className="flex-1 max-w-[1280px] w-full mx-auto px-3.5 sm:px-6 pt-5 sm:pt-8 pb-24 xl:pb-10">
-            <div key={activeTab} className="animate-page-enter">
+          <main className="flex-1 max-w-[1440px] w-full mx-auto px-3.5 sm:px-6 pt-5 sm:pt-8 pb-24 xl:pb-10">
+            <Suspense fallback={<PageSkeleton />}>
+              <div key={activeTab} className="animate-page-enter">
               {activeTab === 'home' && <LandingPage />}
               {activeTab === 'find-rides' && <FindAndOfferRides />}
               {activeTab === 'gate-pass' && <GatePassPage />}
@@ -82,7 +93,8 @@ export const AppContent: React.FC = () => {
               {activeTab === 'ride-buddies' && <RideBuddies />}
               {activeTab === 'live-tracker' && <LiveTrackerSafety />}
               {activeTab === 'profile' && <StudentProfile />}
-            </div>
+              </div>
+            </Suspense>
           </main>
 
           {/* Mobile Glassmorphic Bottom Navigation Bar */}
@@ -96,7 +108,7 @@ export const AppContent: React.FC = () => {
 
           {/* Human-built Trust Signals Minimal Footer */}
           <footer className="border-t border-[#E2E8F0] dark:border-[#1F2937] py-6 bg-white/80 dark:bg-[#111827]/80 backdrop-blur-md mt-auto">
-            <div className="max-w-[1280px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-500 dark:text-gray-400">
+            <div className="max-w-[1440px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-500 dark:text-gray-400">
               <div className="flex items-center gap-2">
                 <span className="font-bold text-[#0F172A] dark:text-[#F8FAFC]">🏍️ BuggyRide v1.0.0</span>
                 <span>•</span>

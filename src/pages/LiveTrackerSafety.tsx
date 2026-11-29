@@ -10,9 +10,7 @@ import {
   ShieldAlert, 
   IndianRupee, 
   Fuel, 
-  Radio,
   Sparkles,
-  TrendingUp,
   Clock,
   MapPin
 } from 'lucide-react';
@@ -43,12 +41,14 @@ export const LiveTrackerSafety: React.FC = () => {
 
   // Trip simulation step timer
   useEffect(() => {
-    let interval: any = null;
+    let interval: number | undefined;
     if (isSimulating) {
-      interval = setInterval(() => {
+      interval = window.setInterval(() => {
         setTripProgress(prev => {
           if (prev >= 98) {
             setIsSimulating(false);
+            setDistanceRemainingKm(0);
+            setEtaMinutes(0);
             return 100;
           }
           const next = prev + 1.5;
@@ -60,7 +60,9 @@ export const LiveTrackerSafety: React.FC = () => {
         });
       }, 1000);
     }
-    return () => clearInterval(interval);
+    return () => {
+      if (interval !== undefined) window.clearInterval(interval);
+    };
   }, [isSimulating]);
 
   // Fuel calculation
@@ -121,6 +123,64 @@ export const LiveTrackerSafety: React.FC = () => {
         </button>
       </div>
 
+      <section className="grid grid-cols-1 gap-4 rounded-2xl border border-slate-200/80 border-t-white/90 bg-white/90 p-5 shadow-sm backdrop-blur-md dark:border-slate-800 dark:border-t-white/10 dark:bg-[#111827]/90 lg:grid-cols-[1fr_auto] lg:items-center">
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="relative flex h-2.5 w-2.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60" />
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-600" />
+              </span>
+              <h2 className="font-display text-sm font-bold text-slate-900 dark:text-white">Live trip simulation</h2>
+            </div>
+            <span className="font-mono text-xs font-semibold text-slate-500 dark:text-slate-400">
+              {tripProgress >= 100 ? 'ARRIVED' : `${Math.round(tripProgress)}% complete`}
+            </span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-amber-400 transition-[width] duration-700"
+              style={{ width: `${tripProgress}%` }}
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+            {checkpoints.map(checkpoint => (
+              <span key={checkpoint.name} className={`inline-flex items-center gap-1.5 ${checkpoint.passed ? 'text-emerald-600 dark:text-emerald-400' : ''}`}>
+                <MapPin className="h-3.5 w-3.5" />
+                {checkpoint.name}
+              </span>
+            ))}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+          <div className="mr-auto flex gap-3 text-xs lg:mr-2">
+            <span className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400"><Clock className="h-3.5 w-3.5" /><strong className="font-mono text-slate-900 dark:text-white">{etaMinutes}m</strong> ETA</span>
+            <span className="text-slate-500 dark:text-slate-400"><strong className="font-mono text-slate-900 dark:text-white">{distanceRemainingKm.toFixed(1)} km</strong> left</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsSimulating(value => !value)}
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-emerald-600 px-4 text-xs font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-emerald-700 active:scale-[0.97]"
+          >
+            {isSimulating ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+            {isSimulating ? 'Pause trip' : tripProgress >= 100 ? 'Run again' : 'Start trip'}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setIsSimulating(false);
+              setTripProgress(0);
+              setEtaMinutes(27);
+              setDistanceRemainingKm(12);
+            }}
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 px-3 text-xs font-bold text-slate-700 transition hover:bg-slate-50 active:scale-[0.97] dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            <RotateCcw className="h-4 w-4" />
+            Reset
+          </button>
+        </div>
+      </section>
+
       {/* MODULE 5: AI Peak-Hour Congestion & Smart Commute Predictor Strip */}
       <div className="p-5 sm:p-6 rounded-2xl bg-white/90 dark:bg-[#111827]/90 backdrop-blur-md border border-[#E2E8F0] dark:border-slate-800 border-t-white/80 dark:border-t-white/10 shadow-sm space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-gray-100 dark:border-gray-800">
@@ -139,52 +199,79 @@ export const LiveTrackerSafety: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2 text-xs">
-            <span className="px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold">
-              💡 Smart Tip: Leave 12m early via Gate 2 to avoid 78% traffic
-            </span>
+            <div className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800" role="tablist" aria-label="Commute insights">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeInsightTab === 'forecast'}
+                onClick={() => setActiveInsightTab('forecast')}
+                className={`rounded-lg px-3 py-1.5 font-semibold transition-colors ${activeInsightTab === 'forecast' ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'text-slate-500 dark:text-slate-400'}`}
+              >
+                Forecast
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeInsightTab === 'routes'}
+                onClick={() => setActiveInsightTab('routes')}
+                className={`rounded-lg px-3 py-1.5 font-semibold transition-colors ${activeInsightTab === 'routes' ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'text-slate-500 dark:text-slate-400'}`}
+              >
+                Routes
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Visual Bar Chart of Congestion Across Hours */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-xs font-semibold text-gray-500">
-            <span>Gate Congestion Index Throughout the Day</span>
-            <span>Current Forecast: High Demand at 09:00 AM Exam Slots</span>
-          </div>
+        {/* Forecast and route insight panels */}
+        {activeInsightTab === 'forecast' ? (
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-gray-500">
+              <span>Gate Congestion Index Throughout the Day</span>
+              <span>High demand at 09:00 AM exam slots</span>
+            </div>
+            <div className="grid grid-cols-4 gap-2 pt-2 sm:grid-cols-8">
+              {rushHourData.map((slot, idx) => {
+                let barColor = 'bg-emerald-500';
+                if (slot.congestionPct > 80) barColor = 'bg-red-500';
+                else if (slot.congestionPct > 60) barColor = 'bg-amber-500';
 
-          <div className="grid grid-cols-4 sm:grid-cols-8 gap-2 pt-2">
-            {rushHourData.map((slot, idx) => {
-              let barColor = 'bg-emerald-500';
-              if (slot.congestionPct > 80) barColor = 'bg-red-500';
-              else if (slot.congestionPct > 60) barColor = 'bg-amber-500';
-
-              return (
-                <div key={idx} className="flex flex-col items-center gap-1.5 p-2 rounded-xl bg-gray-50 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800">
-                  <span className="text-[10px] font-mono text-gray-400">{slot.hour}</span>
-                  
-                  {/* Vertical bar */}
-                  <div className="w-full h-20 bg-gray-200 dark:bg-gray-700 rounded-lg flex flex-col justify-end p-0.5 overflow-hidden">
-                    <div 
-                      className={`w-full rounded-md transition-all duration-500 ${barColor}`} 
-                      style={{ height: `${slot.congestionPct}%` }}
-                    />
+                return (
+                  <div key={slot.hour} className="flex flex-col items-center gap-1.5 rounded-xl border border-gray-100 bg-gray-50 p-2 dark:border-gray-800 dark:bg-gray-800/40">
+                    <span className="text-[10px] font-mono text-gray-400">{slot.hour}</span>
+                    <div className="flex h-20 w-full flex-col justify-end overflow-hidden rounded-lg bg-gray-200 p-0.5 dark:bg-gray-700">
+                      <div
+                        className={`animate-chart-bar w-full rounded-md ${barColor}`}
+                        style={{ height: `${slot.congestionPct}%`, '--stagger': idx } as React.CSSProperties}
+                      />
+                    </div>
+                    <span className="font-display text-xs font-extrabold text-gray-900 dark:text-white">{slot.congestionPct}%</span>
+                    <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold ${
+                      slot.level === 'Critical' || slot.level === 'Peak' ? 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300' :
+                      slot.level === 'High' ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300' :
+                      'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                    }`}>
+                      {slot.level}
+                    </span>
                   </div>
-
-                  <span className="font-display font-extrabold text-xs text-gray-900 dark:text-white">
-                    {slot.congestionPct}%
-                  </span>
-                  <span className={`text-[9px] font-bold px-1.5 py-0.2 rounded-full ${
-                    slot.level === 'Critical' || slot.level === 'Peak' ? 'bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300' :
-                    slot.level === 'High' ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300' :
-                    'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
-                  }`}>
-                    {slot.level}
-                  </span>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {CAMPUS_CONFIG.officialBuggyRoutes.map((route, index) => (
+              <div
+                key={route.id}
+                className="stagger-item rounded-xl border border-emerald-100 bg-emerald-50/70 p-4 dark:border-emerald-900/50 dark:bg-emerald-950/25"
+                style={{ '--stagger': index } as React.CSSProperties}
+              >
+                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">{route.id} · {route.distanceKm} km</span>
+                <h3 className="mt-1 font-display text-sm font-bold text-slate-900 dark:text-white">{route.name}</h3>
+                <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Every {route.frequencyMinutes} min · ₹{route.fareInr} · {route.isCovered ? 'Covered' : 'Open-air'}</p>
+              </div>
+            ))}
+          </div>
+        )}
 
       </div>
 
@@ -210,25 +297,6 @@ export const LiveTrackerSafety: React.FC = () => {
             <HaldwaniCampusMap initialMode="city" height="420px" showSimControls={true} />
           </div>
 
-          {/* Official Buggy Shuttle Route Info */}
-          <div className="p-5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/50 space-y-3">
-            <div className="flex items-center justify-between">
-              <h4 className="font-bold text-xs text-emerald-950 dark:text-emerald-200 flex items-center gap-2">
-                <span>⚡ {CAMPUS_CONFIG.universityShortName} Official Buggy Routes</span>
-              </h4>
-              <span className="text-[10px] text-emerald-700 font-mono">₹10–₹15 Fixed Fare</span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              {CAMPUS_CONFIG.officialBuggyRoutes.map(b => (
-                <div key={b.id} className="p-2.5 rounded-xl bg-white dark:bg-gray-900 border border-emerald-100 dark:border-emerald-800/40 text-[11px] space-y-1">
-                  <span className="font-bold text-gray-900 dark:text-white block">{b.name}</span>
-                  <span className="text-gray-500 dark:text-gray-400 block text-[10px]">Freq: Every {b.frequencyMinutes}m</span>
-                  <span className="text-emerald-600 font-bold block">₹{b.fareInr}</span>
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
 
         {/* Right: Working Automatic UPI Fuel Cost Splitter */}

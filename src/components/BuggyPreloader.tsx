@@ -17,11 +17,21 @@ export const BuggyPreloader: React.FC<BuggyPreloaderProps> = ({ onComplete }) =>
   ];
 
   useEffect(() => {
-    const start = Date.now();
-    const duration = 1350; // 1.35s crisp intro
+    const start = performance.now();
+    const duration = 1400;
+    let frameId = 0;
+    let exitTimer = 0;
+    let hasCompleted = false;
 
-    const frame = () => {
-      const elapsed = Date.now() - start;
+    const finish = () => {
+      if (hasCompleted) return;
+      hasCompleted = true;
+      setIsExiting(true);
+      exitTimer = window.setTimeout(onComplete, 200);
+    };
+
+    const frame = (now: number) => {
+      const elapsed = Math.max(0, now - start);
       const pct = Math.min(100, Math.round((elapsed / duration) * 100));
       setProgress(pct);
 
@@ -29,32 +39,30 @@ export const BuggyPreloader: React.FC<BuggyPreloaderProps> = ({ onComplete }) =>
       else if (pct >= 38) setPhase(1);
 
       if (pct < 100) {
-        requestAnimationFrame(frame);
+        frameId = requestAnimationFrame(frame);
       } else {
-        setTimeout(() => {
-          setIsExiting(true);
-          setTimeout(onComplete, 260);
-        }, 120);
+        finish();
       }
     };
 
-    const rafId = requestAnimationFrame(frame);
+    frameId = requestAnimationFrame(frame);
 
-    // Guaranteed fallback timeout (1500ms max) so preloader never traps the screen
-    const hardFallback = setTimeout(() => {
-      setIsExiting(true);
-      setTimeout(onComplete, 200);
-    }, 1500);
+    const hardFallback = window.setTimeout(() => {
+      setProgress(100);
+      finish();
+    }, 2000);
 
     return () => {
-      cancelAnimationFrame(rafId);
+      cancelAnimationFrame(frameId);
+      window.clearTimeout(exitTimer);
       clearTimeout(hardFallback);
     };
   }, [onComplete]);
 
   const handleSkip = () => {
+    if (isExiting) return;
     setIsExiting(true);
-    setTimeout(onComplete, 200);
+    window.setTimeout(onComplete, 200);
   };
 
   return (
@@ -62,6 +70,9 @@ export const BuggyPreloader: React.FC<BuggyPreloaderProps> = ({ onComplete }) =>
       className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#090D16] text-[#F8FAFC] overflow-hidden select-none transition-all duration-300 ${
         isExiting ? 'opacity-0 scale-105 pointer-events-none' : 'opacity-100 scale-100'
       }`}
+      role="dialog"
+      aria-modal="true"
+      aria-label="BuggyRide campus loading"
     >
       {/* Ambient Radial Mesh */}
       <div
@@ -75,6 +86,7 @@ export const BuggyPreloader: React.FC<BuggyPreloaderProps> = ({ onComplete }) =>
       {/* Subtle Skip Button */}
       <button
         onClick={handleSkip}
+        type="button"
         className="absolute top-6 right-6 z-20 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-mono text-gray-400 hover:text-white transition-colors cursor-pointer"
       >
         <span>Skip</span>
@@ -166,7 +178,14 @@ export const BuggyPreloader: React.FC<BuggyPreloaderProps> = ({ onComplete }) =>
           <span className="font-mono text-2xl font-bold text-emerald-400 tabular-nums">
             {progress}%
           </span>
-          <div className="w-44 h-1.5 rounded-full bg-white/10 overflow-hidden">
+          <div
+            className="w-44 h-1.5 rounded-full bg-white/10 overflow-hidden"
+            role="progressbar"
+            aria-label="Loading BuggyRide"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progress}
+          >
             <div
               className="h-full bg-gradient-to-r from-emerald-500 to-amber-400 rounded-full transition-all duration-75"
               style={{ width: `${progress}%` }}

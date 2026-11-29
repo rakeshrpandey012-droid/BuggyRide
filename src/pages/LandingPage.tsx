@@ -7,13 +7,8 @@ import {
   Car, 
   Clock, 
   ShieldCheck, 
-  Users, 
   MapPin, 
-  Leaf, 
-  CheckCircle2, 
   ChevronRight,
-  Sparkles,
-  AlertCircle
 } from 'lucide-react';
 
 export const LandingPage: React.FC = () => {
@@ -170,6 +165,41 @@ export const LandingPage: React.FC = () => {
               {pulseMetrics.totalCo2SavedKg} <span className="text-xs font-sans font-normal text-gray-500">kg CO₂</span>
             </p>
           </div>
+        </div>
+      </section>
+
+      <section className="space-y-4">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-600 dark:text-emerald-400">
+            Your next trip, made simple
+          </p>
+          <h2 className="mt-1 font-display text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
+            Three steps from here to there
+          </h2>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {[
+            { title: 'Choose your ride', detail: 'Find a verified campus ride and a seat that fits your route.', icon: Car, tab: 'find-rides' },
+            { title: 'Meet with confidence', detail: 'Use your pickup OTP and check the vehicle details before you go.', icon: ShieldCheck, tab: 'find-rides' },
+            { title: 'Keep your pass handy', detail: 'Need your parking lot? Generate a timed Gate 1 quick-exit pass.', icon: Clock, tab: 'gate-pass' },
+          ].map(({ title, detail, icon: Icon, tab }, index) => (
+            <button
+              key={title}
+              type="button"
+              onClick={() => setActiveTab(tab)}
+              className="stagger-item group flex min-h-32 items-start gap-4 rounded-2xl border border-slate-200/80 border-t-white/90 bg-white/80 p-4 text-left shadow-sm backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-lg active:scale-[0.98] dark:border-slate-800 dark:border-t-white/10 dark:bg-[#111827]/85"
+              style={{ '--stagger': index } as React.CSSProperties}
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 transition-transform group-hover:scale-105 dark:bg-emerald-950/60 dark:text-emerald-400">
+                <Icon className="h-5 w-5" />
+              </span>
+              <span className="min-w-0">
+                <span className="block font-display text-sm font-bold text-slate-900 dark:text-white">{title}</span>
+                <span className="mt-1 block text-xs leading-relaxed text-slate-500 dark:text-slate-400">{detail}</span>
+              </span>
+              <ArrowRight className="ml-auto mt-1 h-4 w-4 shrink-0 text-emerald-600 transition-transform group-hover:translate-x-1 dark:text-emerald-400" />
+            </button>
+          ))}
         </div>
       </section>
 

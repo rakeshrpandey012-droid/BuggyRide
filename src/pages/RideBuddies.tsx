@@ -1,9 +1,7 @@
 import React, { useState } from 'react';
 import { useBuggyRide } from '../context/BuggyRideContext';
 import { CAMPUS_CONFIG } from '../config/campusConfig';
-import type { Buddy } from '../types';
 import { 
-  Users, 
   Search, 
   UserPlus, 
   Check, 
@@ -60,9 +58,10 @@ export const RideBuddies: React.FC = () => {
     sendMessageToBuddy(selectedBuddy.id, chipText, true);
   };
 
-  const handleInviteToRide = (buddy: Buddy) => {
+  const handleInviteToRide = (buddy: typeof buddies[number]) => {
     setSelectedBuddyId(buddy.id);
     setActiveSubTab('circle');
+    setMobilePane('chat');
     sendMessageToBuddy(
       buddy.id, 
       `Hey ${buddy.name.split(' ')[0]}! Are you heading along ${buddy.dailyRoute} today? Want to pool together with BuggyRide?`,
@@ -219,6 +218,18 @@ export const RideBuddies: React.FC = () => {
                               </>
                             )}
                           </button>
+                          {!buddy.isConnected && (
+                            <button
+                              type="button"
+                              onClick={event => {
+                                event.stopPropagation();
+                                handleInviteToRide(buddy);
+                              }}
+                              className="rounded-lg bg-emerald-600 px-2 py-1 text-[10px] font-bold text-white transition-colors hover:bg-emerald-700 active:scale-95"
+                            >
+                              Invite
+                            </button>
+                          )}
                         </div>
                       </div>
 
@@ -307,7 +318,7 @@ export const RideBuddies: React.FC = () => {
                 return (
                   <div
                     key={msg.id}
-                    className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}
+                    className={`flex flex-col animate-fade-in ${isUser ? 'items-end' : 'items-start'}`}
                   >
                     <div
                       className={`max-w-[75%] p-3 rounded-2xl text-xs leading-relaxed ${

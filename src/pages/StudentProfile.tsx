@@ -2,18 +2,11 @@ import React, { useState } from 'react';
 import { useBuggyRide } from '../context/BuggyRideContext';
 import { Tilt3DCard } from '../components/Tilt3DCard';
 import { 
-  User, 
   ShieldCheck, 
   Award, 
   Leaf, 
   Bike, 
-  Car, 
-  Clock, 
-  Edit3, 
-  CheckCircle, 
   Trophy, 
-  QrCode,
-  Flame,
   Star
 } from 'lucide-react';
 
@@ -21,8 +14,7 @@ export const StudentProfile: React.FC = () => {
   const { 
     user, 
     updateUserProfile, 
-    leaderboard, 
-    gatePasses 
+    leaderboard
   } = useBuggyRide();
 
   // Settings form states
@@ -242,11 +234,12 @@ export const StudentProfile: React.FC = () => {
                 return (
                   <div
                     key={lb.rank}
-                    className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 transition-all ${
+                    className={`stagger-item p-3.5 rounded-xl border flex items-center justify-between gap-3 transition-all ${
                       isFirst
                         ? 'border-amber-300 dark:border-amber-700/60 bg-amber-50/50 dark:bg-amber-950/20 shadow-sm'
                         : 'border-gray-100 dark:border-gray-800 bg-gray-50/40 dark:bg-gray-800/20'
                     }`}
+                    style={{ '--stagger': lb.rank - 1 } as React.CSSProperties}
                   >
                     <div className="flex items-center gap-3">
                       <div className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs ${

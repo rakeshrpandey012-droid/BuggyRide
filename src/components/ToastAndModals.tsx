@@ -16,7 +16,7 @@ export const ToastContainer: React.FC = () => {
   const { toasts, removeToast } = useBuggyRide();
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none">
+    <div className="fixed bottom-20 left-3 right-3 z-50 mx-auto flex w-auto max-w-sm flex-col gap-2 pointer-events-none sm:left-auto sm:right-4 sm:w-full xl:bottom-4">
       {toasts.map(toast => {
         let bg = 'bg-slate-900 text-white';
         let Icon = Info;
@@ -60,7 +60,7 @@ export const SosEmergencyModal: React.FC<{
 }> = ({ isOpen, onClose }) => {
   const { isSosActive, triggerSos, cancelSos, user } = useBuggyRide();
   const [confirmedLatch, setConfirmedLatch] = useState(false);
-  const [gpsSim, setGpsSim] = useState<{ lat: number; lng: number } | null>(null);
+  const [gpsSim, setGpsSim] = useState<{ lat: number; lng: number }>({ lat: 29.2225, lng: 79.4395 });
 
   useEffect(() => {
     if (isOpen) {
@@ -74,8 +74,6 @@ export const SosEmergencyModal: React.FC<{
             setGpsSim({ lat: 29.2225, lng: 79.4395 });
           }
         );
-      } else {
-        setGpsSim({ lat: 29.2225, lng: 79.4395 });
       }
     }
   }, [isOpen]);

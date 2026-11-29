@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 interface Tilt3DCardProps {
   children: React.ReactNode;
@@ -10,6 +10,10 @@ export const Tilt3DCard: React.FC<Tilt3DCardProps> = ({ children, className = ''
   const ref = useRef<HTMLDivElement | null>(null);
   const rafRef = useRef<number | null>(null);
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50, hovered: false });
+
+  useEffect(() => () => {
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+  }, []);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const isTouchDevice =
@@ -38,6 +42,12 @@ export const Tilt3DCard: React.FC<Tilt3DCardProps> = ({ children, className = ''
     <div
       ref={ref}
       onClick={onClick}
+      onKeyDown={onClick ? (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onClick();
+        }
+      } : undefined}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       style={{
@@ -47,7 +57,9 @@ export const Tilt3DCard: React.FC<Tilt3DCardProps> = ({ children, className = ''
         transformStyle: 'preserve-3d',
         transition: tilt.hovered ? 'transform 0.08s ease-out' : 'transform 0.35s cubic-bezier(0.16, 1, 0.3, 1)',
       }}
-      className={`relative border-t border-white/80 dark:border-white/10 ${className}`}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      className={`relative border-t border-white/80 dark:border-white/10 ${onClick ? 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950' : ''} ${className}`}
     >
       {/* Dynamic Cursor-Follow Glare Sheen */}
       <div

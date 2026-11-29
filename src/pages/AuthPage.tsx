@@ -11,12 +11,8 @@ import {
   Eye, 
   EyeOff, 
   User, 
-  Phone, 
-  Car, 
   Clock, 
-  MapPin, 
   CheckCircle2, 
-  Sparkles, 
   KeyRound, 
   RotateCcw,
   Bike
@@ -31,7 +27,6 @@ export const AuthPage: React.FC = () => {
     systemDark, 
     setThemeMode, 
     setActiveTab, 
-    updateUserProfile, 
     loginUser,
     addToast 
   } = useBuggyRide();

@@ -7,9 +7,7 @@ import {
   MapPin, 
   RotateCcw, 
   X, 
-  Sparkles,
-  ShieldAlert,
-  Clock
+  Sparkles
 } from 'lucide-react';
 
 export const DemoControlsDrawer: React.FC = () => {

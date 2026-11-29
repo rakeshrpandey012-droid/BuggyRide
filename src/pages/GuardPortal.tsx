@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useBuggyRide } from '../context/BuggyRideContext';
 import { CAMPUS_CONFIG } from '../config/campusConfig';
 import type { GatePass } from '../types';
@@ -11,7 +11,6 @@ import {
   Radio,
   FileCheck2,
   ShieldAlert,
-  Clock
 } from 'lucide-react';
 
 export const GuardPortal: React.FC = () => {
@@ -29,6 +28,13 @@ export const GuardPortal: React.FC = () => {
 
   // Active outside students
   const activeExits = gatePasses.filter(p => p.status === 'active' || p.status === 'overdue');
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (activeExits.length === 0) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [activeExits.length]);
 
   // Escalated passes (>30m)
   const escalatedPasses = gatePasses.filter(p => p.isEscalated);
@@ -97,21 +103,21 @@ export const GuardPortal: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-3 gap-2 sm:gap-3">
-          <div className="px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-right">
+          <div className="stagger-item px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-right" style={{ '--stagger': 0 } as React.CSSProperties}>
             <span className="text-[10px] text-gray-400 uppercase block font-semibold">Active Out</span>
             <span className="text-lg sm:text-xl font-mono font-bold text-amber-400">
               {activeExits.length}
             </span>
           </div>
 
-          <div className="px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-right">
+          <div className="stagger-item px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-right" style={{ '--stagger': 1 } as React.CSSProperties}>
             <span className="text-[10px] text-gray-400 uppercase block font-semibold">Returned</span>
             <span className="text-lg sm:text-xl font-mono font-bold text-emerald-400">
               {completedLogs.length}
             </span>
           </div>
 
-          <div className="px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-right">
+          <div className="stagger-item px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-right" style={{ '--stagger': 2 } as React.CSSProperties}>
             <span className="text-[10px] text-gray-400 uppercase block font-semibold">Alerts</span>
             <span className={`text-lg sm:text-xl font-mono font-bold ${escalatedPasses.length > 0 ? 'text-red-400 animate-pulse' : 'text-emerald-400'}`}>
               {escalatedPasses.length}
@@ -160,7 +166,7 @@ export const GuardPortal: React.FC = () => {
               <div className="absolute bottom-3 left-3 w-5 h-5 border-b-2 border-l-2 border-emerald-500"></div>
               <div className="absolute bottom-3 right-3 w-5 h-5 border-b-2 border-r-2 border-emerald-500"></div>
 
-              <div className="absolute inset-x-4 h-0.5 bg-emerald-400 shadow-[0_0_12px_#10B981] animate-qr-laser pointer-events-none opacity-80"></div>
+              <div className="scan-line absolute inset-x-4 h-0.5 bg-emerald-400 shadow-[0_0_12px_#10B981] pointer-events-none opacity-80"></div>
 
               <div className="space-y-2 z-10">
                 <QrCode className={`w-12 h-12 text-emerald-500 mx-auto transition-transform ${isScanning ? 'scale-125 animate-spin' : ''}`} />
@@ -311,8 +317,8 @@ export const GuardPortal: React.FC = () => {
             ) : (
               <div className="space-y-4">
                 {activeExits.map((pass, pIdx) => {
-                  const isOverdue = pass.status === 'overdue' || Date.now() > pass.expiresAt;
-                  const secondsLeft = Math.max(0, Math.floor((pass.expiresAt - Date.now()) / 1000));
+                  const isOverdue = pass.status === 'overdue' || now > pass.expiresAt;
+                  const secondsLeft = Math.max(0, Math.floor((pass.expiresAt - now) / 1000));
                   const mins = Math.floor(secondsLeft / 60);
                   const secs = secondsLeft % 60;
                   const timeFormatted = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
