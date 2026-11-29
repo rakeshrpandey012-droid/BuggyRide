@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion } from 'framer-motion';
 import { useBuggyRide } from '../context/BuggyRideContext';
 import {
   Sun,
@@ -141,25 +142,32 @@ export const Navbar: React.FC = () => {
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`px-2.5 py-1 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer select-none ${
+                  className={`relative px-2.5 py-1 rounded-full text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer select-none ${
                     isActive
-                      ? 'bg-[#FFFFFF] dark:bg-[#1F2937] text-[#0F172A] dark:text-[#F8FAFC] shadow-xs'
+                      ? 'text-[#0F172A] dark:text-[#F8FAFC]'
                       : 'text-gray-600 dark:text-gray-400 hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
                   }`}
                 >
+                  {isActive && (
+                    <motion.span
+                      layoutId="activeNavPill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-full bg-[#FFFFFF] dark:bg-[#1F2937] shadow-xs"
+                    />
+                  )}
                   <Icon
-                    className={`w-3.5 h-3.5 shrink-0 ${
+                    className={`relative z-10 w-3.5 h-3.5 shrink-0 ${
                       isActive ? 'text-[#10B981]' : ''
                     }`}
                   />
-                  <span>{item.label}</span>
+                  <span className="relative z-10">{item.label}</span>
                   {item.badge && (
-                    <span className="px-1.5 py-0.5 rounded-full text-[9px] leading-none font-bold bg-amber-500 text-white animate-pulse">
+                    <span className="relative z-10 px-1.5 py-0.5 rounded-full text-[9px] leading-none font-bold bg-amber-500 text-white animate-pulse">
                       {item.badge}
                     </span>
                   )}
                   {item.alert && (
-                    <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
+                    <span className="relative z-10 w-2 h-2 rounded-full bg-red-500 animate-ping" />
                   )}
                 </button>
               );

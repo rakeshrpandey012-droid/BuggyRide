@@ -121,7 +121,24 @@ export const DemoControlsDrawer: React.FC = () => {
               </span>
             </button>
 
-            {/* 4. Reset All Data */}
+            {/* 4. Replay 3D Preloader Intro */}
+            <button
+              onClick={() => {
+                window.dispatchEvent(new CustomEvent('buggyride:replay-intro'));
+                setIsOpen(false);
+              }}
+              className="w-full p-2.5 rounded-xl bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-900/60 border border-purple-200 dark:border-purple-800 text-purple-900 dark:text-purple-200 font-bold flex items-center justify-between transition-colors text-left cursor-pointer"
+            >
+              <span className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-purple-600" />
+                <span>🎬 Replay 3D Campus Intro</span>
+              </span>
+              <span className="text-[10px] bg-purple-200/60 dark:bg-purple-800 px-1.5 py-0.5 rounded">
+                3D Stage
+              </span>
+            </button>
+
+            {/* 5. Reset All Data */}
             <button
               onClick={() => {
                 resetAllDemoData();

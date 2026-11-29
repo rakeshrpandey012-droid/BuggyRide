@@ -300,14 +300,18 @@ export const FindAndOfferRides: React.FC = () => {
                 </button>
               </div>
             ) : (
-              filteredRides.map(ride => {
+              filteredRides.map((ride, index) => {
                 const isFull = ride.availableSeats <= 0;
                 const isMyRide = activeBooking?.rideId === ride.id;
 
                 return (
                   <div
                     key={ride.id}
-                    className="p-5 rounded-2xl bg-[#FFFFFF] dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1F2937] hover:border-gray-300 dark:hover:border-gray-700 transition-all shadow-xs space-y-4"
+                    className="p-5 rounded-2xl bg-[#FFFFFF] dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1F2937] hover:border-emerald-500/40 dark:hover:border-emerald-500/40 transition-all duration-200 shadow-xs hover:shadow-[0_12px_32px_rgba(16,185,129,0.18)] hover:-translate-y-1 space-y-4 animate-card-mount opacity-0"
+                    style={{
+                      animationDelay: `${index * 80}ms`,
+                      animationFillMode: 'forwards',
+                    }}
                   >
                     {/* Header info */}
                     <div className="flex items-start justify-between gap-3">
@@ -348,8 +352,12 @@ export const FindAndOfferRides: React.FC = () => {
                             </span>
                           )}
                           {ride.spareHelmetIncluded && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-                              🪖 Spare Helmet
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+                              <span className="relative flex h-2 w-2">
+                                <span className="animate-custom-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75"></span>
+                                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600"></span>
+                              </span>
+                              <span>🪖 Spare Helmet ✓</span>
                             </span>
                           )}
                         </div>
@@ -359,21 +367,23 @@ export const FindAndOfferRides: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Route Details */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-gray-50 dark:bg-gray-800/40 rounded-xl text-xs">
-                      <div className="flex items-center gap-2">
-                        <MapPin className="w-4 h-4 text-emerald-500 shrink-0" />
-                        <div>
-                          <p className="text-gray-400 text-[10px]">Pickup Point</p>
-                          <p className="font-semibold text-gray-900 dark:text-gray-200">{ride.from}</p>
+                    {/* Visual Vertical Route Timeline (Emerald origin dot -> dashed road line -> Amber destination pin) */}
+                    <div className="p-3.5 bg-gray-50 dark:bg-gray-800/40 rounded-xl text-xs">
+                      <div className="flex items-stretch gap-3">
+                        <div className="flex flex-col items-center py-1 shrink-0">
+                          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-4 ring-emerald-500/20" />
+                          <div className="w-0.5 flex-1 border-l-2 border-dashed border-gray-300 dark:border-gray-600 my-1" />
+                          <MapPin className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                         </div>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <MapPin className="w-4 h-4 text-amber-500 shrink-0" />
-                        <div>
-                          <p className="text-gray-400 text-[10px]">Destination</p>
-                          <p className="font-semibold text-gray-900 dark:text-gray-200">{ride.to}</p>
+                        <div className="flex-1 flex flex-col justify-between gap-2.5">
+                          <div>
+                            <p className="text-gray-400 text-[10px] uppercase tracking-wider font-semibold">Pickup</p>
+                            <p className="font-semibold text-gray-900 dark:text-gray-200">{ride.from}</p>
+                          </div>
+                          <div>
+                            <p className="text-gray-400 text-[10px] uppercase tracking-wider font-semibold">Drop-off</p>
+                            <p className="font-semibold text-gray-900 dark:text-gray-200">{ride.to}</p>
+                          </div>
                         </div>
                       </div>
                     </div>

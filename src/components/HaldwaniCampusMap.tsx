@@ -108,22 +108,27 @@ export const HaldwaniCampusMap: React.FC<HaldwaniCampusMapProps> = ({
       // Zoom to Amrapali Campus
       map.setView(AMRAPALI_COORDS, 16);
 
-      // 120m Glowing Geo-Fence Circle around Main Gate & Outer Two-Wheeler Lot
+      // 120m Glowing Geo-Fence Circle with Radar Rotating Dashes around Main Gate
       L.circle(AMRAPALI_COORDS, {
         radius: 120,
         color: '#10B981',
         fillColor: '#10B981',
         fillOpacity: 0.18,
-        weight: 2,
-        dashArray: '6, 6',
+        weight: 2.5,
+        dashArray: '8, 4',
+        className: 'leaflet-radar-circle',
       }).addTo(map);
 
-      // Main Gate Pin Marker
+      // Main Gate Pin Marker with Concentric Pulsing Radar Rings
       const gateIcon = L.divIcon({
         className: 'custom-gate-pin',
         html: `
-          <div style="background:#0F172A; color:#10B981; border:2px solid #10B981; border-radius:50%; width:36px; height:36px; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 15px rgba(16,185,129,0.4); font-size:18px;">
-            🪖
+          <div style="position:relative; width:36px; height:36px; display:flex; align-items:center; justify-content:center;">
+            <div style="position:absolute; inset:-8px; border-radius:50%; border:2px solid #10B981; animation:customPing 1.8s cubic-bezier(0, 0, 0.2, 1) infinite; opacity:0.6;"></div>
+            <div style="position:absolute; inset:-16px; border-radius:50%; border:1.5px solid #10B981; animation:customPing 2.4s cubic-bezier(0, 0, 0.2, 1) infinite; opacity:0.3; animation-delay:0.5s;"></div>
+            <div style="background:#0F172A; color:#10B981; border:2px solid #10B981; border-radius:50%; width:36px; height:36px; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 15px rgba(16,185,129,0.5); font-size:18px; position:relative; z-index:2;">
+              🪖
+            </div>
           </div>
         `,
         iconSize: [36, 36],

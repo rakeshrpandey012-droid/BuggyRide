@@ -73,13 +73,19 @@ export const GuardPortal: React.FC = () => {
   return (
     <div className="space-y-8 pb-16">
       
-      {/* Tactical Guard Header */}
+      {/* Tactical Guard Header with Airport-Style Departure Board Live Indicator */}
       <div className="p-6 rounded-2xl bg-[#0F172A] text-white border border-[#1E293B] shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+            <span className="relative flex h-2.5 w-2.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500"></span>
+            </span>
+            <span className="text-[10px] font-mono font-bold tracking-widest text-red-400 uppercase bg-red-950/60 px-2 py-0.5 rounded border border-red-800/60">
+              LIVE AIRPORT QUEUE
+            </span>
             <span className="text-xs font-mono font-bold text-emerald-400 uppercase tracking-widest">
-              Live Tactical Gate Monitor
+              • Tactical Gate Monitor
             </span>
           </div>
           <h1 className="font-display font-extrabold text-2xl sm:text-3xl tracking-tight text-white">
@@ -297,7 +303,7 @@ export const GuardPortal: React.FC = () => {
               </div>
             ) : (
               <div className="space-y-4">
-                {activeExits.map(pass => {
+                {activeExits.map((pass, pIdx) => {
                   const isOverdue = pass.status === 'overdue' || Date.now() > pass.expiresAt;
                   const secondsLeft = Math.max(0, Math.floor((pass.expiresAt - Date.now()) / 1000));
                   const mins = Math.floor(secondsLeft / 60);
@@ -307,13 +313,16 @@ export const GuardPortal: React.FC = () => {
                   return (
                     <div
                       key={pass.id}
-                      className={`p-4 rounded-xl border transition-all ${
+                      className={`p-4 rounded-xl border transition-all animate-row-slide-in ${
                         pass.isEscalated
                           ? 'border-red-500 bg-red-100/50 dark:bg-red-950/60 ring-2 ring-red-500'
                           : isOverdue
-                          ? 'border-red-300 dark:border-red-900 bg-red-50 dark:bg-red-950/30'
+                          ? 'border-red-400 dark:border-red-800 animate-overdue-flash'
                           : 'border-amber-200 dark:border-amber-900/40 bg-amber-50/40 dark:bg-amber-950/20'
                       }`}
+                      style={{
+                        animationDelay: `${pIdx * 60}ms`,
+                      }}
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="space-y-1">

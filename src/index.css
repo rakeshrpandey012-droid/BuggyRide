@@ -101,6 +101,263 @@ h1, h2, h3, h4, h5, h6, .font-display {
   background: #111827 !important;
 }
 
+/* ========================================================
+   CINEMATIC & AMBIENT KEYFRAME ANIMATIONS (Pure CSS)
+   ======================================================== */
+
+/* Particle float upward */
+@keyframes particleFloat {
+  0% {
+    transform: translateY(0) scale(0.8);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.35;
+  }
+  80% {
+    opacity: 0.35;
+  }
+  100% {
+    transform: translateY(-105vh) scale(1.2);
+    opacity: 0;
+  }
+}
+
+.animate-particle-float {
+  animation: particleFloat linear infinite;
+}
+
+/* Logo letter slide up */
+@keyframes letterSlide {
+  0% {
+    opacity: 0;
+    transform: translateY(22px) rotateX(-20deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) rotateX(0deg);
+  }
+}
+
+.animate-letter-slide {
+  animation: letterSlide 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Simple fade in */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.45s ease-out forwards;
+}
+
+/* Progress bar fill */
+@keyframes progressFill {
+  0% { width: 0%; }
+  90% { width: 95%; }
+  100% { width: 100%; }
+}
+
+.animate-progress-fill {
+  animation: progressFill 2.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* Ambient Orbs Orbiting */
+@keyframes orbit1 {
+  0% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(40px, -35px) scale(1.08); }
+  66% { transform: translate(-30px, 40px) scale(0.95); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+
+@keyframes orbit2 {
+  0% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(-45px, 30px) scale(0.92); }
+  66% { transform: translate(35px, -40px) scale(1.06); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+
+.animate-orbit-1 {
+  animation: orbit1 20s ease-in-out infinite;
+}
+
+.animate-orbit-2 {
+  animation: orbit2 25s ease-in-out infinite;
+}
+
+/* Handmade CSS Scooter Float */
+@keyframes scooterFloat {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-8px) rotate(-1.5deg); }
+}
+
+.animate-scooter-float {
+  animation: scooterFloat 3s ease-in-out infinite;
+}
+
+/* Custom Spare Helmet Ping */
+@keyframes customPing {
+  0% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  75%, 100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+.animate-custom-ping {
+  animation: customPing 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+/* Overdue Shake Animation */
+@keyframes alertShake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-3px); }
+  40%, 80% { transform: translateX(3px); }
+}
+
+.animate-alert-shake {
+  animation: alertShake 0.4s ease-in-out;
+}
+
+/* Stagger card mount */
+@keyframes cardMount {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-card-mount {
+  animation: cardMount 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* QR Code Spring Reveal */
+@keyframes qrSpring {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-qr-spring {
+  animation: qrSpring 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+/* QR Scan Ring Expansion */
+@keyframes qrScanRing {
+  0% {
+    transform: scale(0.5);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+
+.animate-qr-scan-ring {
+  animation: qrScanRing 0.6s ease-out forwards;
+}
+
+/* Guard Portal Row Arrival */
+@keyframes rowSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-row-slide-in {
+  animation: rowSlideIn 0.25s ease-out forwards;
+}
+
+/* Guard Portal Overdue Flash */
+@keyframes overdueFlash {
+  0%, 100% {
+    background-color: rgba(239, 68, 68, 0.1);
+  }
+  50% {
+    background-color: rgba(239, 68, 68, 0.25);
+  }
+}
+
+.animate-overdue-flash {
+  animation: overdueFlash 1.5s ease-in-out infinite alternate;
+}
+
+/* Guard Portal Return Success Flash */
+@keyframes returnFlash {
+  0% { background-color: rgba(16, 185, 129, 0.3); }
+  100% { background-color: transparent; }
+}
+
+.animate-return-flash {
+  animation: returnFlash 0.6s ease-out forwards;
+}
+
+/* Geo-fence Radar Rotating Dashes */
+@keyframes radarDash {
+  to {
+    stroke-dashoffset: -48;
+  }
+}
+
+.leaflet-radar-circle path {
+  animation: radarDash 3s linear infinite !important;
+}
+
+/* Shimmer Skeleton */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.animate-shimmer {
+  background: linear-gradient(90deg, #1e293b 0%, #334155 50%, #1e293b 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+.light .animate-shimmer {
+  background: linear-gradient(90deg, #e2e8f0 0%, #cbd5e1 50%, #e2e8f0 100%);
+  background-size: 200% 100%;
+}
+
+/* Haptic button tap feedback */
+.btn-haptic {
+  transition: transform 0.1s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.btn-haptic:active {
+  transform: scale(0.95);
+}
+
+/* Accessibility: Respect Reduced Motion globally */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* Pulse animation enhancements */
 @keyframes softPulse {
   0%, 100% { opacity: 1; transform: scale(1); }
@@ -109,4 +366,37 @@ h1, h2, h3, h4, h5, h6, .font-display {
 
 .animate-soft-pulse {
   animation: softPulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Subtle Dot-Matrix Surface Texture for Tactile Depth */
+.bg-dot-matrix {
+  background-image: radial-gradient(rgba(15, 23, 42, 0.06) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+.dark .bg-dot-matrix {
+  background-image: radial-gradient(rgba(248, 250, 252, 0.05) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+/* QR Laser Scan-Line Sweep */
+@keyframes qrLaserSweep {
+  0%, 100% { top: 6%; opacity: 0.85; }
+  50% { top: 90%; opacity: 1; }
+}
+
+.animate-qr-laser {
+  animation: qrLaserSweep 2.4s ease-in-out infinite;
+}
+
+/* Holographic Border Shimmer */
+@keyframes holoShimmer {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.holo-border {
+  background: linear-gradient(120deg, rgba(16,185,129,0.55), rgba(245,158,11,0.45), rgba(56,189,248,0.5), rgba(16,185,129,0.55));
+  background-size: 250% 250%;
+  animation: holoShimmer 4s ease infinite;
 }
