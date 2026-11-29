@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { useBuggyRide } from './context/BuggyRideContext';
 import { Navbar } from './components/Navbar';
 import { ToastContainer } from './components/ToastAndModals';
@@ -72,25 +71,17 @@ export const AppContent: React.FC = () => {
           {/* Sticky Global Glassmorphic Top Navbar */}
           <Navbar />
 
-          {/* Main Page Body Container with Framer Motion AnimatePresence */}
+          {/* Main Page Body Container with Crisp Native CSS Entrance */}
           <main className="flex-1 max-w-[1280px] w-full mx-auto px-4 sm:px-6 pt-6 sm:pt-8">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeTab}
-                initial={{ opacity: 0, y: 12, scale: 0.99 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -8, scale: 0.99 }}
-                transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-              >
-                {activeTab === 'home' && <LandingPage />}
-                {activeTab === 'find-rides' && <FindAndOfferRides />}
-                {activeTab === 'gate-pass' && <GatePassPage />}
-                {activeTab === 'guard-portal' && <GuardPortal />}
-                {activeTab === 'ride-buddies' && <RideBuddies />}
-                {activeTab === 'live-tracker' && <LiveTrackerSafety />}
-                {activeTab === 'profile' && <StudentProfile />}
-              </motion.div>
-            </AnimatePresence>
+            <div key={activeTab} className="animate-fade-in">
+              {activeTab === 'home' && <LandingPage />}
+              {activeTab === 'find-rides' && <FindAndOfferRides />}
+              {activeTab === 'gate-pass' && <GatePassPage />}
+              {activeTab === 'guard-portal' && <GuardPortal />}
+              {activeTab === 'ride-buddies' && <RideBuddies />}
+              {activeTab === 'live-tracker' && <LiveTrackerSafety />}
+              {activeTab === 'profile' && <StudentProfile />}
+            </div>
           </main>
 
           {/* Global Toast Container */}

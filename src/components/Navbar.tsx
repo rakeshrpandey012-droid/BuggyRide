@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
 import { useBuggyRide } from '../context/BuggyRideContext';
 import {
   Sun,
@@ -149,11 +148,7 @@ export const Navbar: React.FC = () => {
                   }`}
                 >
                   {isActive && (
-                    <motion.span
-                      layoutId="activeNavPill"
-                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-full bg-[#FFFFFF] dark:bg-[#1F2937] shadow-xs"
-                    />
+                    <span className="absolute inset-0 rounded-full bg-[#FFFFFF] dark:bg-[#1F2937] shadow-xs transition-all duration-200" />
                   )}
                   <Icon
                     className={`relative z-10 w-3.5 h-3.5 shrink-0 ${

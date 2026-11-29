@@ -1,5 +1,4 @@
-import React, { useRef } from 'react';
-import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
+import React, { useRef, useState } from 'react';
 
 interface Tilt3DCardProps {
   children: React.ReactNode;
@@ -9,62 +8,54 @@ interface Tilt3DCardProps {
 
 export const Tilt3DCard: React.FC<Tilt3DCardProps> = ({ children, className = '', onClick }) => {
   const ref = useRef<HTMLDivElement | null>(null);
-
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-
-  const mouseXSpring = useSpring(x, { stiffness: 260, damping: 24 });
-  const mouseYSpring = useSpring(y, { stiffness: 260, damping: 24 });
-
-  const rotateX = useTransform(mouseYSpring, [-0.5, 0.5], ['7deg', '-7deg']);
-  const rotateY = useTransform(mouseXSpring, [-0.5, 0.5], ['-7deg', '7deg']);
-  const glareX = useTransform(mouseXSpring, [-0.5, 0.5], ['0%', '100%']);
-  const glareY = useTransform(mouseYSpring, [-0.5, 0.5], ['0%', '100%']);
+  const rafRef = useRef<number | null>(null);
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50, hovered: false });
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!ref.current || window.innerWidth < 768) return;
     const rect = ref.current.getBoundingClientRect();
-    const width = rect.width;
-    const height = rect.height;
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
-    x.set(mouseX / width - 0.5);
-    y.set(mouseY / height - 0.5);
+    const px = (e.clientX - rect.left) / rect.width;
+    const py = (e.clientY - rect.top) / rect.height;
+
+    const rx = (0.5 - py) * 10; // ±5deg
+    const ry = (px - 0.5) * 10;
+
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    rafRef.current = requestAnimationFrame(() => {
+      setTilt({ rx, ry, gx: px * 100, gy: py * 100, hovered: true });
+    });
   };
 
   const handleMouseLeave = () => {
-    x.set(0);
-    y.set(0);
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    setTilt({ rx: 0, ry: 0, gx: 50, gy: 50, hovered: false });
   };
 
   return (
-    <motion.div
+    <div
       ref={ref}
       onClick={onClick}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       style={{
-        rotateX,
-        rotateY,
+        transform: tilt.hovered
+          ? `perspective(1000px) rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${tilt.ry.toFixed(2)}deg) translateY(-3px) scale(1.01)`
+          : 'perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0px) scale(1)',
         transformStyle: 'preserve-3d',
+        transition: tilt.hovered ? 'transform 0.08s ease-out' : 'transform 0.35s cubic-bezier(0.16, 1, 0.3, 1)',
       }}
-      whileHover={{ y: -3, scale: 1.01 }}
-      transition={{ type: 'spring', stiffness: 320, damping: 26 }}
       className={`relative border-t border-white/80 dark:border-white/10 ${className}`}
     >
-      {/* Dynamic Glare / Sheen Reflection */}
-      <motion.div
+      {/* Dynamic Cursor-Follow Glare Sheen */}
+      <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 rounded-2xl opacity-0 hover:opacity-100 transition-opacity duration-300 z-20"
+        className="pointer-events-none absolute inset-0 rounded-2xl transition-opacity duration-300 z-20"
         style={{
-          background: useTransform(
-            [glareX, glareY],
-            ([gx, gy]) =>
-              `radial-gradient(circle at ${gx} ${gy}, rgba(255,255,255,0.14) 0%, transparent 55%)`
-          ),
+          opacity: tilt.hovered ? 1 : 0,
+          background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.14) 0%, transparent 55%)`,
         }}
       />
-      <div style={{ transform: 'translateZ(12px)' }}>{children}</div>
-    </motion.div>
+      <div style={{ transform: 'translateZ(10px)' }}>{children}</div>
+    </div>
   );
 };
