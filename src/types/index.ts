@@ -1,0 +1,137 @@
+export type ThemeMode = 'light' | 'dark' | 'system';
+
+export type VehicleType = 'bike' | 'buggy' | 'car';
+
+export type CampusConditionMode = 'clear' | 'rain' | 'exam';
+
+export interface Ride {
+  id: string;
+  driverName: string;
+  driverAvatar: string;
+  driverDept: string; // e.g. "B.Tech CSE - 6th Sem"
+  driverPhone: string;
+  rating: number;
+  vehicleType: VehicleType;
+  vehicleModel: string;
+  vehiclePlate: string;
+  from: string;
+  to: string;
+  departureTime: string;
+  totalSeats: number;
+  availableSeats: number;
+  spareHelmetIncluded: boolean;
+  pricePerSeat: number; // in INR
+  verified: boolean;
+  isCovered?: boolean;
+  isExamPunctual?: boolean;
+  notes?: string;
+}
+
+export interface ActiveBooking {
+  bookingId: string;
+  rideId: string;
+  driverName: string;
+  driverDept: string;
+  vehicleModel: string;
+  vehiclePlate: string;
+  from: string;
+  to: string;
+  startOtp: string; // 4-digit
+  seatsBooked: number;
+  priceTotal: number;
+  status: 'confirmed' | 'in_progress' | 'completed' | 'cancelled';
+  bookedAt: string;
+}
+
+export type GatePassReason = 
+  | 'Forgot Helmet on Bike'
+  | 'Left Bag/Laptop in Parking'
+  | 'Vehicle Document Check'
+  | 'Emergency Item Retrieval'
+  | 'Other';
+
+export interface GatePass {
+  id: string; // e.g. "GP-8492"
+  studentRoll: string; // e.g. "21BCSE042"
+  studentName: string;
+  studentDept: string;
+  studentPhone: string;
+  reason: GatePassReason;
+  parkingZone: string;
+  gateId?: string;
+  vehiclePlate: string;
+  hasSpareHelmet: boolean;
+  createdAt: number; // unix timestamp ms
+  expiresAt: number; // unix timestamp ms (+15m)
+  status: 'active' | 'overdue' | 'returned' | 'rejected';
+  exitApprovedAt?: number;
+  returnedAt?: number;
+  turnaroundMinutes?: number;
+  returnProofPhoto?: string;
+  isEscalated?: boolean;
+}
+
+export interface BuddyMessage {
+  id: string;
+  sender: 'user' | 'buddy';
+  text: string;
+  timestamp: string;
+  isQuickChip?: boolean;
+}
+
+export interface Buddy {
+  id: string;
+  name: string;
+  roll: string;
+  dept: string;
+  avatar: string;
+  rating: number;
+  dailyRoute: string;
+  hasExtraHelmet: boolean;
+  isConnected: boolean;
+  lastActive: string;
+  messages: BuddyMessage[];
+  // AI Compatibility Metrics
+  matchPercentage?: number;
+  matchBreakdown?: {
+    routeOverlap: number; // 50%
+    deptMatch: number; // 30%
+    scheduleAndHelmet: number; // 20%
+    reason: string;
+  };
+}
+
+export interface LeaderboardUser {
+  rank: number;
+  name: string;
+  roll: string;
+  department: string;
+  avatar: string;
+  co2SavedKg: number;
+  ecoPoints: number;
+  onTimeGatePercent: number;
+  ridesPooled: number;
+  badge: string;
+}
+
+export interface UserProfile {
+  name: string;
+  roll: string;
+  department: string;
+  email: string;
+  phone: string;
+  avatar: string;
+  trustRating: number;
+  completedRides: number;
+  onTimeGatePercent: number;
+  vehicleModel: string;
+  vehiclePlate: string;
+  defaultParkingZone: string;
+  hasExtraHelmet: boolean;
+  upiId: string;
+  emergencyContact: {
+    name: string;
+    phone: string;
+    relation: string;
+  };
+}

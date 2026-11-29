@@ -1,0 +1,378 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BuggyRide — Home (Dark)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'electric-emerald': '#10B981',
+        'emerald-hover': '#059669',
+        'on-electric-emerald': '#0F172A',
+        'emerald-tint': '#ECFDF5',
+        'on-emerald-tint': '#065F46',
+        'midnight-slate': '#0F172A',
+        'on-midnight-slate': '#FFFFFF',
+        'warm-amber': '#F59E0B',
+        'on-warm-amber': '#0F172A',
+        'amber-tint': '#FFFBEB',
+        'on-amber-tint': '#92400E',
+        'coral-crimson': '#EF4444',
+        'on-coral-crimson': '#1C1C1C',
+        'crimson-tint': '#FEF2F2',
+        'on-crimson-tint': '#991B1B',
+        'light-primary': '#00885D',
+        'light-on-primary': '#060606',
+        'light-primary-container': '#BEFFDB',
+        'light-on-primary-container': '#002113',
+        'light-secondary': '#0F172A',
+        'light-on-secondary': '#FFFFFF',
+        'light-surface': '#F8FAFC',
+        'light-surface-card': '#FFFFFF',
+        'light-surface-subtle': '#F1F5F9',
+        'light-on-surface': '#0F172A',
+        'light-on-surface-muted': '#475569',
+        'light-outline': '#E2E8F0',
+        'light-outline-strong': '#CBD5E1',
+        'dark-primary': '#10B981',
+        'dark-on-primary': '#0F172A',
+        'dark-primary-container': '#003824',
+        'dark-on-primary-container': '#6FFBBE',
+        'dark-secondary': '#1E293B',
+        'dark-on-secondary': '#F8FAFC',
+        'dark-surface': '#090D16',
+        'dark-surface-card': '#111827',
+        'dark-surface-subtle': '#1E293B',
+        'dark-on-surface': '#F8FAFC',
+        'dark-on-surface-muted': '#94A3B8',
+        'dark-outline': '#1F2937',
+        'dark-outline-strong': '#334155',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-1px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'mono-lg': ['28px', { lineHeight: '34px', letterSpacing: '1px', fontWeight: '700' }],
+        'mono-md': ['16px', { lineHeight: '22px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased transition-colors duration-state-change">
+  <div class="min-h-[1024px] flex flex-col bg-light-surface dark:bg-dark-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Global Sticky Glassmorphic Header with 3-Way Theme Switcher -->
+    <header class="sticky top-0 z-40 bg-light-surface-card/90 dark:bg-dark-surface-card/90 backdrop-blur-md border-b border-light-outline dark:border-dark-outline">
+      <div class="max-w-[1280px] mx-auto px-page-margin h-16 flex items-center justify-between gap-2">
+        <a href="../home/HomeDark.html" class="flex items-center gap-2 shrink-0">
+          <span class="w-8 h-8 rounded-md bg-midnight-slate dark:bg-dark-surface-subtle flex items-center justify-center border border-light-outline dark:border-dark-outline">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 2C8.69 2 6 4.69 6 8C6 12.5 12 19 12 19C12 19 18 12.5 18 8C18 4.69 15.31 2 12 2Z" stroke="#10B981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path>
+              <circle cx="12" cy="8" r="2.2" fill="#10B981"></circle>
+              <circle cx="8" cy="20" r="1.8" stroke="#FFFFFF" stroke-width="1.6"></circle>
+              <circle cx="16" cy="20" r="1.8" stroke="#FFFFFF" stroke-width="1.6"></circle>
+            </svg>
+          </span>
+          <span class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-lg">BuggyRide</span>
+        </a>
+
+        <nav aria-label="Primary" class="hidden xl:flex items-center gap-0.5 bg-light-surface-subtle dark:bg-dark-surface p-1 rounded-full border border-light-outline dark:border-dark-outline">
+          <a href="../home/HomeDark.html" class="shrink-0 px-2 py-1 rounded-full bg-light-surface-card dark:bg-dark-surface-card text-light-on-surface dark:text-dark-on-surface shadow-sm font-label text-label-md" data-design-text-token="label-md">Home</a>
+          <a href="../find-rides/FindAndOfferRidesDark.html" class="shrink-0 px-2 py-1 rounded-full text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-md" data-design-text-token="label-md">Find &amp; Offer Rides</a>
+          <a href="../gate-pass/GatePassDark.html" class="shrink-0 px-2 py-1 rounded-full text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-md" data-design-text-token="label-md">15-Min Gate Pass</a>
+          <a href="../ride-buddies/RideBuddiesDark.html" class="shrink-0 px-2 py-1 rounded-full text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-md" data-design-text-token="label-md">Ride Buddies</a>
+          <a href="../live-tracker/LiveTrackerSafetyDark.html" class="shrink-0 px-2 py-1 rounded-full text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-md" data-design-text-token="label-md">Live Tracker &amp; SOS</a>
+          <a href="../guard-portal/GuardPortalDark.html" class="shrink-0 px-2 py-1 rounded-full text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-md" data-design-text-token="label-md">Guard Portal</a>
+        </nav>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- 3-Way Theme Switcher Pill -->
+          <div role="group" aria-label="Theme switcher" title="Auto-synced with device OS" class="inline-flex items-center gap-0.5 bg-light-surface-subtle dark:bg-dark-surface p-1 rounded-full border border-light-outline dark:border-dark-outline">
+            <button type="button" data-theme-choice="light" class="theme-btn inline-flex items-center gap-1 px-1.5 py-1 rounded-full font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">light_mode</span>
+              <span>Light</span>
+            </button>
+            <button type="button" data-theme-choice="dark" class="theme-btn inline-flex items-center gap-1 px-1.5 py-1 rounded-full bg-light-surface-card dark:bg-dark-surface-card text-light-on-surface dark:text-dark-on-surface shadow-sm font-label text-label-md">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">dark_mode</span>
+              <span>Dark</span>
+            </button>
+            <button type="button" data-theme-choice="system" class="theme-btn inline-flex items-center gap-1 px-1.5 py-1 rounded-full font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
+              <span class="w-1.5 h-1.5 rounded-full bg-electric-emerald" aria-hidden="true"></span>
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">desktop_windows</span>
+              <span id="system-label">System</span>
+            </button>
+          </div>
+
+          <a href="../gate-pass/GatePassDark.html" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-warm-amber text-on-warm-amber font-label text-label-md hover:opacity-90 shrink-0">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">timer</span>
+            <span data-design-text-token="label-md">Quick Exit Pass</span>
+          </a>
+
+          <a href="../profile/StudentProfileDark.html" class="inline-flex items-center gap-1.5 p-1 pr-2.5 rounded-full bg-light-surface-card dark:bg-dark-surface-subtle border border-light-outline dark:border-dark-outline shrink-0">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCxGuYGfCqUP9gJHvk5-E5AgK47bUWxa2SgtRJh9kDbZLu3-uVG4kGe0Xpm-79IjrNlEEFvL9PeLR7K06zT_xulLBMVycxz1bqZUitgvaNT-yzmLSDqMJaMuLxXaHS1eWXUx6v-cb0OCIOoA0PTA7211i6bA70uZ9Rj_DRgNhaE-rQKPkbdN4_EVTlaF0-2pCW0IcduQ2jiOV26TbhNJLfof1Y74OsW-cGzAOKqyvZiql5Pi5O0" alt="Aarav Sharma" class="w-6 h-6 rounded-full object-cover">
+            <span class="material-symbols-outlined text-on-emerald-tint dark:text-electric-emerald text-body-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">verified</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-[1280px] w-full mx-auto px-page-margin py-gutter-xl flex flex-col gap-section">
+      <!-- Hero Section -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center pt-gutter-md">
+        <div class="lg:col-span-7 flex flex-col gap-gutter-lg">
+          <div class="inline-flex items-center gap-2 self-start px-3.5 py-1.5 rounded-full bg-emerald-tint dark:bg-dark-primary-container text-on-emerald-tint dark:text-dark-on-primary-container border border-light-outline dark:border-dark-outline">
+            <span class="w-2 h-2 rounded-full bg-electric-emerald"></span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Auto-synced with device OS • Verified .edu Network</span>
+          </div>
+
+          <h1 class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance" data-design-text-token="display-lg">
+            Campus Commutes &amp; Quick Parking Exits, Reimagined.
+          </h1>
+
+          <p class="font-body text-body-lg text-light-on-surface-muted dark:text-dark-on-surface-muted max-w-prose text-pretty" data-design-text-token="body-lg">
+            Daylight visibility at outer parking gates, OLED-friendly midnight mode for late hostel commutes. Book verified spare-helmet rides or generate a 15-minute QR Gate Pass in one tap.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-gutter-md">
+            <a href="../find-rides/FindAndOfferRidesDark.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3.5 rounded-md bg-electric-emerald hover:bg-emerald-hover text-on-electric-emerald font-label text-label-lg transition-colors duration-state-change shadow-sm">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">commute</span>
+              <span data-design-text-token="label-lg">Book a Campus Ride</span>
+            </a>
+            <a href="../gate-pass/GatePassDark.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3.5 rounded-md bg-midnight-slate dark:bg-dark-surface-subtle text-on-midnight-slate border border-transparent dark:border-dark-outline font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change shadow-sm">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">qr_code_2</span>
+              <span data-design-text-token="label-lg">Generate 15-Min Gate Pass</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Floating Preview Cards -->
+        <div class="lg:col-span-5 grid grid-cols-1 gap-gutter-md">
+          <article class="bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline rounded-lg p-gutter-lg shadow-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-3">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBnV5YukOHQo-LDQ5ljaqoXhgaWLbWcRuRTgvrdTm6iuARtolBitPtcGyRtL8ICIwBsI3WeBwLWme-R0e0v_XDAoODel9KJoHcNn8aVPzzDtQvGxIuO_Y33O9v1LNwaNmBm9Q6ZRM86joLzu99_ZEo5xFKja7axQzzcA5L7sNI4zTuv9LeZyzcWdlcUfM8ctUUuAj4FCXHVZtzxW6ZUFb1cHi2CVv1FT_e3yDmd_MkrVc3RM_p6" alt="Rohan Verma" class="w-11 h-11 rounded-full object-cover border border-light-outline dark:border-dark-outline">
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Rohan Verma</span>
+                    <span class="material-symbols-outlined text-on-emerald-tint dark:text-electric-emerald text-body-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">verified</span>
+                  </div>
+                  <p class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="body-sm">Hunter 350 • Spare Helmet Ready</p>
+                </div>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-emerald-tint dark:bg-dark-primary-container text-on-emerald-tint dark:text-dark-on-primary-container font-label text-label-md" data-design-text-token="label-md">₹40 UPI</span>
+            </div>
+
+            <div class="bg-light-surface-subtle dark:bg-dark-surface-subtle rounded-md p-gutter-md flex items-center justify-between border border-light-outline dark:border-dark-outline">
+              <div>
+                <p class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="label-md">Ride Start OTP</p>
+                <p class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-sm">Main Gate 1 → Hostel Block C</p>
+              </div>
+              <span class="font-mono text-mono-lg text-light-on-surface dark:text-electric-emerald tabular-nums bg-light-surface-card dark:bg-dark-surface-card px-3.5 py-1.5 rounded-md border border-light-outline dark:border-dark-outline" data-design-text-token="mono-lg">4829</span>
+            </div>
+          </article>
+
+          <article class="bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline rounded-lg p-gutter-lg shadow-lg flex items-center justify-between gap-gutter-md lg:ml-6">
+            <div class="flex flex-col gap-2">
+              <span class="inline-flex items-center gap-1.5 self-start px-2.5 py-1 rounded-full bg-amber-tint text-on-amber-tint font-label text-label-md tabular-nums" data-design-text-token="label-md">
+                <span class="material-symbols-outlined text-body-md" aria-hidden="true">timer</span>
+                14:52 Remaining
+              </span>
+              <h2 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-lg">Quick Parking Exit Pass</h2>
+              <p class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="body-sm">Forgot Helmet • Gate 1 Two-Wheeler Lot</p>
+            </div>
+            <div class="bg-light-surface-card p-2.5 rounded-md border border-light-outline shrink-0">
+              <svg width="72" height="72" viewBox="0 0 36 36" fill="none" aria-label="Gate Pass QR Code">
+                <rect width="36" height="36" fill="#FFFFFF"></rect>
+                <rect x="2" y="2" width="10" height="10" stroke="#0F172A" stroke-width="2"></rect>
+                <rect x="5" y="5" width="4" height="4" fill="#0F172A"></rect>
+                <rect x="24" y="2" width="10" height="10" stroke="#0F172A" stroke-width="2"></rect>
+                <rect x="27" y="5" width="4" height="4" fill="#0F172A"></rect>
+                <rect x="2" y="24" width="10" height="10" stroke="#0F172A" stroke-width="2"></rect>
+                <rect x="5" y="27" width="4" height="4" fill="#0F172A"></rect>
+                <rect x="15" y="15" width="6" height="6" fill="#10B981"></rect>
+              </svg>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 4 Live Campus Metric Cards -->
+      <section aria-label="Live Campus Metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
+        <article class="h-full bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline rounded-lg p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="label-md">Active Campus Rides</span>
+            <span class="w-9 h-9 rounded-md bg-emerald-tint dark:bg-dark-primary-container text-on-emerald-tint dark:text-dark-on-primary-container inline-flex items-center justify-center"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">directions_car</span></span>
+          </div>
+          <p class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface tabular-nums" data-design-text-token="headline-lg">142</p>
+        </article>
+        <article class="h-full bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline rounded-lg p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="label-md">Spare Helmets Available</span>
+            <span class="w-9 h-9 rounded-md bg-emerald-tint dark:bg-dark-primary-container text-on-emerald-tint dark:text-dark-on-primary-container inline-flex items-center justify-center"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">sports_motorsports</span></span>
+          </div>
+          <p class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface tabular-nums" data-design-text-token="headline-lg">48</p>
+        </article>
+        <article class="h-full bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline rounded-lg p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="label-md">Avg Gate Pass Turnaround</span>
+            <span class="w-9 h-9 rounded-md bg-amber-tint text-on-amber-tint inline-flex items-center justify-center"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">timer</span></span>
+          </div>
+          <p class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface tabular-nums" data-design-text-token="headline-lg">15 Min</p>
+        </article>
+        <article class="h-full bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline rounded-lg p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="label-md">CO2 Saved This Month</span>
+            <span class="w-9 h-9 rounded-md bg-emerald-tint dark:bg-dark-primary-container text-on-emerald-tint dark:text-dark-on-primary-container inline-flex items-center justify-center"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">eco</span></span>
+          </div>
+          <p class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface tabular-nums" data-design-text-token="headline-lg">1,240 kg</p>
+        </article>
+      </section>
+
+      <!-- 4-Card Bento Grid -->
+      <section class="grid grid-cols-1 md:grid-cols-12 gap-gutter-lg items-stretch">
+        <a href="../find-rides/FindAndOfferRidesDark.html" class="md:col-span-7 h-full bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline rounded-lg p-gutter-lg shadow-sm hover:border-electric-emerald transition-colors flex flex-col justify-between gap-gutter-md">
+          <div class="flex items-start justify-between gap-gutter-md">
+            <div class="flex flex-col gap-2">
+              <span class="self-start px-3 py-1 rounded-full bg-emerald-tint dark:bg-dark-primary-container text-on-emerald-tint dark:text-dark-on-primary-container font-label text-label-md" data-design-text-token="label-md">Bike &amp; Buggy Pooling</span>
+              <h2 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-sm">Bike &amp; Buggy Pooling</h2>
+              <p class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="body-md">Filter two-wheelers with spare helmets, campus electric buggies, or city-bound hatchbacks.</p>
+            </div>
+            <span class="w-12 h-12 rounded-lg bg-emerald-tint dark:bg-dark-primary-container text-on-emerald-tint dark:text-dark-on-primary-container inline-flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-headline-md" aria-hidden="true">two_wheeler</span></span>
+          </div>
+        </a>
+
+        <a href="../gate-pass/GatePassDark.html" class="md:col-span-5 h-full bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline rounded-lg p-gutter-lg shadow-sm hover:border-warm-amber transition-colors flex flex-col justify-between gap-gutter-md">
+          <div class="flex items-start justify-between gap-gutter-md">
+            <div class="flex flex-col gap-2">
+              <span class="self-start px-3 py-1 rounded-full bg-amber-tint text-on-amber-tint font-label text-label-md" data-design-text-token="label-md">15-Min Exit Pass</span>
+              <h2 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-sm">15-Min Parking Exit Pass</h2>
+              <p class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="body-md">Instant geo-fenced QR pass with high-contrast scanner frame.</p>
+            </div>
+            <span class="w-12 h-12 rounded-lg bg-amber-tint text-on-amber-tint inline-flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-headline-md" aria-hidden="true">qr_code_scanner</span></span>
+          </div>
+        </a>
+
+        <a href="../ride-buddies/RideBuddiesDark.html" class="md:col-span-5 h-full bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline rounded-lg p-gutter-lg shadow-sm hover:border-electric-emerald transition-colors flex flex-col justify-between gap-gutter-md">
+          <div class="flex items-start justify-between gap-gutter-md">
+            <div class="flex flex-col gap-2">
+              <span class="self-start px-3 py-1 rounded-full bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface dark:text-dark-on-surface font-label text-label-md" data-design-text-token="label-md">Ride Buddies</span>
+              <h2 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-sm">Verified Ride Buddies</h2>
+              <p class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="body-md">Match with .edu classmates on your daily route and coordinate pickups.</p>
+            </div>
+            <span class="w-12 h-12 rounded-lg bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface dark:text-dark-on-surface inline-flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-headline-md" aria-hidden="true">group</span></span>
+          </div>
+        </a>
+
+        <a href="../live-tracker/LiveTrackerSafetyDark.html" class="md:col-span-7 h-full bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline rounded-lg p-gutter-lg shadow-sm hover:border-coral-crimson transition-colors flex flex-col justify-between gap-gutter-md">
+          <div class="flex items-start justify-between gap-gutter-md">
+            <div class="flex flex-col gap-2">
+              <span class="self-start px-3 py-1 rounded-full bg-crimson-tint text-on-crimson-tint font-label text-label-md" data-design-text-token="label-md">UPI &amp; Campus SOS</span>
+              <h2 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-sm">UPI Fuel Splitter &amp; Live SOS</h2>
+              <p class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="body-md">Track live GPS routes, calculate per-rider UPI splits, and trigger 1-Tap Campus SOS.</p>
+            </div>
+            <span class="w-12 h-12 rounded-lg bg-crimson-tint text-on-crimson-tint inline-flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-headline-md" aria-hidden="true">sos</span></span>
+          </div>
+        </a>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+      var btns = document.querySelectorAll('.theme-btn');
+      var sysLabel = document.getElementById('system-label');
+      var mode = 'dark';
+      try { mode = localStorage.getItem('buggyride-theme-dark-preview') || 'dark'; } catch (e) {}
+
+      function applyTheme(next) {
+        mode = next;
+        try { localStorage.setItem('buggyride-theme-dark-preview', mode); } catch (e) {}
+        var osDark = mq ? mq.matches : false;
+        var isDark = mode === 'dark' || (mode === 'system' && osDark);
+        document.documentElement.classList.toggle('dark', isDark);
+        if (sysLabel) sysLabel.textContent = 'System';
+        btns.forEach(function (b) {
+          var active = b.getAttribute('data-theme-choice') === mode;
+          b.classList.toggle('bg-light-surface-card', active);
+          b.classList.toggle('dark:bg-dark-surface-card', active);
+          b.classList.toggle('text-light-on-surface', active);
+          b.classList.toggle('dark:text-dark-on-surface', active);
+          b.classList.toggle('shadow-sm', active);
+          b.classList.toggle('text-light-on-surface-muted', !active);
+          b.classList.toggle('dark:text-dark-on-surface-muted', !active);
+        });
+      }
+
+      btns.forEach(function (b) {
+        b.addEventListener('click', function () { applyTheme(b.getAttribute('data-theme-choice')); });
+      });
+      if (mq && mq.addEventListener) {
+        mq.addEventListener('change', function () { if (mode === 'system') applyTheme('system'); });
+      }
+      applyTheme(mode);
+    })();
+  </script>
+
+
+</body></html>

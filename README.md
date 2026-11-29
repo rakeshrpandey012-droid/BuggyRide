@@ -1,0 +1,110 @@
+# BuggyRide — Smart Campus Mobility & 15-Minute Parking Quick-Exit Platform
+### Amrapali University • Haldwani, Uttarakhand
+
+> A zero-hassle, high-trust campus carpool, bike-pool, electric buggy tracker, and 15-minute geo-fenced parking quick-exit gate pass platform built for college students, staff, and gate security.
+
+---
+
+## 🌟 Key Features
+
+1. **Smart Campus Rides (Carpool & Bike-Pool)**:
+   - Book & offer rides between Amrapali University and Haldwani transit hubs (Tikonia Chouraha, Kathgodam Railway Station, Lamachaur Chowk, Kusumkhera Crossing, Haldwani Bus Stand).
+   - Mandatory spare helmet verification for two-wheeler rides.
+   - Built-in UPI fuel splitter (₹30–₹60 fair share calculator with instant QR generator).
+   - AI Commute Analytics predicting peak gate clearance times, weather-based travel advisory, and carbon footprint reduction stats.
+
+2. **15-Minute Parking Quick-Exit Gate Pass (`GP-XXXX`)**:
+   - Dynamic animated countdown timer (900 seconds) for students parking in the outer two-wheeler lots.
+   - Anti-abuse guardrails: Daily quota enforcement (max 2 passes/day), cooldown period, and simulated 120-meter geo-fence check.
+   - Institutional accountability: Mandatory reason selection (Canteen run, ATM cash withdrawal, print shop, medical errand, library book exchange).
+   - Overdue penalty workflow with mandatory photo proof upload and Proctorial Board supervisor escalation.
+
+3. **Real-time Synced Gate Security Guard Portal**:
+   - Cross-tab synchronized state via React Context, `localStorage`, and `BroadcastChannel('buggyride_sync')`.
+   - Real-time verification queue displaying active student passes, entry/exit timestamps, vehicle registration numbers (`UK-04-`), and photo proofs.
+   - One-click pass validation and security incident escalation.
+
+4. **Live Haldwani City & Campus Map**:
+   - Interactive Leaflet-powered map centered at Amrapali University (`29.2225° N, 79.4395° E`).
+   - Clean keyless OpenStreetMap vector tiles with adaptive Dark Mode tile inversion (`filter: invert(100%) hue-rotate(180deg)`), ensuring markers, routes, and geo-fence circles remain crisp and true-to-color.
+   - Simulated live campus buggy transit routes and 120m gate geo-fence visualizer.
+
+5. **Campus SOS & Distress Beacon**:
+   - 1-tap emergency trigger broadcasting live GPS coordinates directly to Main Gate 1 Patrol.
+   - Visual emergency banner across the top header with quick cancel capability.
+
+6. **Ride Buddies & Campus Messaging**:
+   - Real-time in-app chat between student riders and drivers.
+   - Safety guidelines, live route sharing, and campus pickup coordination.
+
+7. **3-Way Adaptive Theme Engine & PWA Support**:
+   - Light Theme (`#F8FAFC`), Dark Obsidian (`#090D16`), and System auto-detection.
+   - Offline Progressive Web App support (`manifest.json` + `sw.js` caching).
+   - Evaluator / Viva Demo Controls drawer to test overdue penalties, proximity triggers, and weather conditions in real-time.
+
+---
+
+## 🛠 Tech Stack
+
+- **Framework**: React 19 + TypeScript
+- **Bundler & Tooling**: Vite + Rolldown
+- **Styling**: Tailwind CSS v4 + Semantic CSS Variables
+- **Icons**: Lucide React
+- **Mapping**: Leaflet + React-Leaflet + OpenStreetMap
+- **QR Engine**: `qrcode.react`
+- **State Synchronization**: React Context + `localStorage` + `BroadcastChannel`
+
+---
+
+## 🚀 Quick Start (Local Development)
+
+### 1. Clone & Install Dependencies
+```bash
+git clone https://github.com/your-username/buggyride.git
+cd buggyride
+npm install
+```
+
+### 2. Run the Development Server
+```bash
+npm run dev
+```
+Open `http://localhost:5173` in your browser.
+
+### 3. Production Build
+```bash
+npm run build
+npm run preview
+```
+
+---
+
+## 🌐 Production Deployment
+
+### Deploy to Vercel
+1. Install Vercel CLI or link your repository on [vercel.com](https://vercel.com):
+```bash
+npx vercel
+```
+2. The included `vercel.json` automatically configures SPA routing rewrites:
+```json
+{
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}
+```
+
+### Deploy to Netlify
+1. The included `public/_redirects` file handles single-page app routing:
+```
+/*    /index.html   200
+```
+2. Set build command to `npm run build` and publish directory to `dist`.
+
+---
+
+## 👥 Demo Logins
+
+| Role | Name | Roll Number / ID | Access |
+|---|---|---|---|
+| Student | Aarav Sharma | 21041042 (B.Tech CSE) | Full Ride Booking, Gate Pass & Ride Buddies |
+| Security Guard | Suraj Singh | G-041 (Gate 1 Post) | Gate Verification Portal & Pass Audit |
