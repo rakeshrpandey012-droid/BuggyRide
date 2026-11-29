@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useMemo } from 'react';
+import React, { createContext, useContext, useEffect, useState, useMemo, useRef } from 'react';
 import type { 
   ThemeMode, 
   Ride, 
@@ -19,6 +19,8 @@ import {
 } from '../data/seedData';
 import { CAMPUS_CONFIG } from '../config/campusConfig';
 import { dataService } from '../services/dataService';
+import { buggyRideApi, isSupabaseConfigured } from '../services/buggyRideApi';
+import { supabase } from '../lib/supabaseClient';
 import confetti from 'canvas-confetti';
 
 interface ToastMessage {
@@ -26,6 +28,17 @@ interface ToastMessage {
   type: 'success' | 'warning' | 'error' | 'info';
   message: string;
 }
+
+const toBuddyMessages = (messages: Awaited<ReturnType<typeof buggyRideApi.fetchBuddyMessages>>, userName: string) =>
+  messages.map(message => ({
+    threadId: message.thread_id,
+    item: {
+      id: message.id,
+      sender: message.sender_name === userName ? 'user' as const : 'buddy' as const,
+      text: message.content,
+      timestamp: new Date(message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    },
+  }));
 
 interface BuggyRideContextType {
   // Theme Engine
@@ -37,6 +50,8 @@ interface BuggyRideContextType {
   // Active navigation tab
   activeTab: string;
   setActiveTab: (tab: string) => void;
+  isCloudLive: boolean;
+  isSupabaseConfigured: boolean;
 
   // Campus Conditions Mode (Clear / Rain / Exam Slot)
   campusCondition: CampusConditionMode;
@@ -148,7 +163,9 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   // 2. Navigation State
-  const [activeTab, setActiveTab] = useState<string>('home');
+  const [activeTab, setActiveTab] = useState<string>(() => isSupabaseConfigured ? 'auth' : 'home');
+  const [isCloudLive, setIsCloudLive] = useState(false);
+  const [hasCloudSession, setHasCloudSession] = useState(false);
 
   // 3. Campus Condition Mode ('clear' | 'rain' | 'exam')
   const [campusCondition, setCampusCondition] = useState<CampusConditionMode>(() => {
@@ -165,10 +182,62 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   });
 
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => {
-    return dataService.getItem<UserProfile | null>('buggyride_current_user', INITIAL_USER);
+    return isSupabaseConfigured ? null : dataService.getItem<UserProfile | null>('buggyride_current_user', INITIAL_USER);
   });
 
   const isAuthenticated = !!currentUser;
+
+  useEffect(() => {
+    if (!supabase || !isSupabaseConfigured) return;
+    let active = true;
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (active) setHasCloudSession(Boolean(session));
+    });
+    void supabase.auth.getUser().then(async ({ data, error }) => {
+      if (!active) return;
+      if (error) {
+        if (!/session|auth session/i.test(error.message)) console.error('Unable to restore the Supabase session.', error);
+        return;
+      }
+      if (!data.user) {
+        setHasCloudSession(false);
+        return;
+      }
+      setHasCloudSession(true);
+      const { data: profile, error: profileError } = await supabase!
+        .from('profiles')
+        .select('*')
+        .eq('id', data.user.id)
+        .maybeSingle();
+      if (profileError) {
+        console.error('Unable to load the signed-in campus profile.', profileError);
+        return;
+      }
+      if (!profile || !active) return;
+      const restoredUser: UserProfile = {
+        ...INITIAL_USER,
+        name: profile.name,
+        roll: profile.roll_no,
+        department: profile.department,
+        email: profile.email,
+        phone: profile.phone || INITIAL_USER.phone,
+        vehiclePlate: profile.vehicle_plate,
+        hasExtraHelmet: profile.spare_helmets > 0,
+        avatar: profile.avatar_url || INITIAL_USER.avatar,
+      };
+      setUser(restoredUser);
+      setCurrentUser(restoredUser);
+      setActiveTab(profile.role === 'guard' ? 'guard-portal' : 'home');
+      dataService.setItem('buggyride_user', restoredUser);
+      dataService.setItem('buggyride_current_user', restoredUser);
+    }).catch(error => {
+      if (active) console.error('Unable to restore the Supabase session.', error);
+    });
+    return () => {
+      active = false;
+      authListener.subscription.unsubscribe();
+    };
+  }, []);
 
   const loginUser = (userData: Partial<UserProfile>) => {
     const updated = { ...user, ...userData };
@@ -182,8 +251,14 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const logoutUser = () => {
     setCurrentUser(null);
+    setActiveTab('auth');
     dataService.removeItem('buggyride_current_user');
     dataService.broadcast({ type: 'AUTH_UPDATED', payload: null });
+    if (supabase && isSupabaseConfigured) {
+      void supabase.auth.signOut().then(({ error }) => {
+        if (error) console.error('Unable to sign out of Supabase.', error);
+      }).catch(error => console.error('Unable to sign out of Supabase.', error));
+    }
     addToast('Signed out of BuggyRide.', 'info');
   };
 
@@ -209,6 +284,7 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [activeBooking, setActiveBooking] = useState<ActiveBooking | null>(() => {
     return dataService.getItem<ActiveBooking | null>('buggyride_active_booking', null);
   });
+  const cancelledPendingBookings = useRef(new Set<string>());
 
   // 6. Gate Passes
   const [gatePasses, setGatePasses] = useState<GatePass[]>(() => {
@@ -262,6 +338,71 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const removeToast = (id: string) => {
     setToasts(prev => prev.filter(t => t.id !== id));
   };
+
+  useEffect(() => {
+    let active = true;
+    const reportError = (operation: string) => (error: unknown) => {
+      console.error(`BuggyRide ${operation} could not synchronize; local data is still available.`, error);
+    };
+
+    void buggyRideApi.fetchRides()
+      .then(items => { if (active && (items.length > 0 || isSupabaseConfigured)) setRides(items); })
+      .catch(reportError('ride hydration'));
+    void buggyRideApi.fetchGatePasses()
+      .then(items => { if (active && (items.length > 0 || isSupabaseConfigured)) setGatePasses(items); })
+      .catch(reportError('gate-pass hydration'));
+    void buggyRideApi.fetchActiveBooking()
+      .then(booking => { if (active) setActiveBooking(booking); })
+      .catch(reportError('booking hydration'));
+    void buggyRideApi.fetchBuddyMessages()
+      .then(messages => {
+        if (!active || messages.length === 0) return;
+        const formattedMessages = toBuddyMessages(messages, user.name);
+        setBuddies(current => current.map(buddy => {
+          const remoteMessages = formattedMessages
+            .filter(message => message.threadId === buddy.id)
+            .map(message => message.item);
+          return remoteMessages.length ? { ...buddy, messages: remoteMessages } : buddy;
+        }));
+      })
+      .catch(reportError('message hydration'));
+    void buggyRideApi.fetchActiveSosAlerts()
+      .then(alerts => {
+        if (!active) return;
+        const latest = alerts[0];
+        setIsSosActive(Boolean(latest));
+        setSosTriggeredAt(latest ? new Date(latest.created_at).getTime() : null);
+      })
+      .catch(reportError('SOS hydration'));
+
+    const unsubscribe = buggyRideApi.subscribeToLiveData({
+      onRides: items => { if (active && (items.length > 0 || isSupabaseConfigured)) setRides(items); },
+      onGatePasses: items => { if (active && (items.length > 0 || isSupabaseConfigured)) setGatePasses(items); },
+      onActiveBooking: booking => { if (active) setActiveBooking(booking); },
+      onBuddyMessages: messages => {
+        if (!active) return;
+        const formattedMessages = toBuddyMessages(messages, user.name);
+        setBuddies(current => current.map(buddy => {
+          const remoteMessages = formattedMessages
+            .filter(message => message.threadId === buddy.id)
+            .map(message => message.item);
+          return remoteMessages.length ? { ...buddy, messages: remoteMessages } : buddy;
+        }));
+      },
+      onSosAlerts: alerts => {
+        if (!active) return;
+        const latest = alerts[0];
+        setIsSosActive(Boolean(latest));
+        setSosTriggeredAt(latest ? new Date(latest.created_at).getTime() : null);
+      },
+      onConnectionChange: connected => { if (active) setIsCloudLive(connected); },
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [user.name, user.roll]);
 
   // Broadcast Listener for Multi-Tab Sync
   useEffect(() => {
@@ -318,6 +459,7 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   // Periodic timer: check overdue and supervisor escalation (>30m)
   useEffect(() => {
     const timer = setInterval(() => {
+      const changedPasses: GatePass[] = [];
       setGatePasses(prev => {
         let hasChanges = false;
         const now = Date.now();
@@ -331,11 +473,16 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             hasChanges = true;
             next.isEscalated = true;
           }
+          if (next.status !== p.status || next.isEscalated !== p.isEscalated) changedPasses.push(next);
           return next;
         });
         if (hasChanges) {
           dataService.setItem('buggyride_gate_passes', updated);
           dataService.broadcast({ type: 'GATE_PASSES_UPDATED', payload: updated });
+          changedPasses.forEach(pass => {
+            void buggyRideApi.updateGatePass(pass.id, pass)
+              .catch(error => console.error('Cloud gate-pass timeout update failed; keeping the local update.', error));
+          });
           return updated;
         }
         return prev;
@@ -353,9 +500,14 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
 
     const startOtp = Math.floor(1000 + Math.random() * 9000).toString();
+    const needsHelmet = ride.spareHelmetIncluded;
     const updatedRides = rides.map(r => {
       if (r.id === rideId) {
-        return { ...r, availableSeats: r.availableSeats - 1 };
+        return {
+          ...r,
+          availableSeats: r.availableSeats - 1,
+          spareHelmetIncluded: needsHelmet ? false : r.spareHelmetIncluded,
+        };
       }
       return r;
     });
@@ -371,6 +523,7 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       to: ride.to,
       startOtp,
       seatsBooked: 1,
+      needsHelmet,
       priceTotal: ride.pricePerSeat,
       status: 'confirmed',
       bookedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -382,6 +535,31 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     dataService.setItem('buggyride_active_booking', newBooking);
     dataService.broadcast({ type: 'RIDES_UPDATED', payload: updatedRides });
     dataService.broadcast({ type: 'BOOKING_UPDATED', payload: newBooking });
+    void buggyRideApi.bookRide(rideId, user, needsHelmet)
+      .then(result => {
+        if (!result) {
+          cancelledPendingBookings.current.delete(newBooking.bookingId);
+          return;
+        }
+        if (cancelledPendingBookings.current.delete(newBooking.bookingId)) {
+          void buggyRideApi.cancelRideBooking(result.booking_id)
+            .catch(error => console.error('Cloud cancellation for a pending booking failed.', error));
+          return;
+        }
+        setActiveBooking(current => current?.rideId === rideId ? { ...current, bookingId: result.booking_id, startOtp: result.pickup_otp } : current);
+        void buggyRideApi.fetchRides().then(setRides).catch(error => console.error('Unable to refresh rides after booking.', error));
+      })
+      .catch(error => {
+        cancelledPendingBookings.current.delete(newBooking.bookingId);
+        console.error('Cloud ride booking failed.', error);
+        setRides(rides);
+        setActiveBooking(current => current?.bookingId === newBooking.bookingId ? null : current);
+        dataService.setItem('buggyride_rides', rides);
+        dataService.removeItem('buggyride_active_booking');
+        dataService.broadcast({ type: 'RIDES_UPDATED', payload: rides });
+        dataService.broadcast({ type: 'BOOKING_UPDATED', payload: null });
+        addToast('Cloud booking failed. The local seat hold was released; please retry.', 'error');
+      });
 
     confetti({
       particleCount: 80,
@@ -395,9 +573,16 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const cancelBooking = () => {
     if (!activeBooking) return;
+    if (activeBooking.bookingId.startsWith('BK-')) {
+      cancelledPendingBookings.current.add(activeBooking.bookingId);
+    }
     const updatedRides = rides.map(r => {
       if (r.id === activeBooking.rideId) {
-        return { ...r, availableSeats: Math.min(r.totalSeats, r.availableSeats + 1) };
+        return {
+          ...r,
+          availableSeats: Math.min(r.totalSeats, r.availableSeats + 1),
+          spareHelmetIncluded: r.spareHelmetIncluded || Boolean(activeBooking.needsHelmet),
+        };
       }
       return r;
     });
@@ -407,11 +592,21 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     dataService.removeItem('buggyride_active_booking');
     dataService.broadcast({ type: 'RIDES_UPDATED', payload: updatedRides });
     dataService.broadcast({ type: 'BOOKING_UPDATED', payload: null });
+    void buggyRideApi.cancelRideBooking(activeBooking.bookingId)
+      .catch(error => {
+        console.error('Cloud booking cancellation failed; keeping the local cancellation.', error);
+        addToast('Booking cancelled locally, but the cloud update failed.', 'warning');
+      });
     addToast('Booking cancelled.', 'info');
   };
 
   const completeRide = () => {
     if (!activeBooking) return;
+    void buggyRideApi.completeRideBooking(activeBooking.bookingId)
+      .catch(error => {
+        console.error('Cloud ride completion failed; keeping the local completion.', error);
+        addToast('Ride completed locally, but cloud sync failed.', 'warning');
+      });
     setActiveBooking(null);
     dataService.removeItem('buggyride_active_booking');
     dataService.broadcast({ type: 'BOOKING_UPDATED', payload: null });
@@ -423,7 +618,7 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   const offerRide = (newRideData: Omit<Ride, 'id' | 'driverName' | 'driverAvatar' | 'driverDept' | 'driverPhone' | 'rating' | 'verified' | 'availableSeats'>) => {
-    const id = `RIDE-${Math.floor(100 + Math.random() * 900)}`;
+    const id = crypto.randomUUID();
     const newRide: Ride = {
       ...newRideData,
       id,
@@ -442,6 +637,11 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setRides(updated);
     dataService.setItem('buggyride_rides', updated);
     dataService.broadcast({ type: 'RIDES_UPDATED', payload: updated });
+    void buggyRideApi.createRide(newRide, user)
+      .catch(error => {
+        console.error('Cloud ride creation failed; keeping the local ride.', error);
+        addToast('Ride saved on this device, but cloud sync failed.', 'warning');
+      });
     addToast(`Ride offered successfully! Visible to campus peers now.`, 'success');
   };
 
@@ -468,7 +668,6 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       createdAt: now,
       expiresAt: now + 15 * 60 * 1000,
       status: 'active',
-      exitApprovedAt: now,
       isEscalated: false,
     };
 
@@ -476,6 +675,11 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setGatePasses(updated);
     dataService.setItem('buggyride_gate_passes', updated);
     dataService.broadcast({ type: 'GATE_PASSES_UPDATED', payload: updated });
+    void buggyRideApi.createGatePass(newPass, user.roll)
+      .catch(error => {
+        console.error('Cloud gate-pass creation failed; keeping the local pass.', error);
+        addToast('Gate pass is available locally, but cloud sync failed.', 'warning');
+      });
     addToast(`15-Min Gate Pass generated! Pass ID: ${passId}. ${remainingDailyPasses - 1} daily passes remaining.`, 'success');
     return newPass;
   };
@@ -499,6 +703,12 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setGatePasses(updated);
     dataService.setItem('buggyride_gate_passes', updated);
     dataService.broadcast({ type: 'GATE_PASSES_UPDATED', payload: updated });
+    const returnedPass = updated.find(pass => pass.id === passId);
+    if (returnedPass) void buggyRideApi.updateGatePass(passId, returnedPass)
+      .catch(error => {
+        console.error('Cloud gate-pass return failed; keeping the local update.', error);
+        addToast('Pass return saved locally, but cloud sync failed.', 'warning');
+      });
     
     confetti({
       particleCount: 50,
@@ -522,6 +732,12 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setGatePasses(updated);
     dataService.setItem('buggyride_gate_passes', updated);
     dataService.broadcast({ type: 'GATE_PASSES_UPDATED', payload: updated });
+    const approvedPass = updated.find(pass => pass.id === passId);
+    if (approvedPass) void buggyRideApi.updateGatePass(passId, { ...approvedPass, status: 'active' })
+      .catch(error => {
+        console.error('Cloud exit approval failed; keeping the local update.', error);
+        addToast('Exit stamp saved locally, but cloud sync failed.', 'warning');
+      });
     addToast(`Exit approved by Security Guard for pass ${passId}.`, 'info');
   };
 
@@ -573,6 +789,13 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setBuddies(updated);
     dataService.setItem('buggyride_buddies', updated);
     dataService.broadcast({ type: 'BUDDIES_UPDATED', payload: updated });
+    const buddy = buddies.find(item => item.id === buddyId);
+    if (buddy) void buggyRideApi.sendBuddyMessage(
+      buddyId, user.roll, user.name, buddy.roll, buddy.name, text,
+    ).catch(error => {
+      console.error('Cloud buddy message failed; keeping the local message.', error);
+      addToast('Message saved locally, but cloud delivery failed.', 'warning');
+    });
 
     setTimeout(() => {
       const responses = [
@@ -615,6 +838,11 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     dataService.setItem('buggyride_sos_active', true);
     dataService.setItem('buggyride_sos_time', now);
     dataService.broadcast({ type: 'SOS_UPDATED', payload: { active: true, time: now } });
+    void buggyRideApi.createSosAlert(user)
+      .catch(error => {
+        console.error('Cloud SOS creation failed; keeping the local alert.', error);
+        addToast('SOS is active locally, but the cloud alert failed.', 'error');
+      });
     addToast('CAMPUS SOS ACTIVATED! Live coordinates dispatched to Main Gate Security.', 'error');
   };
 
@@ -624,6 +852,11 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     dataService.setItem('buggyride_sos_active', false);
     dataService.removeItem('buggyride_sos_time');
     dataService.broadcast({ type: 'SOS_UPDATED', payload: { active: false, time: null } });
+    void buggyRideApi.cancelSosAlert(user.roll)
+      .catch(error => {
+        console.error('Cloud SOS cancellation failed; keeping the local cancellation.', error);
+        addToast('SOS cancelled locally, but cloud sync failed.', 'warning');
+      });
     addToast('SOS Emergency Alert cancelled.', 'info');
   };
 
@@ -645,6 +878,9 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setGatePasses(updated);
     dataService.setItem('buggyride_gate_passes', updated);
     dataService.broadcast({ type: 'GATE_PASSES_UPDATED', payload: updated });
+    const fastForwardedPass = updated.find(pass => pass.id === activeGatePass.id);
+    if (fastForwardedPass) void buggyRideApi.updateGatePass(activeGatePass.id, fastForwardedPass)
+      .catch(error => console.error('Cloud gate-pass timer update failed; keeping the local update.', error));
     addToast('Gate Pass Fast-Forwarded to 00:10! Watch countdown expire into Overdue + Photo Proof requirement.', 'warning');
   };
 
@@ -697,6 +933,8 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setThemeMode,
         activeTab,
         setActiveTab,
+        isCloudLive: isCloudLive && hasCloudSession,
+        isSupabaseConfigured,
         campusCondition,
         setCampusCondition,
         user,

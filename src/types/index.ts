@@ -38,6 +38,7 @@ export interface ActiveBooking {
   to: string;
   startOtp: string; // 4-digit
   seatsBooked: number;
+  needsHelmet?: boolean;
   priceTotal: number;
   status: 'confirmed' | 'in_progress' | 'completed' | 'cancelled';
   bookedAt: string;

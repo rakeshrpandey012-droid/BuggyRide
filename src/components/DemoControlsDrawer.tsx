@@ -7,7 +7,9 @@ import {
   MapPin, 
   RotateCcw, 
   X, 
-  Sparkles
+  Sparkles,
+  Cloud,
+  HardDrive
 } from 'lucide-react';
 
 export const DemoControlsDrawer: React.FC = () => {
@@ -18,6 +20,7 @@ export const DemoControlsDrawer: React.FC = () => {
     fastForwardGatePassTo10s, 
     simulateGateProximityDemo, 
     resetAllDemoData,
+    isCloudLive,
     activeGatePass,
     setActiveTab,
     addToast
@@ -31,9 +34,13 @@ export const DemoControlsDrawer: React.FC = () => {
         className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#0F172A] dark:bg-[#1E293B] text-white border border-emerald-500/50 shadow-lg hover:shadow-2xl hover:scale-105 active:scale-95 transition-all text-xs font-bold cursor-pointer"
         title="Viva / Evaluator Demo Controls"
       >
-        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+        <span className={`w-2 h-2 rounded-full ${isCloudLive ? 'bg-emerald-400 animate-ping' : 'bg-amber-400'}`}></span>
         <GraduationCap className="w-4 h-4 text-emerald-400" />
         <span>🎓 Demo Controls</span>
+        <span className={`ml-1 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] ${isCloudLive ? 'border-emerald-400/30 bg-emerald-500/10 text-emerald-300' : 'border-amber-400/30 bg-amber-500/10 text-amber-200'}`}>
+          {isCloudLive ? <Cloud className="h-3 w-3" /> : <HardDrive className="h-3 w-3" />}
+          {isCloudLive ? 'Cloud DB Live' : 'Local Demo Mode'}
+        </span>
       </button>
 
       {/* Popover Card */}

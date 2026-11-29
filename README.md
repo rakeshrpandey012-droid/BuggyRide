@@ -55,6 +55,7 @@
 - **Mapping**: Leaflet + React-Leaflet + OpenStreetMap
 - **QR Engine**: `qrcode.react`
 - **State Synchronization**: React Context + `localStorage` + `BroadcastChannel`
+- **Cloud Data**: Supabase PostgreSQL, Row-Level Security, and Realtime
 
 ---
 
@@ -78,6 +79,27 @@ Open `http://localhost:5173` in your browser.
 npm run build
 npm run preview
 ```
+
+## ☁️ Supabase Cloud Backend
+
+The app stays in local demo mode unless both `VITE_SUPABASE_URL` and
+`VITE_SUPABASE_ANON_KEY` are set. Copy `.env.example` to `.env.local`, fill in
+the project URL and public anon key, then apply [`supabase/schema.sql`](./supabase/schema.sql)
+in the Supabase SQL editor. Never put a service-role key in the browser app.
+
+The schema enables RLS and limits student/guard data to authenticated campus
+accounts. Provision each Supabase Auth user's `profiles` row with `id` equal to
+that Auth user's UUID; assign `guard` or `admin` roles only from a trusted
+administrative process. The SQL seed records are demo fixtures and their IDs
+are not Auth user IDs.
+
+With cloud credentials present, the sign-in and student registration forms use
+Supabase Auth; the built-in evaluator demo identities remain local-only. New
+student Auth accounts receive a student profile automatically. To enable guard
+access, create the Auth account and assign its matching profile the `guard` role
+from a trusted administrative process. Cloud writes require a valid Auth
+session and profile. The connection pill reflects the Realtime channel state,
+and existing local state remains available if the cloud is unavailable.
 
 ---
 

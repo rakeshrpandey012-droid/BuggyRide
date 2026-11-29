@@ -20,6 +20,7 @@ import {
 import confetti from 'canvas-confetti';
 
 import { CAMPUS_CONFIG } from '../config/campusConfig';
+import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
 
 export const AuthPage: React.FC = () => {
   const { 
@@ -38,7 +39,9 @@ export const AuthPage: React.FC = () => {
   const [authRole, setAuthRole] = useState<'student' | 'guard'>('student');
 
   // Sign In fields
-  const [signInIdentifier, setSignInIdentifier] = useState('21151042');
+  const [signInIdentifier, setSignInIdentifier] = useState(
+    isSupabaseConfigured ? '' : '21151042',
+  );
   const [signInPassword, setSignInPassword] = useState('campus@123');
   const [showSignInPassword, setShowSignInPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
@@ -115,8 +118,56 @@ export const AuthPage: React.FC = () => {
   };
 
   // Sign In Submission
-  const handleSignInSubmit = (e: React.FormEvent) => {
+  const handleSignInSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSupabaseConfigured && navigator.onLine) {
+      if (!supabase || !signInIdentifier.includes('@')) {
+        addToast('Cloud sign-in requires your Supabase Auth email address.', 'warning');
+        return;
+      }
+      try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: signInIdentifier.trim(),
+        password: signInPassword,
+      });
+      if (error || !data.user) {
+        addToast(error?.message || 'Supabase sign-in did not return an account.', 'error');
+        return;
+      }
+      const { data: profile, error: profileError } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', data.user.id)
+        .maybeSingle();
+      if (profileError || !profile) {
+        await supabase.auth.signOut();
+        addToast(profileError?.message || 'No campus profile is provisioned for this account.', 'error');
+        return;
+      }
+      if (profile.role !== authRole) {
+        await supabase.auth.signOut();
+        addToast(`This account is registered as ${profile.role}, not ${authRole}.`, 'error');
+        return;
+      }
+      loginUser({
+        name: profile.name,
+        roll: profile.roll_no,
+        department: profile.department,
+        email: profile.email,
+        phone: profile.phone || undefined,
+        vehiclePlate: profile.vehicle_plate,
+        hasExtraHelmet: profile.spare_helmets > 0,
+        avatar: profile.avatar_url || undefined,
+      });
+      addToast(`Welcome back, ${profile.name}! Signed in successfully.`, 'success');
+      setActiveTab(authRole === 'guard' ? 'guard-portal' : 'find-rides');
+      return;
+      } catch (error) {
+        console.error('Supabase sign-in request failed.', error);
+        addToast(error instanceof Error ? error.message : 'Cloud sign-in is unavailable. Try local demo mode.', 'error');
+        return;
+      }
+    }
     if (authRole === 'guard') {
       loginUser({
         name: 'Officer GD-09',
@@ -138,11 +189,63 @@ export const AuthPage: React.FC = () => {
   };
 
   // Sign Up Submission -> Goes to OTP state
-  const handleSignUpSubmit = (e: React.FormEvent) => {
+  const handleSignUpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isCampusEmail) {
       addToast('Please enter a valid official university email (.edu or .ac.in)', 'warning');
       return;
+    }
+    if (isSupabaseConfigured && navigator.onLine) {
+      if (!supabase || !signUpPassword) {
+        addToast('Enter a password to create your Supabase account.', 'warning');
+        return;
+      }
+      if (authRole !== 'student') {
+        addToast('Guard accounts must be provisioned by a campus administrator.', 'warning');
+        return;
+      }
+      try {
+      const { data, error } = await supabase.auth.signUp({
+        email: signUpEmail.trim(),
+        password: signUpPassword,
+        options: {
+          data: {
+            name: signUpName.trim(),
+            roll_no: signUpRoll.trim().toUpperCase(),
+            department: signUpDept.trim(),
+            phone: signUpPhone.trim(),
+            vehicle_plate: hasVehicleAndHelmet ? vehiclePlate.trim().toUpperCase() : 'UK-04-',
+            has_spare_helmet: hasVehicleAndHelmet,
+          },
+        },
+      });
+      if (error) {
+        addToast(error.message, 'error');
+        return;
+      }
+      if (!data.session) {
+        setSignInIdentifier(signUpEmail.trim());
+        setAuthMode('signin');
+        addToast('Check your university email to confirm the account, then sign in.', 'info');
+        return;
+      }
+      loginUser({
+        name: signUpName.trim(),
+        roll: signUpRoll.trim().toUpperCase(),
+        department: signUpDept.trim(),
+        email: signUpEmail.trim(),
+        phone: signUpPhone,
+        hasExtraHelmet: hasVehicleAndHelmet,
+        vehiclePlate: hasVehicleAndHelmet ? vehiclePlate.toUpperCase() : '',
+      });
+      addToast('Campus account created and signed in.', 'success');
+      setActiveTab('find-rides');
+      return;
+      } catch (error) {
+        console.error('Supabase registration request failed.', error);
+        addToast(error instanceof Error ? error.message : 'Cloud registration is unavailable. Try local demo mode.', 'error');
+        return;
+      }
     }
     setAuthMode('otp');
     setOtpTimerSec(45);
@@ -446,7 +549,9 @@ export const AuthPage: React.FC = () => {
               <form onSubmit={handleSignInSubmit} className="space-y-4 text-xs">
                 <div>
                   <label className="block font-bold text-gray-700 dark:text-gray-300 mb-1.5">
-                    {authRole === 'guard' ? 'Security Guard ID / Officer Badge' : 'College Email or Roll Number'}
+                    {isSupabaseConfigured
+                      ? 'Supabase Auth Email'
+                      : authRole === 'guard' ? 'Security Guard ID / Officer Badge' : 'College Email or Roll Number'}
                   </label>
                   <div className="relative">
                     <User className="w-4 h-4 text-gray-400 absolute left-3.5 top-3.5" />
@@ -455,7 +560,7 @@ export const AuthPage: React.FC = () => {
                       required
                       value={signInIdentifier}
                       onChange={e => setSignInIdentifier(e.target.value)}
-                      placeholder={authRole === 'guard' ? 'e.g. GUARD-GATE1' : 'e.g. 21BCSE042 or aarav@campus.edu.in'}
+                      placeholder={isSupabaseConfigured ? 'name@amrapali.ac.in' : authRole === 'guard' ? 'e.g. GUARD-GATE1' : 'e.g. 21BCSE042 or aarav@campus.edu.in'}
                       className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-gray-50 dark:bg-gray-800/80 border border-[#E2E8F0] dark:border-[#1F2937] text-gray-900 dark:text-white font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                     />
                   </div>
