@@ -83,8 +83,8 @@ export const SosEmergencyModal: React.FC<{
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="bg-[#FFFFFF] dark:bg-[#111827] border border-red-500/30 rounded-2xl max-w-md w-full p-6 shadow-2xl relative overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/70 backdrop-blur-sm animate-fade-in">
+      <div className="bg-white/95 dark:bg-[#111827]/95 backdrop-blur-xl border border-red-500/30 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-6 shadow-2xl relative overflow-hidden animate-modal-in">
         
         {/* Top Emergency Beacon Bar */}
         <div className="flex items-center gap-3 text-red-600 dark:text-red-400 mb-4">

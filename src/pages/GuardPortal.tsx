@@ -96,18 +96,25 @@ export const GuardPortal: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="px-3.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-right">
-            <span className="text-[10px] text-gray-400 uppercase block font-semibold">Active Outside</span>
-            <span className="text-xl font-mono font-bold text-amber-400">
-              {activeExits.length} Students
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          <div className="px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-right">
+            <span className="text-[10px] text-gray-400 uppercase block font-semibold">Active Out</span>
+            <span className="text-lg sm:text-xl font-mono font-bold text-amber-400">
+              {activeExits.length}
             </span>
           </div>
 
-          <div className="px-3.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-right">
-            <span className="text-[10px] text-gray-400 uppercase block font-semibold">Supervisor Escalations</span>
-            <span className={`text-xl font-mono font-bold ${escalatedPasses.length > 0 ? 'text-red-400 animate-pulse' : 'text-emerald-400'}`}>
-              {escalatedPasses.length} Flagged
+          <div className="px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-right">
+            <span className="text-[10px] text-gray-400 uppercase block font-semibold">Returned</span>
+            <span className="text-lg sm:text-xl font-mono font-bold text-emerald-400">
+              {completedLogs.length}
+            </span>
+          </div>
+
+          <div className="px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-right">
+            <span className="text-[10px] text-gray-400 uppercase block font-semibold">Alerts</span>
+            <span className={`text-lg sm:text-xl font-mono font-bold ${escalatedPasses.length > 0 ? 'text-red-400 animate-pulse' : 'text-emerald-400'}`}>
+              {escalatedPasses.length}
             </span>
           </div>
         </div>
@@ -135,7 +142,7 @@ export const GuardPortal: React.FC = () => {
         
         {/* Left Column: Interactive QR Scanner Simulator & Lookup */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="p-6 rounded-2xl bg-[#FFFFFF] dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1F2937] shadow-sm space-y-5">
+          <div className="p-6 rounded-2xl bg-white/90 dark:bg-[#111827]/90 backdrop-blur-md border border-[#E2E8F0] dark:border-slate-800 border-t-white/80 dark:border-t-white/10 shadow-sm space-y-5">
             <div className="flex items-center justify-between pb-2 border-b border-gray-100 dark:border-gray-800">
               <h2 className="font-display font-bold text-base text-gray-900 dark:text-white flex items-center gap-2">
                 <Camera className="w-5 h-5 text-emerald-600" />
@@ -153,7 +160,7 @@ export const GuardPortal: React.FC = () => {
               <div className="absolute bottom-3 left-3 w-5 h-5 border-b-2 border-l-2 border-emerald-500"></div>
               <div className="absolute bottom-3 right-3 w-5 h-5 border-b-2 border-r-2 border-emerald-500"></div>
 
-              <div className="absolute inset-x-4 h-0.5 bg-emerald-400 shadow-[0_0_12px_#10B981] animate-bounce pointer-events-none opacity-70"></div>
+              <div className="absolute inset-x-4 h-0.5 bg-emerald-400 shadow-[0_0_12px_#10B981] animate-qr-laser pointer-events-none opacity-80"></div>
 
               <div className="space-y-2 z-10">
                 <QrCode className={`w-12 h-12 text-emerald-500 mx-auto transition-transform ${isScanning ? 'scale-125 animate-spin' : ''}`} />
@@ -169,7 +176,7 @@ export const GuardPortal: React.FC = () => {
                 type="button"
                 onClick={handleSimulateScan}
                 disabled={isScanning}
-                className="mt-3 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md transition-all active:scale-95 cursor-pointer z-10"
+                className="btn-haptic mt-3 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md transition-all cursor-pointer z-10"
               >
                 {isScanning ? 'Processing Optical Signature...' : 'Simulate Scan Latest Active Pass'}
               </button>

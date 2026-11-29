@@ -3,6 +3,7 @@ import { useBuggyRide } from './context/BuggyRideContext';
 import { Navbar } from './components/Navbar';
 import { ToastContainer } from './components/ToastAndModals';
 import { BuggyPreloader } from './components/BuggyPreloader';
+import { MobileBottomNav } from './components/MobileBottomNav';
 
 // Pages
 import { LandingPage } from './pages/LandingPage';
@@ -71,9 +72,9 @@ export const AppContent: React.FC = () => {
           {/* Sticky Global Glassmorphic Top Navbar */}
           <Navbar />
 
-          {/* Main Page Body Container with Crisp Native CSS Entrance */}
-          <main className="flex-1 max-w-[1280px] w-full mx-auto px-4 sm:px-6 pt-6 sm:pt-8">
-            <div key={activeTab} className="animate-fade-in">
+          {/* Main Page Body Container with Crisp 320ms Page Enter & Mobile Bottom Clearance */}
+          <main className="flex-1 max-w-[1280px] w-full mx-auto px-3.5 sm:px-6 pt-5 sm:pt-8 pb-24 xl:pb-10">
+            <div key={activeTab} className="animate-page-enter">
               {activeTab === 'home' && <LandingPage />}
               {activeTab === 'find-rides' && <FindAndOfferRides />}
               {activeTab === 'gate-pass' && <GatePassPage />}
@@ -83,6 +84,9 @@ export const AppContent: React.FC = () => {
               {activeTab === 'profile' && <StudentProfile />}
             </div>
           </main>
+
+          {/* Mobile Glassmorphic Bottom Navigation Bar */}
+          <MobileBottomNav />
 
           {/* Global Toast Container */}
           <ToastContainer />

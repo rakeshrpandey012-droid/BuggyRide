@@ -106,19 +106,23 @@ export const LiveTrackerSafety: React.FC = () => {
 
         <button
           onClick={() => setIsSosModalOpen(true)}
-          className={`px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg transition-all cursor-pointer ${
+          className={`btn-haptic relative px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg transition-all cursor-pointer ${
             isSosActive
               ? 'bg-red-600 text-white animate-pulse shadow-red-600/40'
               : 'bg-red-500 hover:bg-red-600 text-white shadow-red-500/20'
           }`}
         >
-          <ShieldAlert className="w-5 h-5 text-white" />
+          <span className="relative flex h-2.5 w-2.5">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
+            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-white"></span>
+          </span>
+          <ShieldAlert className="w-4 h-4 text-white" />
           <span>{isSosActive ? 'SOS ALERT ACTIVE (VIEW)' : '1-Tap Campus SOS'}</span>
         </button>
       </div>
 
       {/* MODULE 5: AI Peak-Hour Congestion & Smart Commute Predictor Strip */}
-      <div className="p-6 rounded-2xl bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1F2937] shadow-sm space-y-5">
+      <div className="p-5 sm:p-6 rounded-2xl bg-white/90 dark:bg-[#111827]/90 backdrop-blur-md border border-[#E2E8F0] dark:border-slate-800 border-t-white/80 dark:border-t-white/10 shadow-sm space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-gray-100 dark:border-gray-800">
           <div className="flex items-center gap-2">
             <span className="p-2 rounded-xl bg-purple-100 dark:bg-purple-950/60 text-purple-600">

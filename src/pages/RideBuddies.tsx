@@ -24,6 +24,7 @@ export const RideBuddies: React.FC = () => {
   const [activeSubTab, setActiveSubTab] = useState<'circle' | 'discover'>('circle');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [activeTooltipId, setActiveTooltipId] = useState<string | null>(null);
+  const [mobilePane, setMobilePane] = useState<'list' | 'chat'>('list');
 
   const [selectedBuddyId, setSelectedBuddyId] = useState<string>(() => {
     return buddies.find(b => b.isConnected)?.id || buddies[0].id;
@@ -82,12 +83,12 @@ export const RideBuddies: React.FC = () => {
         </p>
       </div>
 
-      {/* Main Split-View Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      {/* Main Split-View Layout (Responsive Toggle on Mobile, Side-by-Side on lg+) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
         
         {/* Left Column: Buddies Directory & Tabs */}
-        <div className="lg:col-span-5 space-y-4">
-          <div className="p-4 sm:p-5 rounded-2xl bg-[#FFFFFF] dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1F2937] shadow-sm space-y-4">
+        <div className={`lg:col-span-5 space-y-4 ${mobilePane === 'chat' ? 'hidden lg:block' : 'block'}`}>
+          <div className="p-4 sm:p-5 rounded-2xl bg-white/90 dark:bg-[#111827]/90 backdrop-blur-md border border-[#E2E8F0] dark:border-slate-800 border-t-white/80 dark:border-t-white/10 shadow-sm space-y-4">
             
             {/* Tab Switcher */}
             <div className="flex p-1 bg-gray-100 dark:bg-gray-800 rounded-xl">
@@ -132,17 +133,21 @@ export const RideBuddies: React.FC = () => {
                   No peers found in this view.
                 </div>
               ) : (
-                filteredBuddies.map(buddy => {
+                filteredBuddies.map((buddy, bIdx) => {
                   const isSelected = selectedBuddyId === buddy.id;
                   const lastMessage = buddy.messages[buddy.messages.length - 1];
 
                   return (
                     <div
                       key={buddy.id}
-                      onClick={() => setSelectedBuddyId(buddy.id)}
-                      className={`p-3.5 rounded-xl border transition-all cursor-pointer flex flex-col gap-2 ${
+                      onClick={() => {
+                        setSelectedBuddyId(buddy.id);
+                        setMobilePane('chat');
+                      }}
+                      style={{ '--stagger-index': bIdx } as React.CSSProperties}
+                      className={`stagger-item p-3.5 rounded-xl border transition-all cursor-pointer flex flex-col gap-2 hover:-translate-y-0.5 ${
                         isSelected
-                          ? 'border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/30'
+                          ? 'border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/30 shadow-xs'
                           : 'border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/40'
                       }`}
                     >
@@ -249,12 +254,19 @@ export const RideBuddies: React.FC = () => {
         </div>
 
         {/* Right Column: Split-View Campus Messenger */}
-        <div className="lg:col-span-7 space-y-4">
-          <div className="rounded-2xl bg-[#FFFFFF] dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1F2937] shadow-lg flex flex-col h-[600px] overflow-hidden">
+        <div className={`lg:col-span-7 space-y-4 ${mobilePane === 'list' ? 'hidden lg:block' : 'block'}`}>
+          <div className="rounded-2xl bg-white/90 dark:bg-[#111827]/90 backdrop-blur-md border border-[#E2E8F0] dark:border-slate-800 border-t-white/80 dark:border-t-white/10 shadow-lg flex flex-col h-[540px] sm:h-[600px] overflow-hidden">
             
             {/* Chat Header */}
-            <div className="p-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between bg-gray-50/50 dark:bg-gray-900/50">
-              <div className="flex items-center gap-3">
+            <div className="p-3.5 sm:p-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between bg-gray-50/50 dark:bg-gray-900/50">
+              <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setMobilePane('list')}
+                  className="lg:hidden px-2.5 py-1.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-xs font-bold text-gray-700 dark:text-gray-200 cursor-pointer shrink-0"
+                >
+                  ← Peers
+                </button>
                 <img
                   src={selectedBuddy.avatar}
                   alt={selectedBuddy.name}

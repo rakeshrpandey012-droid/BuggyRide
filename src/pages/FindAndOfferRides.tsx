@@ -118,16 +118,16 @@ export const FindAndOfferRides: React.FC = () => {
       </div>
 
       {/* MODULE 4: Weather-Aware & Exam-Slot Smart Campus Conditions Bar */}
-      <div className="p-4 rounded-2xl bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1F2937] shadow-xs flex flex-col md:flex-row items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs font-bold text-gray-700 dark:text-gray-300">
+      <div className="p-4 rounded-2xl bg-white/90 dark:bg-[#111827]/90 backdrop-blur-md border border-[#E2E8F0] dark:border-slate-800 border-t-white/80 dark:border-t-white/10 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-xs font-bold text-gray-700 dark:text-gray-300 shrink-0">
           <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
           <span>Campus Commute Mode:</span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 md:pb-0 w-full md:w-auto">
           <button
             onClick={() => setCampusCondition('clear')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+            className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 ${
               campusCondition === 'clear'
                 ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 ring-1 ring-amber-500/40 shadow-xs'
                 : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200'
@@ -139,7 +139,7 @@ export const FindAndOfferRides: React.FC = () => {
 
           <button
             onClick={() => setCampusCondition('rain')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+            className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 ${
               campusCondition === 'rain'
                 ? 'bg-blue-100 dark:bg-blue-950/60 text-blue-900 dark:text-blue-200 ring-2 ring-blue-500/50 shadow-xs animate-pulse'
                 : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200'
@@ -151,7 +151,7 @@ export const FindAndOfferRides: React.FC = () => {
 
           <button
             onClick={() => setCampusCondition('exam')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+            className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 ${
               campusCondition === 'exam'
                 ? 'bg-purple-100 dark:bg-purple-950/60 text-purple-900 dark:text-purple-200 ring-2 ring-purple-500/50 shadow-xs'
                 : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200'
@@ -235,9 +235,9 @@ export const FindAndOfferRides: React.FC = () => {
             </div>
 
             {/* Vehicle Type Filter Pills & Spare Helmet Toggle */}
-            <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-gray-100 dark:border-gray-800">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-gray-100 dark:border-gray-800">
               
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
                 {[
                   { id: 'All', label: 'All Vehicles' },
                   { id: 'bike', label: 'Bike / Two-Wheeler' },
@@ -247,7 +247,7 @@ export const FindAndOfferRides: React.FC = () => {
                   <button
                     key={pill.id}
                     onClick={() => setSelectedVehicleType(pill.id)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                    className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer active:scale-95 ${
                       selectedVehicleType === pill.id
                         ? 'bg-emerald-600 text-white shadow-xs'
                         : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
@@ -553,10 +553,10 @@ export const FindAndOfferRides: React.FC = () => {
 
       </div>
 
-      {/* Offer a Ride Modal */}
+      {/* Offer a Ride Modal (Mobile bottom-sheet on <640px, centered glass modal on desktop) */}
       {isOfferModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-[#FFFFFF] dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1F2937] rounded-2xl max-w-lg w-full p-6 shadow-2xl relative">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+          <div className="bg-white/95 dark:bg-[#111827]/95 backdrop-blur-xl border border-[#E2E8F0] dark:border-slate-800 rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-6 shadow-2xl relative animate-modal-in max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800 mb-4">
               <h3 className="font-display font-bold text-lg text-gray-900 dark:text-white">
                 Offer a Campus Ride

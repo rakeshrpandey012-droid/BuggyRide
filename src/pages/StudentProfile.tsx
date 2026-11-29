@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useBuggyRide } from '../context/BuggyRideContext';
+import { Tilt3DCard } from '../components/Tilt3DCard';
 import { 
   User, 
   ShieldCheck, 
@@ -61,8 +62,8 @@ export const StudentProfile: React.FC = () => {
         {/* Left Column: Verified Student Card & Helmet Gear Vault Settings */}
         <div className="lg:col-span-6 space-y-6">
           
-          {/* Verified Student Profile Card */}
-          <div className="p-6 rounded-2xl bg-[#FFFFFF] dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1F2937] shadow-sm space-y-6">
+          {/* Verified Student Digital Mobility ID Card (3D Tilt) */}
+          <Tilt3DCard className="p-6 rounded-2xl bg-white/95 dark:bg-[#111827]/95 backdrop-blur-md border border-[#E2E8F0] dark:border-slate-800 shadow-lg space-y-6">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-4">
                 <img
@@ -117,7 +118,7 @@ export const StudentProfile: React.FC = () => {
                 </span>
               </div>
             </div>
-          </div>
+          </Tilt3DCard>
 
           {/* Working "My Vehicle & Helmet Gear" Settings Form */}
           <div className="p-6 rounded-2xl bg-[#FFFFFF] dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1F2937] shadow-sm space-y-5">

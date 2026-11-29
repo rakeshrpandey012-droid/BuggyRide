@@ -281,7 +281,7 @@ export const AuthPage: React.FC = () => {
       <div className="flex-1 max-w-[1440px] w-full mx-auto px-4 lg:px-8 pb-12 flex flex-col lg:flex-row items-center justify-center gap-8 lg:gap-12">
         
         {/* Left Showcase Panel (48% width on desktop, hidden on mobile) */}
-        <div className="hidden lg:flex flex-col justify-between w-full lg:w-[48%] rounded-3xl bg-[#0F172A] p-8 xl:p-10 border border-[#1E293B] shadow-2xl relative overflow-hidden min-h-[640px]">
+        <div className="hidden lg:flex flex-col justify-between w-full lg:w-[48%] rounded-3xl bg-[#0F172A] bg-dot-matrix p-8 xl:p-10 border border-[#1E293B] shadow-2xl relative overflow-hidden min-h-[640px]">
           
           {/* Subtle radial emerald background glow */}
           <div className="absolute top-0 right-0 -mt-16 -mr-16 w-80 h-80 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none"></div>

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 
 import { HaldwaniCampusMap } from '../components/HaldwaniCampusMap';
+import { Tilt3DCard } from '../components/Tilt3DCard';
 
 export const GatePassPage: React.FC = () => {
   const { 
@@ -385,9 +386,9 @@ export const GatePassPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Right Panel: Live Digital Gate Pass with Offline Indicator & Overdue Proof */}
+        {/* Right Panel: Interactive 3D Boarding-Pass Digital Gate Pass */}
         <div className="lg:col-span-6 space-y-6">
-          <div className="p-6 rounded-2xl bg-[#FFFFFF] dark:bg-[#111827] border-2 border-amber-500/30 dark:border-amber-500/20 shadow-xl space-y-5 relative overflow-hidden">
+          <Tilt3DCard className="p-6 rounded-2xl bg-white/95 dark:bg-[#111827]/95 backdrop-blur-md border-2 border-amber-500/30 dark:border-amber-500/20 shadow-xl space-y-5 relative overflow-hidden">
             
             {/* Pass Header */}
             <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800">
@@ -584,14 +585,14 @@ export const GatePassPage: React.FC = () => {
             {activeGatePass && (
               <button
                 onClick={handleReturnPass}
-                className="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md transition-all active:scale-98 cursor-pointer"
+                className="btn-haptic w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>Mark Returned &amp; Close Pass</span>
               </button>
             )}
 
-          </div>
+          </Tilt3DCard>
         </div>
 
       </div>

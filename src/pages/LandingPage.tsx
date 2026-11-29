@@ -134,40 +134,40 @@ export const LandingPage: React.FC = () => {
       </div>
 
       {/* Live Campus Pulse Strip */}
-      <section className="bg-[#FFFFFF] dark:bg-[#111827] rounded-2xl border border-[#E2E8F0] dark:border-[#1F2937] p-6 shadow-sm">
+      <section className="stagger-item bg-white/90 dark:bg-[#111827]/90 backdrop-blur-md rounded-2xl border border-[#E2E8F0] dark:border-slate-800 border-t-white/80 dark:border-t-white/10 p-5 sm:p-6 shadow-sm" style={{ '--stagger-index': 1 } as React.CSSProperties}>
         <div className="flex items-center gap-2 mb-4">
           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-          <h3 className="font-display font-bold text-sm uppercase tracking-wider text-gray-500 dark:text-gray-400">
+          <h3 className="font-display font-bold text-xs sm:text-sm uppercase tracking-wider text-gray-500 dark:text-gray-400">
             Real-Time Campus Mobility Pulse
           </h3>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
           <div className="space-y-1">
             <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">Active Campus Rides</p>
-            <p className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC]">
-              {pulseMetrics.activeRides} <span className="text-xs font-normal text-emerald-600">cars &amp; bikes</span>
+            <p className="text-2xl sm:text-3xl font-mono font-extrabold text-[#0F172A] dark:text-[#F8FAFC]">
+              {pulseMetrics.activeRides} <span className="text-xs font-sans font-normal text-emerald-600">cars &amp; bikes</span>
             </p>
           </div>
 
           <div className="space-y-1">
             <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">Spare Helmets Ready</p>
-            <p className="text-2xl sm:text-3xl font-extrabold text-[#10B981]">
-              {pulseMetrics.spareHelmetsReady} <span className="text-xs font-normal text-gray-500">certified</span>
+            <p className="text-2xl sm:text-3xl font-mono font-extrabold text-[#10B981]">
+              {pulseMetrics.spareHelmetsReady} <span className="text-xs font-sans font-normal text-gray-500">certified</span>
             </p>
           </div>
 
           <div className="space-y-1">
             <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">Avg Gate Turnaround</p>
-            <p className="text-2xl sm:text-3xl font-extrabold text-[#F59E0B]">
-              {pulseMetrics.avgGateTurnaroundMins} <span className="text-xs font-normal text-gray-500">minutes</span>
+            <p className="text-2xl sm:text-3xl font-mono font-extrabold text-[#F59E0B]">
+              {pulseMetrics.avgGateTurnaroundMins} <span className="text-xs font-sans font-normal text-gray-500">minutes</span>
             </p>
           </div>
 
           <div className="space-y-1">
             <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">Total CO2 Saved</p>
-            <p className="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">
-              {pulseMetrics.totalCo2SavedKg} <span className="text-xs font-normal text-gray-500">kg CO₂</span>
+            <p className="text-2xl sm:text-3xl font-mono font-extrabold text-emerald-600 dark:text-emerald-400">
+              {pulseMetrics.totalCo2SavedKg} <span className="text-xs font-sans font-normal text-gray-500">kg CO₂</span>
             </p>
           </div>
         </div>
@@ -177,21 +177,22 @@ export const LandingPage: React.FC = () => {
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="font-display font-bold text-2xl text-[#0F172A] dark:text-[#F8FAFC]">
+            <h2 className="font-display font-bold text-xl sm:text-2xl text-[#0F172A] dark:text-[#F8FAFC]">
               Campus Transit Modules
             </h2>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
+            <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
               Select a module to experience zero-friction campus travel and security
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
           
           {/* Card 1: Find & Offer Rides */}
           <div 
             onClick={() => setActiveTab('find-rides')}
-            className="group p-6 rounded-2xl bg-[#FFFFFF] dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1F2937] hover:border-emerald-500 dark:hover:border-emerald-500 transition-all cursor-pointer shadow-xs hover:shadow-lg flex flex-col justify-between"
+            style={{ '--stagger-index': 2 } as React.CSSProperties}
+            className="stagger-item group p-6 rounded-2xl bg-white/90 dark:bg-[#111827]/90 backdrop-blur-md border border-[#E2E8F0] dark:border-slate-800 border-t-white/80 dark:border-t-white/10 hover:border-emerald-500 dark:hover:border-emerald-500 transition-all cursor-pointer shadow-xs hover:shadow-lg hover:-translate-y-0.5 active:scale-[0.98] flex flex-col justify-between"
           >
             <div className="space-y-3">
               <div className="w-12 h-12 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 flex items-center justify-center text-emerald-600 group-hover:scale-110 transition-transform">
@@ -212,7 +213,8 @@ export const LandingPage: React.FC = () => {
           {/* Card 2: 15-Minute Gate Pass */}
           <div 
             onClick={() => setActiveTab('gate-pass')}
-            className="group p-6 rounded-2xl bg-[#FFFFFF] dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1F2937] hover:border-amber-500 dark:hover:border-amber-500 transition-all cursor-pointer shadow-xs hover:shadow-lg flex flex-col justify-between"
+            style={{ '--stagger-index': 3 } as React.CSSProperties}
+            className="stagger-item group p-6 rounded-2xl bg-white/90 dark:bg-[#111827]/90 backdrop-blur-md border border-[#E2E8F0] dark:border-slate-800 border-t-white/80 dark:border-t-white/10 hover:border-amber-500 dark:hover:border-amber-500 transition-all cursor-pointer shadow-xs hover:shadow-lg hover:-translate-y-0.5 active:scale-[0.98] flex flex-col justify-between"
           >
             <div className="space-y-3">
               <div className="w-12 h-12 rounded-xl bg-amber-100 dark:bg-amber-950/60 flex items-center justify-center text-amber-600 group-hover:scale-110 transition-transform">
@@ -233,7 +235,8 @@ export const LandingPage: React.FC = () => {
           {/* Card 3: Gate Guard Portal */}
           <div 
             onClick={() => setActiveTab('guard-portal')}
-            className="group p-6 rounded-2xl bg-[#FFFFFF] dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1F2937] hover:border-indigo-500 dark:hover:border-indigo-500 transition-all cursor-pointer shadow-xs hover:shadow-lg flex flex-col justify-between"
+            style={{ '--stagger-index': 4 } as React.CSSProperties}
+            className="stagger-item group p-6 rounded-2xl bg-white/90 dark:bg-[#111827]/90 backdrop-blur-md border border-[#E2E8F0] dark:border-slate-800 border-t-white/80 dark:border-t-white/10 hover:border-indigo-500 dark:hover:border-indigo-500 transition-all cursor-pointer shadow-xs hover:shadow-lg hover:-translate-y-0.5 active:scale-[0.98] flex flex-col justify-between"
           >
             <div className="space-y-3">
               <div className="w-12 h-12 rounded-xl bg-indigo-100 dark:bg-indigo-950/60 flex items-center justify-center text-indigo-600 group-hover:scale-110 transition-transform">
@@ -254,7 +257,8 @@ export const LandingPage: React.FC = () => {
           {/* Card 4: Live Tracker & Fuel Split */}
           <div 
             onClick={() => setActiveTab('live-tracker')}
-            className="group p-6 rounded-2xl bg-[#FFFFFF] dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1F2937] hover:border-emerald-500 dark:hover:border-emerald-500 transition-all cursor-pointer shadow-xs hover:shadow-lg flex flex-col justify-between"
+            style={{ '--stagger-index': 5 } as React.CSSProperties}
+            className="stagger-item group p-6 rounded-2xl bg-white/90 dark:bg-[#111827]/90 backdrop-blur-md border border-[#E2E8F0] dark:border-slate-800 border-t-white/80 dark:border-t-white/10 hover:border-emerald-500 dark:hover:border-emerald-500 transition-all cursor-pointer shadow-xs hover:shadow-lg hover:-translate-y-0.5 active:scale-[0.98] flex flex-col justify-between"
           >
             <div className="space-y-3">
               <div className="w-12 h-12 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 flex items-center justify-center text-emerald-600 group-hover:scale-110 transition-transform">
