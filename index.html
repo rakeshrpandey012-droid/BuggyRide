@@ -36,9 +36,67 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+      #startup-fallback {
+        box-sizing: border-box;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: #f8fafc;
+        color: #0f172a;
+        font-family: Inter, system-ui, sans-serif;
+        text-align: center;
+      }
+      .dark #startup-fallback {
+        background: #090d16;
+        color: #f8fafc;
+      }
+      #startup-fallback section {
+        max-width: 440px;
+        padding: 32px;
+        border: 1px solid #e2e8f0;
+        border-radius: 20px;
+        background: #fff;
+        box-shadow: 0 20px 60px rgb(15 23 42 / 10%);
+      }
+      .dark #startup-fallback section {
+        border-color: #1f2937;
+        background: #111827;
+      }
+      #startup-fallback h1 {
+        margin: 0 0 12px;
+        font-size: 24px;
+      }
+      #startup-fallback p {
+        margin: 0 0 20px;
+        color: #64748b;
+        line-height: 1.6;
+      }
+      .dark #startup-fallback p {
+        color: #94a3b8;
+      }
+      #startup-fallback a {
+        display: inline-block;
+        padding: 12px 18px;
+        border-radius: 12px;
+        background: #059669;
+        color: #fff;
+        font-weight: 700;
+        text-decoration: none;
+      }
+    </style>
   </head>
   <body class="bg-[#F8FAFC] dark:bg-[#090D16] text-[#0F172A] dark:text-[#F8FAFC] min-h-screen antialiased selection:bg-emerald-500 selection:text-white">
-    <div id="root"></div>
+    <div id="root">
+      <main id="startup-fallback" role="status">
+        <section>
+          <h1>BuggyRide is having trouble starting</h1>
+          <p>The app could not load. Please retry; your saved ride and pass data will remain on this device.</p>
+          <a href="/">Reload BuggyRide</a>
+        </section>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
