@@ -113,14 +113,27 @@ export const SosEmergencyModal: React.FC<{
               </div>
             </div>
 
-            <div className="flex items-center gap-3 p-3 bg-gray-50 dark:bg-gray-800/50 rounded-xl text-xs">
-              <Phone className="w-5 h-5 text-emerald-600 shrink-0" />
-              <div>
-                <p className="font-semibold text-gray-900 dark:text-gray-100">Direct Campus Security Line</p>
-                <a href={`tel:${user.emergencyContact.phone}`} className="text-emerald-600 font-bold hover:underline">
-                  {user.emergencyContact.phone}
-                </a>
-              </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <a
+                href={`tel:${user.emergencyContact.phone}`}
+                className="flex items-center gap-2.5 p-3 bg-gray-50 dark:bg-gray-800/50 rounded-xl text-xs hover:border-emerald-500 border border-transparent transition-colors"
+              >
+                <Phone className="w-4 h-4 text-emerald-600 shrink-0" />
+                <div>
+                  <p className="font-semibold text-gray-900 dark:text-gray-100">Gate 1 Security</p>
+                  <span className="text-emerald-600 font-bold">{user.emergencyContact.phone}</span>
+                </div>
+              </a>
+              <a
+                href="tel:112"
+                className="flex items-center gap-2.5 p-3 bg-red-50 dark:bg-red-950/30 rounded-xl text-xs border border-red-200 dark:border-red-900/50 hover:bg-red-100 transition-colors"
+              >
+                <ShieldAlert className="w-4 h-4 text-red-600 shrink-0" />
+                <div>
+                  <p className="font-semibold text-red-900 dark:text-red-200">National SOS</p>
+                  <span className="text-red-600 font-mono font-bold">Dial 112</span>
+                </div>
+              </a>
             </div>
 
             <div className="flex gap-2 pt-2">

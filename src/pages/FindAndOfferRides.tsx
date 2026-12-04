@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useBuggyRide } from '../context/BuggyRideContext';
 import { CAMPUS_CONFIG } from '../config/campusConfig';
+import { calculateFairFuelCapInr, estimateHaldwaniDetourKm } from '../utils/geoFence';
 import type { VehicleType } from '../types';
 import { QRCodeSVG } from 'qrcode.react';
 import { 
@@ -47,6 +48,7 @@ export const FindAndOfferRides: React.FC = () => {
   const [selectedDropoff, setSelectedDropoff] = useState<string>('All');
   const [selectedVehicleType, setSelectedVehicleType] = useState<string>('All');
   const [spareHelmetOnly, setSpareHelmetOnly] = useState<boolean>(false);
+  const [maxDetourKm, setMaxDetourKm] = useState<number | null>(null);
 
   // Offer Ride Modal State
   const [isOfferModalOpen, setIsOfferModalOpen] = useState<boolean>(false);
@@ -75,6 +77,9 @@ export const FindAndOfferRides: React.FC = () => {
     if (spareHelmetOnly && !ride.spareHelmetIncluded) {
       return false;
     }
+    if (maxDetourKm !== null && estimateHaldwaniDetourKm(ride.from, ride.to) > maxDetourKm) {
+      return false;
+    }
     // Exam Slot filter: filter high-trust drivers (>= 4.8) departing before 8:30 AM
     if (campusCondition === 'exam' && !ride.isExamPunctual && ride.departureTime > '08:30 AM') {
       return false;
@@ -95,6 +100,8 @@ export const FindAndOfferRides: React.FC = () => {
     e.preventDefault();
     const [hour, minute] = newDepartureTime.split(':').map(Number);
     const departureTime = `${String(hour % 12 || 12).padStart(2, '0')}:${String(minute).padStart(2, '0')} ${hour >= 12 ? 'PM' : 'AM'}`;
+    const fairCap = calculateFairFuelCapInr(newVehicleType, 8, Number(newSeats));
+    const cappedPrice = Math.min(Number(newPrice), fairCap);
     offerRide({
       from: newFrom,
       to: newTo,
@@ -104,9 +111,12 @@ export const FindAndOfferRides: React.FC = () => {
       departureTime,
       totalSeats: Number(newSeats),
       spareHelmetIncluded: newSpareHelmet,
-      pricePerSeat: Number(newPrice),
+      pricePerSeat: cappedPrice,
       notes: newNotes,
     });
+    if (Number(newPrice) > fairCap) {
+      addToast(`Fuel split capped at ₹${fairCap}/seat per campus fair-sharing guardrail.`, 'info');
+    }
     setIsOfferModalOpen(false);
   };
 
@@ -319,6 +329,30 @@ export const FindAndOfferRides: React.FC = () => {
               </label>
 
             </div>
+
+            {/* Max Detour Filter Pills (Haversine) */}
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2 border-t border-gray-100 dark:border-gray-800 text-[11px]">
+              <span className="font-bold text-gray-400 uppercase tracking-wider shrink-0 mr-1">Max Detour:</span>
+              {[
+                { label: 'Any Detour', val: null },
+                { label: '≤ 500 m', val: 0.5 },
+                { label: '≤ 1 km', val: 1.0 },
+                { label: '≤ 2 km', val: 2.0 },
+              ].map((opt) => (
+                <button
+                  key={opt.label}
+                  type="button"
+                  onClick={() => setMaxDetourKm(opt.val)}
+                  className={`shrink-0 px-2.5 py-1 rounded-full font-mono font-semibold transition-all cursor-pointer ${
+                    maxDetourKm === opt.val
+                      ? 'bg-amber-500 text-slate-950 shadow-xs'
+                      : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Ride Feed List */}
@@ -350,6 +384,9 @@ export const FindAndOfferRides: React.FC = () => {
               filteredRides.map((ride, index) => {
                 const isFull = ride.availableSeats <= 0;
                 const isMyRide = activeBooking?.rideId === ride.id;
+                const detourKm = estimateHaldwaniDetourKm(ride.from, ride.to);
+                const fairCap = calculateFairFuelCapInr(ride.vehicleType, 8, ride.totalSeats);
+                const isWithinFairCap = ride.pricePerSeat <= fairCap;
 
                 return (
                   <div
@@ -408,6 +445,9 @@ export const FindAndOfferRides: React.FC = () => {
                         </div>
                         <span className="text-xs font-mono font-bold text-gray-600 dark:text-gray-300">
                           {ride.vehiclePlate}
+                        </span>
+                        <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                          +{detourKm.toFixed(1)} km detour
                         </span>
                       </div>
                     </div>
@@ -472,7 +512,9 @@ export const FindAndOfferRides: React.FC = () => {
 
                       <div className="flex items-center gap-3">
                         <div className="text-right">
-                          <span className="text-xs text-gray-400 block leading-none">UPI Split</span>
+                          <span className="text-[10px] text-gray-400 block leading-none">
+                            {isWithinFairCap ? 'Fair Cap ✓' : 'UPI Split'}
+                          </span>
                           <span className="font-bold text-base text-[#0F172A] dark:text-[#F8FAFC]">
                             ₹{ride.pricePerSeat}
                           </span>
@@ -798,7 +840,7 @@ export const FindAndOfferRides: React.FC = () => {
 
                 <div>
                   <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                    UPI Split (₹)
+                    UPI Split (₹) <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400">Max ₹{calculateFairFuelCapInr(newVehicleType, 8, Number(newSeats))}</span>
                   </label>
                   <input
                     type="number"

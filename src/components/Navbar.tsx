@@ -24,6 +24,8 @@ export const Navbar: React.FC = () => {
     themeMode,
     systemDark,
     setThemeMode,
+    language,
+    setLanguage,
     activeTab,
     setActiveTab,
     user,
@@ -36,23 +38,25 @@ export const Navbar: React.FC = () => {
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  const isHi = language === 'hi';
+
   const navItems = [
-    { id: 'home', label: 'Home', icon: Compass },
-    { id: 'find-rides', label: 'Rides', icon: Car },
+    { id: 'home', label: isHi ? 'होम' : 'Home', icon: Compass },
+    { id: 'find-rides', label: isHi ? 'राइड्स' : 'Rides', icon: Car },
     {
       id: 'gate-pass',
-      label: 'Gate Pass',
+      label: isHi ? 'गेट पास' : 'Gate Pass',
       icon: Clock,
-      badge: activeGatePass ? 'Active' : null,
+      badge: activeGatePass ? (isHi ? 'सक्रिय' : 'Active') : null,
     },
-    { id: 'ride-buddies', label: 'Buddies', icon: Users },
+    { id: 'ride-buddies', label: isHi ? 'साथी' : 'Buddies', icon: Users },
     {
       id: 'live-tracker',
-      label: 'Live Tracker',
+      label: isHi ? 'लाइव मैप' : 'Live Tracker',
       icon: Navigation,
       alert: isSosActive,
     },
-    { id: 'guard-portal', label: 'Guard Portal', icon: ShieldCheck },
+    { id: 'guard-portal', label: isHi ? 'गार्ड पोर्टल' : 'Guard Portal', icon: ShieldCheck },
   ];
 
   const mobileNavItems = [
@@ -171,6 +175,18 @@ export const Navbar: React.FC = () => {
 
           {/* ZONE 3 (RIGHT): Theme Switcher + Quick Exit Pass + User/Auth */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* Bilingual EN | हिंदी Toggle */}
+            <button
+              type="button"
+              onClick={() => setLanguage(language === 'en' ? 'hi' : 'en')}
+              title={isHi ? 'Switch to English' : 'हिंदी में बदलें'}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F1F5F9] dark:bg-[#090D16] text-[11px] font-bold text-[#0F172A] dark:text-[#F8FAFC] hover:border-emerald-500 transition-all cursor-pointer shrink-0"
+            >
+              <span className={language === 'en' ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-400'}>EN</span>
+              <span className="text-gray-300 dark:text-gray-700">|</span>
+              <span className={language === 'hi' ? 'text-amber-500' : 'text-gray-400'}>हिंदी</span>
+            </button>
+
             {/* 3-Segment Theme Switcher */}
             <div
               role="group"
@@ -231,8 +247,8 @@ export const Navbar: React.FC = () => {
               className="hidden sm:inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-[#F59E0B] hover:bg-[#D97706] text-[#0F172A] font-bold text-xs whitespace-nowrap transition-all shadow-xs active:scale-95 cursor-pointer shrink-0"
             >
               <QrCode className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden sm:inline">Quick Exit Pass</span>
-              <span className="sm:hidden">Pass</span>
+              <span className="hidden sm:inline">{isHi ? 'क्विक पास' : 'Quick Exit Pass'}</span>
+              <span className="sm:hidden">{isHi ? 'पास' : 'Pass'}</span>
             </button>
 
             {/* Auth / User Pill */}

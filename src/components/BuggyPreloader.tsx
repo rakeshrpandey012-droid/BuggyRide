@@ -18,7 +18,7 @@ export const BuggyPreloader: React.FC<BuggyPreloaderProps> = ({ onComplete }) =>
 
   useEffect(() => {
     const start = performance.now();
-    const duration = 1400;
+    const duration = 1600;
     let frameId = 0;
     let exitTimer = 0;
     let hasCompleted = false;

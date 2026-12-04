@@ -4,7 +4,8 @@ import { useBuggyRide } from '../context/BuggyRideContext';
 import { CAMPUS_CONFIG } from '../config/campusConfig';
 
 export const Floating3DHero: React.FC = () => {
-  const { setActiveTab, activeGatePass } = useBuggyRide();
+  const { setActiveTab, activeGatePass, language } = useBuggyRide();
+  const isHi = language === 'hi';
   const stageRef = useRef<HTMLDivElement | null>(null);
   const rafRef = useRef<number | null>(null);
   const [tilt, setTilt] = useState({ rx: 5, ry: -12, hovered: false });
@@ -92,12 +93,12 @@ export const Floating3DHero: React.FC = () => {
         <div className="lg:col-span-6 space-y-5">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-semibold backdrop-blur-sm">
             <Sparkles className="w-4 h-4 text-emerald-500" />
-            <span>{CAMPUS_CONFIG.universityShortName} Mobility Engine</span>
+            <span>{CAMPUS_CONFIG.universityShortName} &bull; {isHi ? 'सीट खाली है? साथ चलो!' : 'Seat khali hai? Saath chalo.'}</span>
           </div>
 
           <h1 className="font-display font-extrabold text-4xl sm:text-5xl lg:text-[52px] text-[#0F172A] dark:text-[#F8FAFC] tracking-tight leading-[1.08]">
             <span className="relative inline-block">
-              fast ride,
+              {isHi ? 'तेज़ सफ़र,' : 'fast ride,'}
               <svg
                 aria-hidden="true"
                 className="absolute -bottom-1.5 left-0 w-full h-3 text-emerald-500"
@@ -114,7 +115,7 @@ export const Floating3DHero: React.FC = () => {
               </svg>
             </span>{' '}
             <span className="relative inline-block text-emerald-600 dark:text-emerald-400">
-              safe ride.
+              {isHi ? 'सुरक्षित सफ़र।' : 'safe ride.'}
               <svg
                 aria-hidden="true"
                 className="absolute -bottom-1.5 left-0 w-full h-3 text-amber-500"
@@ -133,7 +134,9 @@ export const Floating3DHero: React.FC = () => {
           </h1>
 
           <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 max-w-xl leading-relaxed">
-            Zero-hassle student carpools, verified spare helmets for pillion riders, and 15-minute geo-fenced QR gate passes synced live with Amrapali Gate 1 security.
+            {isHi
+              ? 'अम्रपाली छात्रों के लिए सुरक्षित कारपूल, स्पेयर हेलमेट और 15-मिनट जियो-फेंस्ड QR गेट पास — सीधे गेट 1 सिक्योरिटी से जुड़ा।'
+              : 'Zero-hassle student carpools, verified spare helmets for pillion riders, and 15-minute geo-fenced QR gate passes synced live with Amrapali Gate 1 security.'}
           </p>
 
           {/* Dual Tactile CTAs */}
@@ -143,7 +146,7 @@ export const Floating3DHero: React.FC = () => {
               className="btn-haptic px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center gap-2 shadow-lg shadow-emerald-600/25 hover:-translate-y-0.5 transition-all cursor-pointer"
             >
               <Car className="w-4 h-4" />
-              <span>Book a Campus Ride</span>
+              <span>{isHi ? 'कैंपस राइड बुक करें' : 'Book a Campus Ride'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
 
@@ -152,7 +155,7 @@ export const Floating3DHero: React.FC = () => {
               className="btn-haptic px-6 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold text-sm flex items-center gap-2 shadow-lg shadow-amber-500/20 hover:-translate-y-0.5 transition-all cursor-pointer"
             >
               <Clock className="w-4 h-4 text-slate-900" />
-              <span>Generate 15-Min Gate Pass</span>
+              <span>{isHi ? '15-मिनट गेट पास बनाएं' : 'Generate 15-Min Gate Pass'}</span>
             </button>
           </div>
 

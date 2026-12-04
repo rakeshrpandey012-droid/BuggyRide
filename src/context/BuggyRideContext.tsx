@@ -48,6 +48,10 @@ interface BuggyRideContextType {
   effectiveTheme: 'light' | 'dark';
   setThemeMode: (mode: ThemeMode) => void;
 
+  // Bilingual UI Language ('en' | 'hi')
+  language: 'en' | 'hi';
+  setLanguage: (lang: 'en' | 'hi') => void;
+
   // Active navigation tab
   activeTab: string;
   setActiveTab: (tab: string) => void;
@@ -164,6 +168,16 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const setThemeMode = (mode: ThemeMode) => {
     setThemeModeState(mode);
     dataService.setItem('buggyride_theme_mode', mode);
+  };
+
+  // 1b. Bilingual Language State ('en' | 'hi')
+  const [language, setLanguageState] = useState<'en' | 'hi'>(() => {
+    return dataService.getItem<'en' | 'hi'>('buggyride_lang', 'en');
+  });
+
+  const setLanguage = (lang: 'en' | 'hi') => {
+    setLanguageState(lang);
+    dataService.setItem('buggyride_lang', lang);
   };
 
   // 2. Navigation State
@@ -995,6 +1009,8 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         systemDark,
         effectiveTheme,
         setThemeMode,
+        language,
+        setLanguage,
         activeTab,
         setActiveTab,
         isCloudLive: isCloudLive && hasCloudSession,
