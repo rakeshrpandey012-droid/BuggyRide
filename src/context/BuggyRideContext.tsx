@@ -3,6 +3,7 @@ import type {
   ThemeMode, 
   Ride, 
   GatePass, 
+  GateAuditLog,
   Buddy, 
   UserProfile, 
   ActiveBooking, 
@@ -76,12 +77,14 @@ interface BuggyRideContextType {
 
   // 15-Minute Gate Pass
   gatePasses: GatePass[];
+  gateAuditLogs: GateAuditLog[];
   activeGatePass: GatePass | null;
   remainingDailyPasses: number;
   createGatePass: (reason: GatePassReason, parkingZone: string, vehiclePlate: string, gateId?: string) => GatePass | null;
   returnGatePass: (passId: string, proofPhoto?: string) => void;
   approveGateExit: (passId: string) => void;
   confirmGuardReturn: (passId: string) => void;
+  refreshGateAuditLogs: (passCode?: string) => Promise<GateAuditLog[]>;
 
   // Ride Buddies & Social
   buddies: Buddy[];
@@ -288,10 +291,24 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   });
   const cancelledPendingBookings = useRef(new Set<string>());
 
-  // 6. Gate Passes
+  // 6. Gate Passes & Immutable Audit Logs
   const [gatePasses, setGatePasses] = useState<GatePass[]>(() => {
     return dataService.getItem<GatePass[]>('buggyride_gate_passes', INITIAL_GATE_PASSES);
   });
+
+  const [gateAuditLogs, setGateAuditLogs] = useState<GateAuditLog[]>(() => {
+    return dataService.getItem<GateAuditLog[]>('buggyride_gate_audit_logs', []);
+  });
+
+  const refreshGateAuditLogs = async (passCode?: string): Promise<GateAuditLog[]> => {
+    try {
+      const logs = await buggyRideApi.fetchGateAuditLogs(passCode);
+      if (!passCode) setGateAuditLogs(logs);
+      return logs;
+    } catch {
+      return dataService.getItem<GateAuditLog[]>('buggyride_gate_audit_logs', []);
+    }
+  };
 
   // Current active pass for student
   const activeGatePass = useMemo(() => {
@@ -698,6 +715,17 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     dataService.setItem('buggyride_gate_passes', updated);
     dataService.broadcast({ type: 'GATE_PASSES_UPDATED', payload: updated });
     void buggyRideApi.createGatePass(newPass, user.roll)
+      .then(serverPass => {
+        if (serverPass && serverPass.id !== newPass.id) {
+          setGatePasses(curr => {
+            const synced = [serverPass, ...curr.filter(p => p.id !== newPass.id && p.id !== serverPass.id)];
+            dataService.setItem('buggyride_gate_passes', synced);
+            dataService.broadcast({ type: 'GATE_PASSES_UPDATED', payload: synced });
+            return synced;
+          });
+        }
+        void refreshGateAuditLogs();
+      })
       .catch(error => {
         console.error('Cloud gate-pass creation failed; keeping the local pass.', error);
         addToast('Gate pass is available locally, but cloud sync failed.', 'warning');
@@ -755,16 +783,30 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     dataService.setItem('buggyride_gate_passes', updated);
     dataService.broadcast({ type: 'GATE_PASSES_UPDATED', payload: updated });
     const approvedPass = updated.find(pass => pass.id === passId);
-    if (approvedPass) void buggyRideApi.updateGatePass(passId, { ...approvedPass, status: 'active' })
-      .catch(error => {
-        console.error('Cloud exit approval failed; keeping the local update.', error);
-        addToast('Exit stamp saved locally, but cloud sync failed.', 'warning');
-      });
+    if (approvedPass) {
+      void buggyRideApi.verifyGatePass(passId, 'OUT', user.name || 'Officer GD-09', 'Gate 1 Exit Stamped')
+        .then(serverPass => {
+          if (!serverPass) {
+            return buggyRideApi.updateGatePass(passId, { ...approvedPass, status: 'active' });
+          }
+          void refreshGateAuditLogs();
+          return undefined;
+        })
+        .catch(error => {
+          console.error('Cloud exit approval failed; keeping the local update.', error);
+          addToast('Exit stamp saved locally, but cloud sync failed.', 'warning');
+        });
+    }
+    setGateAuditLogs(dataService.getItem<GateAuditLog[]>('buggyride_gate_audit_logs', []));
     addToast(`Exit approved by Security Guard for pass ${passId}.`, 'info');
   };
 
   const confirmGuardReturn = (passId: string) => {
     returnGatePass(passId);
+    void buggyRideApi.verifyGatePass(passId, 'RETURNED', user.name || 'Officer GD-09', 'Guard Confirmed Return')
+      .then(() => refreshGateAuditLogs())
+      .catch(() => undefined);
+    setGateAuditLogs(dataService.getItem<GateAuditLog[]>('buggyride_gate_audit_logs', []));
     addToast(`Security confirmed item return and closed pass ${passId}.`, 'success');
   };
 
@@ -973,12 +1015,14 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         completeRide,
         offerRide,
         gatePasses,
+        gateAuditLogs,
         activeGatePass,
         remainingDailyPasses,
         createGatePass,
         returnGatePass,
         approveGateExit,
         confirmGuardReturn,
+        refreshGateAuditLogs,
         buddies,
         toggleBuddyConnection,
         sendMessageToBuddy,

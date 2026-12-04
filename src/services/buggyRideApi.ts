@@ -1,5 +1,5 @@
 import type { RealtimeChannel } from '@supabase/supabase-js';
-import type { ActiveBooking, GatePass, Ride, UserProfile } from '../types';
+import type { ActiveBooking, GateAuditLog, GatePass, Ride, UserProfile } from '../types';
 import { INITIAL_GATE_PASSES, INITIAL_RIDES } from '../data/seedData';
 import { dataService } from './dataService';
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
@@ -56,6 +56,18 @@ type GatePassRow = {
   has_spare_helmet: boolean;
   turnaround_minutes: number | null;
   is_escalated: boolean;
+  verified_by_guard?: string | null;
+};
+
+type GateAuditLogRow = {
+  id: string;
+  pass_id: string | null;
+  pass_code: string | null;
+  action: string;
+  actor_role: string | null;
+  actor_name: string | null;
+  notes: string | null;
+  created_at: string;
 };
 
 type BookingResult = {
@@ -111,7 +123,31 @@ const isOffline = (error: unknown) =>
   error instanceof TypeError ||
   (error instanceof Error && /fetch|network|offline/i.test(error.message));
 
+const isMissingRpcError = (message: string | undefined) =>
+  Boolean(message && /function .* does not exist|could not find the function|schema cache/i.test(message));
+
 const localRead = <T>(key: string, fallback: T): T => dataService.getItem(key, fallback);
+
+const toGateAuditLog = (row: GateAuditLogRow): GateAuditLog => ({
+  id: row.id,
+  passCode: row.pass_code || '',
+  action: row.action,
+  actorRole: row.actor_role || 'system',
+  actorName: row.actor_name || 'System',
+  notes: row.notes || undefined,
+  createdAt: new Date(row.created_at).getTime(),
+});
+
+const appendLocalAuditLog = (entry: Omit<GateAuditLog, 'id' | 'createdAt'>): GateAuditLog => {
+  const existing = localRead<GateAuditLog[]>('buggyride_gate_audit_logs', []);
+  const next: GateAuditLog = {
+    ...entry,
+    id: `audit-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    createdAt: Date.now(),
+  };
+  dataService.setItem('buggyride_gate_audit_logs', [next, ...existing].slice(0, 100));
+  return next;
+};
 
 const toRide = (row: RideRow): Ride => ({
   id: row.id,
@@ -155,6 +191,7 @@ const toGatePass = (row: GatePassRow): GatePass => ({
   turnaroundMinutes: row.turnaround_minutes ?? undefined,
   returnProofPhoto: row.overdue_proof_url || undefined,
   isEscalated: row.is_escalated || row.status === 'ESCALATED',
+  verifiedByGuard: row.verified_by_guard || undefined,
 });
 
 const logCloudError = (operation: string, error: unknown) => {
@@ -300,19 +337,29 @@ export const buggyRideApi = {
 
   async bookRide(rideId: string, passenger: UserProfile, needsHelmet: boolean): Promise<BookingResult | null> {
     if (!supabase || !isSupabaseConfigured) return null;
+    if (!(await hasCloudSession())) return null;
     const passengerId = await resolveAuthId(passenger.roll);
-    const result = await runCloud(
-      'book ride',
-      () => supabase!.rpc('book_ride', {
+    try {
+      const { data, error } = await supabase.rpc('book_ride_seat', {
         p_ride_id: rideId,
         p_passenger_id: passengerId,
         p_passenger_name: passenger.name,
         p_passenger_roll: passenger.roll,
         p_needs_helmet: needsHelmet,
-      }),
-      () => [],
-    );
-    return result[0] ?? null;
+      });
+      if (error) {
+        if (isMissingRpcError(error.message) || isOffline(error)) {
+          return null;
+        }
+        throw new Error(error.message);
+      }
+      if (!data) return null;
+      return data as BookingResult;
+    } catch (error) {
+      logCloudError('book ride', error);
+      if (isOffline(error)) return null;
+      throw error;
+    }
   },
 
   async fetchActiveBooking(): Promise<ActiveBooking | null> {
@@ -397,41 +444,108 @@ export const buggyRideApi = {
     );
   },
 
-  async createGatePass(pass: GatePass, studentId: string): Promise<void> {
+  async createGatePass(pass: GatePass, studentId: string): Promise<GatePass | null> {
     const authId = await resolveAuthId(studentId);
     const coordinates = await getCoordinates();
-    const now = new Date(pass.createdAt);
-    const row = {
-      pass_code: pass.id,
-      student_id: authId,
-      student_name: pass.studentName,
-      roll_no: pass.studentRoll,
-      vehicle_plate: pass.vehiclePlate,
-      reason: pass.reason,
-      status: pass.exitApprovedAt ? 'OUT' : 'ACTIVE',
-      issued_at: now.toISOString(),
-      expires_at: new Date(pass.expiresAt).toISOString(),
-      exit_stamped_at: pass.exitApprovedAt ? new Date(pass.exitApprovedAt).toISOString() : null,
-      lat: coordinates.lat,
-      lng: coordinates.lng,
-      parking_zone: pass.parkingZone,
-      gate_id: pass.gateId || null,
-      student_department: pass.studentDept,
-      student_phone: pass.studentPhone,
-      has_spare_helmet: pass.hasSpareHelmet,
-      is_escalated: Boolean(pass.isEscalated),
+    appendLocalAuditLog({
+      passCode: pass.id,
+      action: 'ISSUED',
+      actorRole: 'student',
+      actorName: pass.studentName,
+      notes: `Issued 15-min pass for: ${pass.reason}`,
+    });
+
+    if (!supabase || !isSupabaseConfigured || !(await hasCloudSession())) {
+      const passes = localRead('buggyride_gate_passes', INITIAL_GATE_PASSES);
+      dataService.setItem('buggyride_gate_passes', [pass, ...passes.filter(item => item.id !== pass.id)]);
+      return pass;
+    }
+
+    try {
+      const { data, error } = await supabase.rpc('issue_gate_pass', {
+        p_student_id: authId,
+        p_student_name: pass.studentName,
+        p_roll_no: pass.studentRoll,
+        p_vehicle_plate: pass.vehiclePlate,
+        p_reason: pass.reason,
+        p_lat: coordinates.lat,
+        p_lng: coordinates.lng,
+        p_parking_zone: pass.parkingZone,
+        p_gate_id: pass.gateId || 'GATE-1',
+        p_student_department: pass.studentDept,
+        p_student_phone: pass.studentPhone,
+        p_has_spare_helmet: pass.hasSpareHelmet,
+      });
+      if (error) {
+        if (isMissingRpcError(error.message) || isOffline(error)) {
+          const passes = localRead('buggyride_gate_passes', INITIAL_GATE_PASSES);
+          dataService.setItem('buggyride_gate_passes', [pass, ...passes.filter(item => item.id !== pass.id)]);
+          return pass;
+        }
+        throw new Error(error.message);
+      }
+      return data ? toGatePass(data as GatePassRow) : pass;
+    } catch (error) {
+      logCloudError('create gate pass', error);
+      if (isOffline(error)) return pass;
+      throw error;
+    }
+  },
+
+  async verifyGatePass(
+    passCode: string,
+    action: 'OUT' | 'RETURNED' | 'ESCALATED',
+    guardName: string,
+    notes?: string,
+  ): Promise<GatePass | null> {
+    appendLocalAuditLog({
+      passCode,
+      action,
+      actorRole: 'guard',
+      actorName: guardName,
+      notes,
+    });
+
+    if (!supabase || !isSupabaseConfigured || !(await hasCloudSession())) {
+      return null;
+    }
+
+    try {
+      const { data, error } = await supabase.rpc('verify_gate_pass', {
+        p_pass_code: passCode,
+        p_action: action,
+        p_guard_name: guardName,
+        p_notes: notes ?? null,
+      });
+      if (error) {
+        if (isMissingRpcError(error.message) || isOffline(error)) return null;
+        throw new Error(error.message);
+      }
+      return data ? toGatePass(data as GatePassRow) : null;
+    } catch (error) {
+      logCloudError('verify gate pass', error);
+      if (isOffline(error)) return null;
+      throw error;
+    }
+  },
+
+  async fetchGateAuditLogs(passCode?: string): Promise<GateAuditLog[]> {
+    const localFallback = () => {
+      const logs = localRead<GateAuditLog[]>('buggyride_gate_audit_logs', []);
+      return passCode ? logs.filter(log => log.passCode === passCode) : logs;
     };
-    await runCloud(
-      'create gate pass',
+
+    if (!supabase || !isSupabaseConfigured) return localFallback();
+
+    return runCloud(
+      'fetch gate audit logs',
       async () => {
-        const { error } = await supabase!.from('gate_passes').insert(row);
-        return { data: true, error };
+        let query = supabase!.from('gate_audit_logs').select('*').order('created_at', { ascending: false }).limit(50);
+        if (passCode) query = query.eq('pass_code', passCode);
+        const { data, error } = await query;
+        return { data: data?.map(row => toGateAuditLog(row as GateAuditLogRow)) ?? null, error };
       },
-      () => {
-        const passes = localRead('buggyride_gate_passes', INITIAL_GATE_PASSES);
-        dataService.setItem('buggyride_gate_passes', [pass, ...passes.filter(item => item.id !== pass.id)]);
-        return true;
-      },
+      localFallback,
     );
   },
 

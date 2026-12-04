@@ -17,6 +17,8 @@ import {
 
 import { HaldwaniCampusMap } from '../components/HaldwaniCampusMap';
 import { Tilt3DCard } from '../components/Tilt3DCard';
+import { GateAuditTrailModal } from '../components/GateAuditTrailModal';
+import type { GatePass } from '../types';
 
 export const GatePassPage: React.FC = () => {
   const { 
@@ -44,6 +46,7 @@ export const GatePassPage: React.FC = () => {
 
   // Return Photo Proof State (for Overdue passes)
   const [proofPhoto, setProofPhoto] = useState<string | null>(null);
+  const [auditPass, setAuditPass] = useState<GatePass | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Real-time ticking countdown timer (900 seconds max)
@@ -593,15 +596,25 @@ export const GatePassPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Mark Returned Action Button */}
+            {/* Mark Returned & View Audit Trail Actions */}
             {activeGatePass && (
-              <button
-                onClick={handleReturnPass}
-                className="btn-haptic w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer"
-              >
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Mark Returned &amp; Close Pass</span>
-              </button>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setAuditPass(activeGatePass)}
+                  className="btn-haptic w-full py-3.5 px-4 rounded-xl border border-gray-200 dark:border-gray-700 text-gray-800 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
+                >
+                  <History className="w-4 h-4 text-emerald-600" />
+                  <span>View Audit Trail</span>
+                </button>
+                <button
+                  onClick={handleReturnPass}
+                  className="btn-haptic w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>Mark Returned &amp; Close Pass</span>
+                </button>
+              </div>
             )}
 
           </Tilt3DCard>
@@ -685,6 +698,13 @@ export const GatePassPage: React.FC = () => {
                             ⚠️ Escalated
                           </span>
                         )}
+                        <button
+                          type="button"
+                          onClick={() => setAuditPass(pass)}
+                          className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+                        >
+                          Audit Trail
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -694,6 +714,12 @@ export const GatePassPage: React.FC = () => {
           </table>
         </div>
       </div>
+
+      <GateAuditTrailModal
+        pass={auditPass}
+        isOpen={Boolean(auditPass)}
+        onClose={() => setAuditPass(null)}
+      />
 
     </div>
   );

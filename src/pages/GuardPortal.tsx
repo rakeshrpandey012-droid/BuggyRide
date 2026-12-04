@@ -2,8 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { useBuggyRide } from '../context/BuggyRideContext';
 import { CAMPUS_CONFIG } from '../config/campusConfig';
 import type { GatePass } from '../types';
+import { GateAuditTrailModal } from '../components/GateAuditTrailModal'; 
 import { 
-  Camera, 
+  Camera,
   Search, 
   CheckCircle, 
   AlertTriangle, 
@@ -13,6 +14,7 @@ import {
   ShieldAlert,
   Cloud,
   HardDrive,
+  History,
 } from 'lucide-react';
 
 export const GuardPortal: React.FC = () => {
@@ -27,6 +29,7 @@ export const GuardPortal: React.FC = () => {
   // Search / Lookup input
   const [lookupQuery, setLookupQuery] = useState<string>('');
   const [scannedPass, setScannedPass] = useState<GatePass | null>(null);
+  const [auditPass, setAuditPass] = useState<GatePass | null>(null);
   const [isScanning, setIsScanning] = useState<boolean>(false);
 
   // Active outside students
@@ -97,13 +100,14 @@ export const GuardPortal: React.FC = () => {
             <span className="text-xs font-mono font-bold text-emerald-400 uppercase tracking-widest">
               • Tactical Gate Monitor
             </span>
-            <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-mono font-bold ${
+            <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-mono font-bold ${
               isCloudLive
                 ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300'
                 : 'border-amber-400/40 bg-amber-500/15 text-amber-200'
             }`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${isCloudLive ? 'bg-emerald-400 animate-ping' : 'bg-amber-400'}`} />
               {isCloudLive ? <Cloud className="h-3 w-3" /> : <HardDrive className="h-3 w-3" />}
-              {isCloudLive ? 'Cloud DB Live' : 'Offline Demo Mode'}
+              {isCloudLive ? 'Cloud DB Live' : 'Offline Fallback'}
             </span>
           </div>
           <h1 className="font-display font-extrabold text-2xl sm:text-3xl tracking-tight text-white">
@@ -390,7 +394,15 @@ export const GuardPortal: React.FC = () => {
                           Approved exit: {pass.exitApprovedAt ? new Date(pass.exitApprovedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Pending'}
                         </span>
 
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setAuditPass(pass)}
+                            className="px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 font-semibold text-xs hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer inline-flex items-center gap-1"
+                          >
+                            <History className="w-3.5 h-3.5" />
+                            <span>View Audit Trail</span>
+                          </button>
                           <button
                             onClick={() => approveGateExit(pass.id)}
                             className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition-colors cursor-pointer"
@@ -457,6 +469,12 @@ export const GuardPortal: React.FC = () => {
         </div>
 
       </div>
+
+      <GateAuditTrailModal
+        pass={auditPass}
+        isOpen={Boolean(auditPass)}
+        onClose={() => setAuditPass(null)}
+      />
 
     </div>
   );

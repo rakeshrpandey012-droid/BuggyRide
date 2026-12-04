@@ -70,6 +70,17 @@ export interface GatePass {
   turnaroundMinutes?: number;
   returnProofPhoto?: string;
   isEscalated?: boolean;
+  verifiedByGuard?: string;
+}
+
+export interface GateAuditLog {
+  id: string;
+  passCode: string;
+  action: string;
+  actorRole: string;
+  actorName: string;
+  notes?: string;
+  createdAt: number;
 }
 
 export interface BuddyMessage {
