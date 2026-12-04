@@ -45,20 +45,20 @@ export const AuthPage: React.FC = () => {
   const [signInIdentifier, setSignInIdentifier] = useState(
     isSupabaseConfigured ? '' : '21151042',
   );
-  const [signInPassword, setSignInPassword] = useState('campus@123');
+  const [signInPassword, setSignInPassword] = useState('');
   const [showSignInPassword, setShowSignInPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
 
   // Sign Up fields
-  const [signUpName, setSignUpName] = useState('Aarav Sharma');
-  const [signUpRoll, setSignUpRoll] = useState('21151042');
-  const [signUpEmail, setSignUpEmail] = useState('aarav.sharma@amrapali.ac.in');
-  const [signUpDept, setSignUpDept] = useState('B.Tech CSE • Final Year');
-  const [signUpPhone, setSignUpPhone] = useState('+91 98765 43210');
+  const [signUpName, setSignUpName] = useState('');
+  const [signUpRoll, setSignUpRoll] = useState('');
+  const [signUpEmail, setSignUpEmail] = useState('');
+  const [signUpDept, setSignUpDept] = useState('');
+  const [signUpPhone, setSignUpPhone] = useState('');
   const [signUpPassword, setSignUpPassword] = useState('');
   const [showSignUpPassword, setShowSignUpPassword] = useState(false);
-  const [hasVehicleAndHelmet, setHasVehicleAndHelmet] = useState(true);
-  const [vehiclePlate, setVehiclePlate] = useState(`${CAMPUS_CONFIG.rtoPrefix}DX-4412`);
+  const [hasVehicleAndHelmet, setHasVehicleAndHelmet] = useState(false);
+  const [vehiclePlate, setVehiclePlate] = useState('');
 
   // OTP Verification state
   const [otpValues, setOtpValues] = useState(['', '', '', '', '', '']);
@@ -306,7 +306,6 @@ export const AuthPage: React.FC = () => {
   // Demo Logins (only rendered when VITE_ENABLE_DEMO_MODE=true or ?demo=true)
   const handleDemoStudentLogin = () => {
     setSignInIdentifier('21041042');
-    setSignInPassword('campus@123');
     setAuthRole('commuter');
     loginUser({
       name: 'Aarav Sharma',

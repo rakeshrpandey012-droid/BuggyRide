@@ -15,6 +15,7 @@ import {
 export const LandingPage: React.FC = () => {
   const { 
     setActiveTab, 
+    isCloudLive,
     pulseMetrics, 
     activeBooking, 
     activeGatePass 
@@ -25,16 +26,13 @@ export const LandingPage: React.FC = () => {
     if (activeGatePass) {
       return Math.max(0, Math.floor((activeGatePass.expiresAt - Date.now()) / 1000));
     }
-    return 720; // 12 mins simulated default
+    return 900;
   });
 
   useEffect(() => {
+    if (!activeGatePass) return;
     const interval = setInterval(() => {
-      if (activeGatePass) {
-        setSecondsRemaining(Math.max(0, Math.floor((activeGatePass.expiresAt - Date.now()) / 1000)));
-      } else {
-        setSecondsRemaining(prev => (prev > 0 ? prev - 1 : 900));
-      }
+      setSecondsRemaining(Math.max(0, Math.floor((activeGatePass.expiresAt - Date.now()) / 1000)));
     }, 1000);
     return () => clearInterval(interval);
   }, [activeGatePass]);
@@ -63,7 +61,7 @@ export const LandingPage: React.FC = () => {
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping"></span>
               <span className="text-xs font-bold text-gray-800 dark:text-gray-200">
-                {activeGatePass ? 'Active Campus Gate Pass' : 'Sample Live Gate Pass'}
+                {isCloudLive && activeGatePass ? 'Active Campus Gate Pass' : 'Sample Gate Pass Preview'}
               </span>
             </div>
             <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">
@@ -101,11 +99,11 @@ export const LandingPage: React.FC = () => {
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
               <span className="text-xs font-bold text-gray-800 dark:text-gray-200">
-                {activeBooking ? 'Your Active Ride' : 'Live Ride Feed Preview'}
+                {activeBooking ? 'Your Active Ride' : 'Sample Ride Offer'}
               </span>
             </div>
             <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">
-              {activeBooking ? `OTP: ${activeBooking.startOtp}` : 'OTP: 4892'}
+              {activeBooking ? `OTP: ${activeBooking.startOtp}` : 'SAMPLE'}
             </span>
           </div>
 
@@ -134,8 +132,11 @@ export const LandingPage: React.FC = () => {
         <div className="flex items-center gap-2 mb-4">
           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
           <h3 className="font-display font-bold text-xs sm:text-sm uppercase tracking-wider text-gray-500 dark:text-gray-400">
-            Real-Time Campus Mobility Pulse
+            Campus Mobility Pulse
           </h3>
+          <span className="ml-auto rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+            {isCloudLive ? 'LIVE' : 'PREVIEW'}
+          </span>
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">

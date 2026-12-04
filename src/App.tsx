@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { useBuggyRide } from './context/BuggyRideContext';
 import { Navbar } from './components/Navbar';
 import { ToastContainer } from './components/ToastAndModals';
@@ -8,6 +8,12 @@ import { DemoControlsDrawer } from './components/DemoControlsDrawer';
 import { PageSkeleton } from './components/PageSkeleton';
 import { LegalSupportModal, type LegalModalType } from './components/LegalSupportModals';
 import { isDemoModeEnabled } from './utils/demoMode';
+import { Download, WifiOff, X } from 'lucide-react';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
 
 const LandingPage = lazy(() => import('./pages/LandingPage').then(module => ({ default: module.LandingPage })));
 const FindAndOfferRides = lazy(() => import('./pages/FindAndOfferRides').then(module => ({ default: module.FindAndOfferRides })));
@@ -19,9 +25,31 @@ const StudentProfile = lazy(() => import('./pages/StudentProfile').then(module =
 const AuthPage = lazy(() => import('./pages/AuthPage').then(module => ({ default: module.AuthPage })));
 
 export const AppContent: React.FC = () => {
-  const { activeTab, isHydrating } = useBuggyRide();
+  const { activeTab, isHydrating, addToast } = useBuggyRide();
   const [legalModal, setLegalModal] = useState<LegalModalType>(null);
   const demoEnabled = isDemoModeEnabled();
+  const [isOnline, setIsOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [sessionCount] = useState(() => {
+    try {
+      const previousCount = Number(window.localStorage.getItem('buggyride_session_count') || '0');
+      return Number.isFinite(previousCount) ? previousCount + 1 : 1;
+    } catch {
+      return 1;
+    }
+  });
+  const [installBannerDismissed, setInstallBannerDismissed] = useState(() => {
+    try {
+      return window.localStorage.getItem('buggyride_install_banner_dismissed') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [isInstalled, setIsInstalled] = useState(() => (
+    typeof window !== 'undefined' && window.matchMedia('(display-mode: standalone)').matches
+  ));
+  const sessionCounted = useRef(false);
+  const touchStartY = useRef<number | null>(null);
 
   // 3D Campus Preloader (shows once per session, or on Replay Intro)
   const [showLoading, setShowLoading] = useState<boolean>(() => {
@@ -38,6 +66,65 @@ export const AppContent: React.FC = () => {
     return () => window.removeEventListener('buggyride:replay-intro', handleReplay);
   }, []);
 
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    const handleBeforeInstallPrompt = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as BeforeInstallPromptEvent);
+    };
+    const handleInstalled = () => {
+      setIsInstalled(true);
+      setInstallPrompt(null);
+    };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.addEventListener('appinstalled', handleInstalled);
+    if (!sessionCounted.current) {
+      sessionCounted.current = true;
+      try {
+        window.localStorage.setItem('buggyride_session_count', String(sessionCount));
+      } catch (error) {
+        console.warn('Unable to save BuggyRide install prompt preferences.', error);
+      }
+    }
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      window.removeEventListener('appinstalled', handleInstalled);
+    };
+  }, [sessionCount]);
+
+  const dismissInstallBanner = () => {
+    setInstallBannerDismissed(true);
+    try {
+      window.localStorage.setItem('buggyride_install_banner_dismissed', 'true');
+    } catch (error) {
+      console.warn('Unable to save BuggyRide install prompt preferences.', error);
+    }
+  };
+
+  const handleInstall = async () => {
+    if (!installPrompt) {
+      dismissInstallBanner();
+      return;
+    }
+
+    try {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      setInstallPrompt(null);
+      if (choice.outcome === 'accepted') dismissInstallBanner();
+    } catch (error) {
+      console.error('Unable to open the BuggyRide install prompt.', error);
+      addToast('Use your browser menu to add BuggyRide to your home screen.', 'warning');
+    }
+  };
+
   const handleLoadingComplete = useCallback(() => {
     try {
       window.sessionStorage.setItem('buggyride_intro_seen', 'true');
@@ -51,6 +138,58 @@ export const AppContent: React.FC = () => {
     <>
       {/* 1. 3D Interactive Campus Preloader */}
       {showLoading && <BuggyPreloader onComplete={handleLoadingComplete} />}
+
+      <div
+        className="fixed inset-x-3 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-[70] flex flex-col gap-2 pointer-events-none sm:inset-x-auto sm:right-6 sm:w-96 xl:bottom-6"
+        aria-live="polite"
+      >
+        {!isOnline && (
+          <div className="flex items-center gap-3 rounded-2xl border border-amber-400/30 bg-[#111827]/95 px-4 py-3 text-white shadow-2xl backdrop-blur-xl pointer-events-auto animate-banner-enter">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-400/15 text-amber-300">
+              <WifiOff className="h-4 w-4" />
+            </span>
+            <span className="min-w-0 text-xs leading-relaxed">
+              <strong className="block text-sm text-amber-200">You&apos;re offline</strong>
+              Your passes and ride details stay saved on this device.
+            </span>
+          </div>
+        )}
+        {sessionCount >= 2 && !installBannerDismissed && !isInstalled && (
+          <div
+            className="flex items-center gap-3 rounded-2xl border border-emerald-400/30 bg-[#111827]/95 px-4 py-3 text-white shadow-2xl backdrop-blur-xl pointer-events-auto animate-banner-enter"
+            onTouchStart={event => { touchStartY.current = event.touches[0]?.clientY ?? null; }}
+            onTouchEnd={event => {
+              const startY = touchStartY.current;
+              const endY = event.changedTouches[0]?.clientY;
+              touchStartY.current = null;
+              if (startY !== null && endY !== undefined && endY - startY > 50) dismissInstallBanner();
+            }}
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-300">
+              <Download className="h-4 w-4" />
+            </span>
+            <span className="min-w-0 flex-1 text-xs leading-relaxed">
+              <strong className="block text-sm text-emerald-200">Take BuggyRide with you</strong>
+              {installPrompt ? 'Add it to your home screen for instant gate passes.' : 'Use your browser menu to add it to your home screen.'}
+            </span>
+            <button
+              type="button"
+              onClick={handleInstall}
+              className="shrink-0 rounded-lg bg-emerald-500 px-3 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400"
+            >
+              {installPrompt ? 'Install' : 'Got it'}
+            </button>
+            <button
+              type="button"
+              onClick={dismissInstallBanner}
+              aria-label="Dismiss install prompt"
+              className="shrink-0 rounded-lg p-1 text-slate-400 transition hover:bg-white/10 hover:text-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+      </div>
 
       {/* 2. Ambient Background Mesh Gradient & Floating Orbs */}
       <div 

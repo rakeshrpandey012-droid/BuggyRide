@@ -173,16 +173,16 @@ export const GatePassPage: React.FC = () => {
   };
 
   // QR Payload
-  const qrData = JSON.stringify({
-    passId: activeGatePass?.id || 'GP-DEMO',
-    studentRoll: activeGatePass?.studentRoll || user.roll,
-    studentName: activeGatePass?.studentName || user.name,
+  const qrData = activeGatePass ? JSON.stringify({
+    passId: activeGatePass.id,
+    studentRoll: activeGatePass.studentRoll,
+    studentName: activeGatePass.studentName,
     university: CAMPUS_CONFIG.universityShortName,
-    reason: activeGatePass?.reason || reason,
-    vehiclePlate: activeGatePass?.vehiclePlate || vehiclePlate,
+    reason: activeGatePass.reason,
+    vehiclePlate: activeGatePass.vehiclePlate,
     gate: currentGate.name,
-    expiresAt: activeGatePass?.expiresAt || 0,
-  });
+    expiresAt: activeGatePass.expiresAt,
+  }) : '';
 
   return (
     <div className="space-y-10 pb-16">
@@ -412,12 +412,15 @@ export const GatePassPage: React.FC = () => {
                   {CAMPUS_CONFIG.universityName} Security Protocol
                 </span>
                 <h3 className="font-display font-bold text-lg text-gray-900 dark:text-white">
-                  Live Digital Quick-Exit Pass
+                  Quick-Exit Boarding Pass
                 </h3>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 flex items-center gap-1" title="Cached in Service Worker for basement parking dead zones">
-                  ⚡ Offline QR Cached
+                <span
+                  className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 flex items-center gap-1"
+                  title={activeGatePass ? 'Pass details are saved on this device for offline access' : undefined}
+                >
+                  {activeGatePass ? '⚡ Offline pass saved' : 'Pass preview'}
                 </span>
                 <span className="text-xs font-mono font-bold px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200">
                   {activeGatePass?.id || 'NO PASS ACTIVE'}
@@ -454,7 +457,7 @@ export const GatePassPage: React.FC = () => {
 
                 <div className="absolute flex flex-col items-center justify-center text-center">
                   <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">
-                    {isOverdue ? 'STATUS' : 'TIME LEFT'}
+                    {!activeGatePass ? 'TIME WINDOW' : isOverdue ? 'STATUS' : 'TIME LEFT'}
                   </span>
                   <span className={`text-3xl font-mono font-extrabold tracking-wider transition-colors ${
                     isOverdue 
@@ -485,40 +488,49 @@ export const GatePassPage: React.FC = () => {
               <div className="absolute -right-9 -top-3 w-6 h-6 rounded-full bg-[#F8FAFC] dark:bg-[#090D16] border-l border-amber-500/30" />
 
               <div className="flex flex-col items-center justify-center p-4 bg-gray-50 dark:bg-gray-900/80 rounded-2xl border border-gray-100 dark:border-gray-800 space-y-2.5 relative overflow-hidden">
-                <span className="text-[11px] font-semibold text-gray-500 dark:text-gray-400">
-                  Present QR to {currentGate.name} Guard Camera
-                </span>
-                
-                {/* Holographic Shimmering Frame + High-Contrast White QR Container */}
-                <div className="relative p-[2.5px] rounded-2xl holo-border shadow-lg">
-                  {/* Expanding Circular Scan-line Ring (Runs on mount/reveal) */}
-                  <div className="absolute inset-0 m-auto w-40 h-40 rounded-full border-2 border-emerald-500 pointer-events-none animate-qr-scan-ring" />
+                {activeGatePass ? (
+                  <>
+                    <span className="text-[11px] font-semibold text-gray-500 dark:text-gray-400">
+                      Present QR to {currentGate.name} Guard Camera
+                    </span>
 
-                  <div className="relative bg-[#FFFFFF] p-4 rounded-[14px] flex items-center justify-center animate-qr-spring overflow-hidden">
-                    <QRCodeSVG
-                      value={qrData}
-                      size={160}
-                      level="H"
-                      bgColor="#FFFFFF"
-                      fgColor="#0F172A"
-                      includeMargin={false}
-                    />
-                    {/* Animated Laser Scan-Line Sweep */}
-                    <div className="scan-line absolute inset-x-2 h-0.5 bg-emerald-500/80 shadow-[0_0_8px_#10B981] pointer-events-none" />
+                    <div className="relative p-[2.5px] rounded-2xl holo-border shadow-lg">
+                      <div className="absolute inset-0 m-auto w-40 h-40 rounded-full border-2 border-emerald-500 pointer-events-none animate-qr-scan-ring" />
+                      <div className="relative bg-[#FFFFFF] p-4 rounded-[14px] flex items-center justify-center animate-qr-spring overflow-hidden">
+                        <QRCodeSVG
+                          value={qrData}
+                          size={160}
+                          level="H"
+                          bgColor="#FFFFFF"
+                          fgColor="#0F172A"
+                          includeMargin={false}
+                        />
+                        <div className="scan-line absolute inset-x-2 h-0.5 bg-emerald-500/80 shadow-[0_0_8px_#10B981] pointer-events-none" />
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 pt-1">
+                      <span className="text-xs font-mono font-extrabold text-emerald-600 dark:text-emerald-400 tracking-wider">
+                        {activeGatePass.id}
+                      </span>
+                      <span className="w-1.5 h-3 bg-emerald-500 animate-pulse" />
+                    </div>
+
+                    <span className="text-[10px] font-mono text-gray-400">
+                      Encrypted signature &bull; Works in basement dead zones
+                    </span>
+                  </>
+                ) : (
+                  <div className="flex min-h-56 flex-col items-center justify-center gap-3 text-center">
+                    <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-500">
+                      <QrCode className="h-7 w-7" />
+                    </span>
+                    <p className="text-sm font-bold text-slate-800 dark:text-white">Your pass is ready when you are</p>
+                    <p className="max-w-xs text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                      Complete the request form to create a timed QR pass for {currentGate.name}.
+                    </p>
                   </div>
-                </div>
-
-                {/* Typewriter Code Display for "GP-XXXX" */}
-                <div className="flex items-center gap-1.5 pt-1">
-                  <span className="text-xs font-mono font-extrabold text-emerald-600 dark:text-emerald-400 tracking-wider">
-                    {activeGatePass?.id || 'GP-DEMO'}
-                  </span>
-                  <span className="w-1.5 h-3 bg-emerald-500 animate-pulse" />
-                </div>
-
-                <span className="text-[10px] font-mono text-gray-400">
-                  Encrypted signature &bull; Works in basement dead zones
-                </span>
+                )}
               </div>
             </div>
 

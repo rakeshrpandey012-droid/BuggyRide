@@ -134,7 +134,7 @@ const BuggyRideContext = createContext<BuggyRideContextType | undefined>(undefin
 export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // 1. Theme State
   const [themeMode, setThemeModeState] = useState<ThemeMode>(() => {
-    return dataService.getItem<ThemeMode>('buggyride_theme_mode', 'system');
+    return dataService.getItem<ThemeMode>('buggyride_theme_mode', 'dark');
   });
 
   const [systemDark, setSystemDark] = useState<boolean>(() => {
@@ -160,14 +160,17 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   // Synchronize <html> root classes, attributes and colorScheme in real time
   useEffect(() => {
     const root = document.documentElement;
+    const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (effectiveTheme === 'dark') {
       root.classList.add('dark');
       root.setAttribute('data-theme', 'dark');
       root.style.colorScheme = 'dark';
+      themeColor?.setAttribute('content', '#0A0F1E');
     } else {
       root.classList.remove('dark');
       root.setAttribute('data-theme', 'light');
       root.style.colorScheme = 'light';
+      themeColor?.setAttribute('content', '#F8FAFC');
     }
   }, [effectiveTheme]);
 

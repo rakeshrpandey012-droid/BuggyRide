@@ -17,6 +17,10 @@ class ErrorBoundary extends React.Component<
     return { hasError: true, errorMessage: error?.message || 'Unexpected UI error' };
   }
 
+  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+    console.error('BuggyRide encountered an unrecoverable UI error.', error, errorInfo);
+  }
+
   render() {
     if (this.state.hasError) {
       return (
@@ -51,8 +55,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 // Register Service Worker for Offline PWA Support
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {
-      // Service worker registration is optional when offline caching is restricted.
+    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(error => {
+      console.error('BuggyRide could not register its offline service worker.', error);
     });
   });
 }

@@ -42,7 +42,7 @@ button, a, input, select, textarea {
   }
 
   .dark {
-    --bg-canvas: #090D16;
+    --bg-canvas: #0A0F1E;
     --bg-surface: #111827;
     --bg-elevated: #1E293B;
     --border-subtle: #1F2937;
@@ -60,7 +60,24 @@ body {
 }
 
 h1, h2, h3, h4, h5, h6, .font-display {
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-family: 'Space Grotesk', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+#root {
+  position: relative;
+  z-index: 1;
+}
+
+.dark body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle, rgba(148, 163, 184, 0.18) 1px, transparent 1.5px);
+  background-size: 32px 32px;
+  mask-image: linear-gradient(to bottom, black, transparent 82%);
+  animation: starDrift 36s linear infinite;
 }
 
 .font-mono, code, .font-code {
@@ -508,6 +525,72 @@ h1, h2, h3, h4, h5, h6, .font-display {
   animation: bubblePop 240ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
+@keyframes heroTypewriter {
+  from { max-width: 0; }
+  to { max-width: 100%; }
+}
+
+.hero-typewriter {
+  width: fit-content;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  border-right: 1.5px solid currentColor;
+  animation: heroTypewriter 2.2s steps(35, end) both, blinkCaret 0.8s step-end infinite;
+}
+
+@keyframes blinkCaret {
+  50% { border-color: transparent; }
+}
+
+.btn-shimmer {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.btn-shimmer::after {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -70%;
+  width: 45%;
+  height: 200%;
+  transform: skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.34), transparent);
+  transition: left 700ms ease;
+  pointer-events: none;
+}
+
+.btn-shimmer:hover::after {
+  left: 130%;
+}
+
+.hero-route-line {
+  animation: routeDraw 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards, routeDash 5s 1.5s linear infinite;
+}
+
+@keyframes routeDraw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes routeDash {
+  to { stroke-dashoffset: -420; }
+}
+
+@keyframes starDrift {
+  to { background-position: 32px 32px; }
+}
+
+@keyframes bannerEnter {
+  from { opacity: 0; transform: translateY(16px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.animate-banner-enter {
+  animation: bannerEnter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* Hide scrollbars cleanly on horizontal mobile filter strips */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
@@ -516,6 +599,14 @@ h1, h2, h3, h4, h5, h6, .font-display {
 @media (max-width: 639px) {
   html {
     scrollbar-gutter: auto;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-typewriter {
+      max-width: 100%;
+      animation: none;
+      border-right: 0;
+    }
   }
 }
 .no-scrollbar {

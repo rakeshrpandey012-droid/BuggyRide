@@ -4,12 +4,23 @@ import { useBuggyRide } from '../context/BuggyRideContext';
 import { CAMPUS_CONFIG } from '../config/campusConfig';
 
 export const Floating3DHero: React.FC = () => {
-  const { setActiveTab, activeGatePass, language } = useBuggyRide();
+  const { setActiveTab, activeGatePass, isCloudLive, language } = useBuggyRide();
   const isHi = language === 'hi';
   const stageRef = useRef<HTMLDivElement | null>(null);
   const rafRef = useRef<number | null>(null);
   const [tilt, setTilt] = useState({ rx: 5, ry: -12, hovered: false });
   const [isMobile, setIsMobile] = useState(false);
+  const [passSecondsRemaining, setPassSecondsRemaining] = useState(() => (
+    activeGatePass ? Math.max(0, Math.floor((activeGatePass.expiresAt - Date.now()) / 1000)) : 900
+  ));
+
+  useEffect(() => {
+    if (!activeGatePass) return;
+    const timer = window.setInterval(() => {
+      setPassSecondsRemaining(Math.max(0, Math.floor((activeGatePass.expiresAt - Date.now()) / 1000)));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [activeGatePass]);
 
   useEffect(() => {
     const checkMobile = () => {
@@ -43,6 +54,10 @@ export const Floating3DHero: React.FC = () => {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     setTilt({ rx: 5, ry: -12, hovered: false });
   };
+
+  const formatPassTime = (seconds: number) => (
+    `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`
+  );
 
   return (
     <section
@@ -91,6 +106,9 @@ export const Floating3DHero: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center relative z-10">
         {/* Left Editorial Pitch */}
         <div className="lg:col-span-6 space-y-5">
+          <p className="hero-typewriter font-mono text-[10px] font-semibold uppercase tracking-[0.04em] text-emerald-700 dark:text-emerald-300 sm:text-[11px] sm:tracking-[0.16em]">
+            {isHi ? 'आपका कैंपस। आपकी राइड। आपका समय।' : 'Your campus. Your ride. Your time.'}
+          </p>
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-semibold backdrop-blur-sm">
             <Sparkles className="w-4 h-4 text-emerald-500" />
             <span>{CAMPUS_CONFIG.universityShortName} &bull; {isHi ? 'सीट खाली है? साथ चलो!' : 'Seat khali hai? Saath chalo.'}</span>
@@ -143,7 +161,7 @@ export const Floating3DHero: React.FC = () => {
           <div className="flex flex-wrap gap-3.5 pt-1">
             <button
               onClick={() => setActiveTab('find-rides')}
-              className="btn-haptic px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center gap-2 shadow-lg shadow-emerald-600/25 hover:-translate-y-0.5 transition-all cursor-pointer"
+              className="btn-haptic btn-shimmer px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center gap-2 shadow-lg shadow-emerald-600/25 hover:-translate-y-0.5 transition-all cursor-pointer"
             >
               <Car className="w-4 h-4" />
               <span>{isHi ? 'कैंपस राइड बुक करें' : 'Book a Campus Ride'}</span>
@@ -152,7 +170,7 @@ export const Floating3DHero: React.FC = () => {
 
             <button
               onClick={() => setActiveTab('gate-pass')}
-              className="btn-haptic px-6 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold text-sm flex items-center gap-2 shadow-lg shadow-amber-500/20 hover:-translate-y-0.5 transition-all cursor-pointer"
+              className="btn-haptic btn-shimmer px-6 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold text-sm flex items-center gap-2 shadow-lg shadow-amber-500/20 hover:-translate-y-0.5 transition-all cursor-pointer"
             >
               <Clock className="w-4 h-4 text-slate-900" />
               <span>{isHi ? '15-मिनट गेट पास बनाएं' : 'Generate 15-Min Gate Pass'}</span>
@@ -184,16 +202,16 @@ export const Floating3DHero: React.FC = () => {
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold text-amber-300">
                 <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
-                {activeGatePass?.id || 'GP-8492'}
+                {isCloudLive && activeGatePass ? activeGatePass.id : activeGatePass ? 'SAMPLE PASS' : 'PASS READY'}
               </span>
               <QrCode className="w-3.5 h-3.5 text-emerald-400" />
             </div>
             <div className="font-mono font-extrabold text-xl text-white tracking-wider">
-              14:52 <span className="text-[10px] font-sans font-semibold text-emerald-400">ACTIVE</span>
+              {formatPassTime(passSecondsRemaining)} <span className="text-[10px] font-sans font-semibold text-emerald-400">{activeGatePass ? isCloudLive ? 'ACTIVE' : 'SAMPLE' : 'READY'}</span>
             </div>
             <div className="text-[10px] text-gray-300 flex items-center justify-between border-t border-white/10 pt-1.5">
-              <span>Gate 1 • 120m Fence</span>
-              <span className="text-emerald-400 font-bold">✓ Ready</span>
+              <span>{activeGatePass && isCloudLive ? 'Gate 1 • 120m Fence' : '15-minute quick-exit'}</span>
+              <span className="text-emerald-400 font-bold">{activeGatePass && isCloudLive ? '✓ Saved' : '✓ Ready'}</span>
             </div>
           </button>
 
@@ -229,7 +247,7 @@ export const Floating3DHero: React.FC = () => {
               <div className="flex items-center justify-between px-2 pb-2.5 text-[10px] font-mono text-gray-400">
                 <span>09:41 AM</span>
                 <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-bold">
-                  LIVE GPS
+                  {isCloudLive ? 'LIVE GPS' : 'ROUTE PREVIEW'}
                 </span>
               </div>
 
@@ -244,11 +262,18 @@ export const Floating3DHero: React.FC = () => {
                     d="M30 120 Q 110 105, 145 70 T 230 30"
                     stroke="#10B981"
                     strokeWidth="3"
-                    strokeDasharray="6 4"
+                    strokeDasharray="420"
+                    strokeDashoffset="420"
+                    className="hero-route-line"
                   />
                   <circle cx="30" cy="120" r="6" fill="#10B981" />
                   <circle cx="230" cy="30" r="6" fill="#F59E0B" />
                   <g>
+                    <circle r="8" fill="none" stroke="#10B981" strokeWidth="1.5" opacity="0.7">
+                      <animate attributeName="r" values="6;12;6" dur="1.8s" repeatCount="indefinite" />
+                      <animate attributeName="opacity" values="0.75;0.05;0.75" dur="1.8s" repeatCount="indefinite" />
+                      <animateMotion dur="3.8s" repeatCount="indefinite" path="M30 120 Q 110 105, 145 70 T 230 30" />
+                    </circle>
                     <circle r="7" fill="#10B981" opacity="0.28">
                       <animateMotion dur="3.8s" repeatCount="indefinite" path="M30 120 Q 110 105, 145 70 T 230 30" />
                     </circle>
