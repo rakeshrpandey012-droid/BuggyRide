@@ -911,18 +911,18 @@ alter table public.ride_locations enable row level security;
 drop policy if exists "Authenticated campus members read live ride locations" on public.ride_locations;
 create policy "Authenticated campus members read live ride locations"
   on public.ride_locations for select to authenticated
-  using (true);
+  using (public.has_campus_role(array['commuter', 'student', 'driver', 'guard', 'admin']));
 
 drop policy if exists "Drivers upsert their own live ride location" on public.ride_locations;
 create policy "Drivers upsert their own live ride location"
   on public.ride_locations for insert to authenticated
-  with check (driver_id = auth.uid()::text or public.is_campus_staff());
+  with check (driver_id = auth.uid()::text or public.has_campus_role(array['guard', 'admin']));
 
 drop policy if exists "Drivers update their own live ride location" on public.ride_locations;
 create policy "Drivers update their own live ride location"
   on public.ride_locations for update to authenticated
-  using (driver_id = auth.uid()::text or public.is_campus_staff())
-  with check (driver_id = auth.uid()::text or public.is_campus_staff());
+  using (driver_id = auth.uid()::text or public.has_campus_role(array['guard', 'admin']))
+  with check (driver_id = auth.uid()::text or public.has_campus_role(array['guard', 'admin']));
 
 grant select, insert, update on public.ride_locations to authenticated;
 
@@ -963,6 +963,7 @@ values
   ('demo-student-ananya', 'Ananya Verma', '21041012', 'ananya.verma@amrapali.ac.in', 'student',
    'B.Tech CSE - Final Year', 'UK-04-BP-9901', 0)
 on conflict (id) do nothing;
+
 insert into public.rides (
   id, driver_id, driver_name, driver_roll, driver_department, driver_avatar, driver_phone,
   origin, destination, departure_time, vehicle_type, vehicle_model, vehicle_plate,
