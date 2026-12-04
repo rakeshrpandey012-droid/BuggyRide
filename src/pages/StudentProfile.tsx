@@ -110,6 +110,29 @@ export const StudentProfile: React.FC = () => {
                 </span>
               </div>
             </div>
+
+            {/* Interactive Gear Status Bar (Plate & Spare Helmet) */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 font-mono font-bold text-gray-800 dark:text-gray-200">
+                🏍️ {vehiclePlate || user.vehiclePlate}
+              </span>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !hasExtraHelmet;
+                  setHasExtraHelmet(next);
+                  updateUserProfile({ hasExtraHelmet: next });
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border font-bold transition-all active:scale-95 cursor-pointer ${
+                  hasExtraHelmet
+                    ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300'
+                    : 'bg-gray-100 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400'
+                }`}
+              >
+                <span>🪖 Spare Helmet: {hasExtraHelmet ? '1 Ready ✓' : '0 (Off)'}</span>
+              </button>
+            </div>
           </Tilt3DCard>
 
           {/* Working "My Vehicle & Helmet Gear" Settings Form */}

@@ -136,7 +136,7 @@ export const DemoControlsDrawer: React.FC = () => {
             >
               <span className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-purple-600" />
-                <span>🎬 Replay 3D Campus Intro</span>
+                <span>🎬 Replay 3D Intro</span>
               </span>
               <span className="text-[10px] bg-purple-200/60 dark:bg-purple-800 px-1.5 py-0.5 rounded">
                 3D Stage

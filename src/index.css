@@ -492,6 +492,22 @@ h1, h2, h3, h4, h5, h6, .font-display {
   animation-delay: calc(var(--stagger, 0) * 45ms);
 }
 
+/* Message bubble spring pop-in */
+@keyframes bubblePop {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-bubble-pop {
+  animation: bubblePop 240ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
 /* Hide scrollbars cleanly on horizontal mobile filter strips */
 .no-scrollbar::-webkit-scrollbar {
   display: none;

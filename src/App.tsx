@@ -5,7 +5,7 @@ import { ToastContainer } from './components/ToastAndModals';
 import { BuggyPreloader } from './components/BuggyPreloader';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { DemoControlsDrawer } from './components/DemoControlsDrawer';
-import { PageSkeleton } from './components/MotionPrimitives';
+import { PageSkeleton } from './components/PageSkeleton';
 
 const LandingPage = lazy(() => import('./pages/LandingPage').then(module => ({ default: module.LandingPage })));
 const FindAndOfferRides = lazy(() => import('./pages/FindAndOfferRides').then(module => ({ default: module.FindAndOfferRides })));
@@ -17,7 +17,7 @@ const StudentProfile = lazy(() => import('./pages/StudentProfile').then(module =
 const AuthPage = lazy(() => import('./pages/AuthPage').then(module => ({ default: module.AuthPage })));
 
 export const AppContent: React.FC = () => {
-  const { activeTab } = useBuggyRide();
+  const { activeTab, isHydrating } = useBuggyRide();
 
   // 3D Campus Preloader (shows once per session, or on Replay Intro)
   const [showLoading, setShowLoading] = useState<boolean>(() => {
@@ -87,15 +87,19 @@ export const AppContent: React.FC = () => {
           {/* Main Page Body Container with Crisp 320ms Page Enter & Mobile Bottom Clearance */}
           <main className="flex-1 max-w-[1440px] w-full mx-auto px-3.5 sm:px-6 pt-5 sm:pt-8 pb-24 xl:pb-10">
             <Suspense fallback={<PageSkeleton />}>
-              <div key={activeTab} className="animate-page-enter">
-              {activeTab === 'home' && <LandingPage />}
-              {activeTab === 'find-rides' && <FindAndOfferRides />}
-              {activeTab === 'gate-pass' && <GatePassPage />}
-              {activeTab === 'guard-portal' && <GuardPortal />}
-              {activeTab === 'ride-buddies' && <RideBuddies />}
-              {activeTab === 'live-tracker' && <LiveTrackerSafety />}
-              {activeTab === 'profile' && <StudentProfile />}
-              </div>
+              {isHydrating ? (
+                <PageSkeleton />
+              ) : (
+                <div key={activeTab} className="animate-page-enter">
+                  {activeTab === 'home' && <LandingPage />}
+                  {activeTab === 'find-rides' && <FindAndOfferRides />}
+                  {activeTab === 'gate-pass' && <GatePassPage />}
+                  {activeTab === 'guard-portal' && <GuardPortal />}
+                  {activeTab === 'ride-buddies' && <RideBuddies />}
+                  {activeTab === 'live-tracker' && <LiveTrackerSafety />}
+                  {activeTab === 'profile' && <StudentProfile />}
+                </div>
+              )}
             </Suspense>
           </main>
 

@@ -158,7 +158,9 @@ export const RideBuddies: React.FC = () => {
                               alt={buddy.name}
                               className="w-10 h-10 rounded-full object-cover border border-emerald-500"
                             />
-                            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-gray-900 absolute bottom-0 right-0"></span>
+                            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-gray-900 absolute bottom-0 right-0">
+                              <span className="absolute inset-0 rounded-full bg-emerald-400 animate-ping opacity-75" />
+                            </span>
                           </div>
 
                           <div className="min-w-0">
@@ -318,7 +320,7 @@ export const RideBuddies: React.FC = () => {
                 return (
                   <div
                     key={msg.id}
-                    className={`flex flex-col animate-fade-in ${isUser ? 'items-end' : 'items-start'}`}
+                    className={`flex flex-col animate-bubble-pop ${isUser ? 'items-end' : 'items-start'}`}
                   >
                     <div
                       className={`max-w-[75%] p-3 rounded-2xl text-xs leading-relaxed ${

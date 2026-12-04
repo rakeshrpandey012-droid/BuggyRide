@@ -12,7 +12,7 @@ export const BuggyPreloader: React.FC<BuggyPreloaderProps> = ({ onComplete }) =>
 
   const telemetryMessages = [
     'Syncing Amrapali Gate 1 Geo-Fence...',
-    'Loading Haldwani Corridors...',
+    'Connecting Haldwani Corridors...',
     'Gate 1 Boom Barrier Unlocked ✓',
   ];
 
@@ -50,7 +50,7 @@ export const BuggyPreloader: React.FC<BuggyPreloaderProps> = ({ onComplete }) =>
     const hardFallback = window.setTimeout(() => {
       setProgress(100);
       finish();
-    }, 2000);
+    }, 1800);
 
     return () => {
       cancelAnimationFrame(frameId);
@@ -117,7 +117,7 @@ export const BuggyPreloader: React.FC<BuggyPreloaderProps> = ({ onComplete }) =>
             />
           </div>
 
-          {/* 3D Animated Buggy / Scooter Gliding Along Track */}
+          {/* 3D Animated Emerald-and-White Electric Campus Buggy Gliding Along Kaladhungi Road */}
           <div
             className="absolute left-3 flex items-center gap-1 transition-transform duration-75"
             style={{
@@ -125,9 +125,15 @@ export const BuggyPreloader: React.FC<BuggyPreloaderProps> = ({ onComplete }) =>
               transformStyle: 'preserve-3d',
             }}
           >
-            <div className="relative w-12 h-7 rounded-xl bg-emerald-500 border border-emerald-300 shadow-[0_10px_20px_rgba(16,185,129,0.5)] flex items-center justify-center">
-              <div className="w-4 h-3 rounded bg-slate-950/80 border border-emerald-200/40" />
-              <div className="absolute -right-6 top-1/2 -translate-y-1/2 w-6 h-4 bg-gradient-to-r from-amber-300/80 to-transparent blur-[2px] rounded-full" />
+            <div className="relative w-16 h-8 rounded-xl bg-gradient-to-b from-white via-slate-100 to-emerald-500 border border-emerald-300 shadow-[0_12px_24px_rgba(16,185,129,0.55)] flex items-center justify-center">
+              {/* Canopy & Windshield */}
+              <div className="absolute -top-1.5 inset-x-2 h-2 rounded-t-lg bg-white/95 border border-emerald-300/60" />
+              <div className="w-5 h-3.5 rounded bg-slate-900/90 border border-emerald-300/50" />
+              {/* Wheels */}
+              <div className="absolute -bottom-1 left-2 w-2.5 h-2.5 rounded-full bg-slate-950 border border-emerald-400" />
+              <div className="absolute -bottom-1 right-2 w-2.5 h-2.5 rounded-full bg-slate-950 border border-emerald-400" />
+              {/* Headlight Beam */}
+              <div className="absolute -right-7 top-1/2 -translate-y-1/2 w-7 h-4 bg-gradient-to-r from-amber-300/90 to-transparent blur-[2px] rounded-full" />
             </div>
           </div>
 

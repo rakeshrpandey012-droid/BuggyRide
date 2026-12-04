@@ -195,6 +195,18 @@ export const FindAndOfferRides: React.FC = () => {
             <BookOpen className="w-3.5 h-3.5 text-purple-500" />
             <span>📝 9:00 AM Exam Slot</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => setSpareHelmetOnly(prev => !prev)}
+            className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 ${
+              spareHelmetOnly
+                ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 ring-2 ring-emerald-500/50 shadow-xs'
+                : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200'
+            }`}
+          >
+            <span>🪖 Spare Helmet Only</span>
+          </button>
         </div>
       </div>
 
@@ -404,8 +416,11 @@ export const FindAndOfferRides: React.FC = () => {
                     <div className="p-3.5 bg-gray-50 dark:bg-gray-800/40 rounded-xl text-xs">
                       <div className="flex items-stretch gap-3">
                         <div className="flex flex-col items-center py-1 shrink-0">
-                          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-4 ring-emerald-500/20" />
-                          <div className="w-0.5 flex-1 border-l-2 border-dashed border-gray-300 dark:border-gray-600 my-1" />
+                          <span className="relative flex h-2.5 w-2.5">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60" />
+                            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500 ring-4 ring-emerald-500/20" />
+                          </span>
+                          <div className="w-0.5 flex-1 border-l-2 border-dashed border-emerald-400/60 dark:border-emerald-500/50 my-1" />
                           <MapPin className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                         </div>
                         <div className="flex-1 flex flex-col justify-between gap-2.5">

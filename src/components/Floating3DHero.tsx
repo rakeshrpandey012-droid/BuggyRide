@@ -7,7 +7,7 @@ export const Floating3DHero: React.FC = () => {
   const { setActiveTab, activeGatePass } = useBuggyRide();
   const stageRef = useRef<HTMLDivElement | null>(null);
   const rafRef = useRef<number | null>(null);
-  const [tilt, setTilt] = useState({ rx: 6, ry: -14, hovered: false });
+  const [tilt, setTilt] = useState({ rx: 5, ry: -12, hovered: false });
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
@@ -29,8 +29,8 @@ export const Floating3DHero: React.FC = () => {
     const px = (e.clientX - rect.left) / rect.width;
     const py = (e.clientY - rect.top) / rect.height;
 
-    const rx = 6 + (0.5 - py) * 10;
-    const ry = -14 + (px - 0.5) * 12;
+    const rx = 5 + (0.5 - py) * 9;
+    const ry = -12 + (px - 0.5) * 11;
 
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     rafRef.current = requestAnimationFrame(() => {
@@ -40,7 +40,7 @@ export const Floating3DHero: React.FC = () => {
 
   const handleMouseLeave = () => {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    setTilt({ rx: 6, ry: -14, hovered: false });
+    setTilt({ rx: 5, ry: -12, hovered: false });
   };
 
   return (
@@ -234,9 +234,10 @@ export const Floating3DHero: React.FC = () => {
               <div className="relative h-40 rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden p-3 flex flex-col justify-between">
                 <div className="bg-dot-matrix absolute inset-0 opacity-40" />
 
-                {/* Route SVG */}
+                {/* Route SVG with Animated Moving Vehicle Marker */}
                 <svg className="absolute inset-0 w-full h-full" viewBox="0 0 260 150" fill="none">
                   <path
+                    id="heroRoutePath"
                     d="M30 120 Q 110 105, 145 70 T 230 30"
                     stroke="#10B981"
                     strokeWidth="3"
@@ -244,6 +245,14 @@ export const Floating3DHero: React.FC = () => {
                   />
                   <circle cx="30" cy="120" r="6" fill="#10B981" />
                   <circle cx="230" cy="30" r="6" fill="#F59E0B" />
+                  <g>
+                    <circle r="7" fill="#10B981" opacity="0.28">
+                      <animateMotion dur="3.8s" repeatCount="indefinite" path="M30 120 Q 110 105, 145 70 T 230 30" />
+                    </circle>
+                    <circle r="4" fill="#F59E0B" stroke="#FFFFFF" strokeWidth="1.5">
+                      <animateMotion dur="3.8s" repeatCount="indefinite" path="M30 120 Q 110 105, 145 70 T 230 30" />
+                    </circle>
+                  </g>
                 </svg>
 
                 {/* Moving Vehicle Marker */}
@@ -267,22 +276,19 @@ export const Floating3DHero: React.FC = () => {
               {/* Floating Nearby Destination Fare / Seat Pills */}
               <div className="mt-3 space-y-1.5">
                 {[
-                  { stop: 'Lamachaur', eta: '5 min', fare: '₹30' },
-                  { stop: 'Kusumkhera', eta: '9 min', fare: '₹40' },
-                  { stop: 'Kathgodam', eta: '18 min', fare: '₹60' },
+                  { stop: 'Lamachaur', eta: '5m', fare: '₹30' },
+                  { stop: 'Kusumkhera', eta: '9m', fare: '₹40' },
+                  { stop: 'Kathgodam', eta: '18m', fare: '₹60' },
                 ].map((item) => (
                   <div
                     key={item.stop}
                     onClick={() => setActiveTab('find-rides')}
                     className="flex items-center justify-between px-3 py-2 rounded-xl bg-white/5 hover:bg-emerald-500/15 border border-white/10 transition-colors cursor-pointer text-[11px]"
                   >
-                    <span className="font-semibold text-gray-200">{item.stop}</span>
-                    <div className="flex items-center gap-2 font-mono">
-                      <span className="text-gray-400">{item.eta}</span>
-                      <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold">
-                        {item.fare}
-                      </span>
-                    </div>
+                    <span className="font-semibold text-gray-200">{item.stop} &bull; {item.eta}</span>
+                    <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-mono font-bold">
+                      {item.fare}
+                    </span>
                   </div>
                 ))}
               </div>

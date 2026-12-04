@@ -1,36 +1,55 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Layers, MapPin, ShieldCheck, QrCode } from 'lucide-react';
 
 export const Exploded3DShowcase: React.FC = () => {
   const [isExploded, setIsExploded] = useState(false);
+  const stackRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = stackRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setIsExploded(true);
+        }
+      },
+      { threshold: 0.45 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const layers = [
     {
-      id: 1,
-      title: 'Layer 1: Live Haldwani OpenStreetMap',
+      id: '01',
+      title: '01 Live Haldwani Map',
       desc: 'Keyless OSM corridors connecting Amrapali Gate 1, Lamachaur, Kusumkhera & Kathgodam.',
       icon: MapPin,
       accent: 'emerald',
-      zBase: 15,
-      zExploded: 20,
+      zBase: 14,
+      zExploded: 22,
+      yExploded: 6,
     },
     {
-      id: 2,
-      title: 'Layer 2: Spare-Helmet & 4-Digit OTP Engine',
+      id: '02',
+      title: '02 Spare-Helmet & 4-Digit OTP Engine',
       desc: 'Verified student drivers, mandatory pillion helmet checks & instant UPI fuel splitting.',
       icon: ShieldCheck,
       accent: 'amber',
-      zBase: 30,
-      zExploded: 55,
+      zBase: 28,
+      zExploded: 56,
+      yExploded: 0,
     },
     {
-      id: 3,
-      title: 'Layer 3: 15-Min Geo-Fenced QR Gate Pass',
+      id: '03',
+      title: '03 15-Min Geo-Fenced QR Gate Pass',
       desc: 'Haversine 120m perimeter check synced live via BroadcastChannel with Gate 1 Guard Portal.',
       icon: QrCode,
       accent: 'emerald',
-      zBase: 45,
-      zExploded: 90,
+      zBase: 42,
+      zExploded: 92,
+      yExploded: -6,
     },
   ];
 
@@ -39,6 +58,7 @@ export const Exploded3DShowcase: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         {/* Left: Interactive Exploded 3D Card Stack */}
         <div
+          ref={stackRef}
           onMouseEnter={() => setIsExploded(true)}
           onMouseLeave={() => setIsExploded(false)}
           onClick={() => setIsExploded((prev) => !prev)}
@@ -49,24 +69,29 @@ export const Exploded3DShowcase: React.FC = () => {
             {layers.map((layer) => {
               const Icon = layer.icon;
               const z = isExploded ? layer.zExploded : layer.zBase;
+              const y = isExploded ? layer.yExploded : 0;
               return (
                 <div
                   key={layer.id}
                   style={{
-                    transform: `translateZ(${z}px) ${isExploded ? 'rotateX(4deg) rotateY(-4deg)' : 'rotateX(0deg) rotateY(0deg)'}`,
-                    transition: 'transform 0.45s cubic-bezier(0.16, 1, 0.3, 1)',
+                    transform: `translateZ(${z}px) translateY(${y}px) ${isExploded ? 'rotateX(6deg) rotateY(-6deg)' : 'rotateX(0deg) rotateY(0deg)'}`,
+                    transition: 'transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s ease',
                   }}
-                  className={`p-4 rounded-2xl border backdrop-blur-md shadow-lg flex items-start gap-3.5 ${
+                  className={`p-4 rounded-2xl border border-t-white/80 dark:border-t-white/20 backdrop-blur-md flex items-start gap-3.5 ${
                     layer.accent === 'amber'
-                      ? 'bg-amber-50/90 dark:bg-amber-950/40 border-amber-300/60 dark:border-amber-700/50'
-                      : 'bg-emerald-50/90 dark:bg-emerald-950/40 border-emerald-300/60 dark:border-emerald-700/50'
+                      ? `bg-amber-50/90 dark:bg-amber-950/45 border-amber-300/70 dark:border-amber-600/50 ${
+                          isExploded ? 'shadow-[0_14px_34px_rgba(245,158,11,0.25)] ring-1 ring-amber-400/50' : 'shadow-lg'
+                        }`
+                      : `bg-emerald-50/90 dark:bg-emerald-950/45 border-emerald-300/70 dark:border-emerald-600/50 ${
+                          isExploded ? 'shadow-[0_14px_34px_rgba(16,185,129,0.28)] ring-1 ring-emerald-400/50' : 'shadow-lg'
+                        }`
                   }`}
                 >
                   <div
                     className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                       layer.accent === 'amber'
-                        ? 'bg-amber-500 text-slate-950'
-                        : 'bg-emerald-600 text-white'
+                        ? 'bg-amber-500 text-slate-950 shadow-sm'
+                        : 'bg-emerald-600 text-white shadow-sm'
                     }`}
                   >
                     <Icon className="w-5 h-5" />
@@ -86,7 +111,7 @@ export const Exploded3DShowcase: React.FC = () => {
 
           <span className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-mono text-gray-400">
             <Layers className="w-3.5 h-3.5 text-emerald-500" />
-            {isExploded ? '3D Exploded Stack Active' : 'Hover or tap stack to explode 3D layers'}
+            {isExploded ? '3D Exploded Z-Axis Stack Active' : 'Hover, scroll or tap stack to explode 3D layers'}
           </span>
         </div>
 

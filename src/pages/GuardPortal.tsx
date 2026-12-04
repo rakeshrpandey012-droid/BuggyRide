@@ -39,7 +39,8 @@ export const GuardPortal: React.FC = () => {
     return () => window.clearInterval(timer);
   }, [activeExits.length]);
 
-  // Escalated passes (>30m)
+  // Escalated & overdue passes
+  const overduePasses = activeExits.filter(p => p.status === 'overdue' || now > p.expiresAt);
   const escalatedPasses = gatePasses.filter(p => p.isEscalated);
 
   // Completed logs
@@ -115,23 +116,23 @@ export const GuardPortal: React.FC = () => {
 
         <div className="grid grid-cols-3 gap-2 sm:gap-3">
           <div className="stagger-item px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-right" style={{ '--stagger': 0 } as React.CSSProperties}>
-            <span className="text-[10px] text-gray-400 uppercase block font-semibold">Active Out</span>
-            <span className="text-lg sm:text-xl font-mono font-bold text-amber-400">
+            <span className="text-[10px] text-gray-400 uppercase block font-semibold">Active Outside</span>
+            <span className="text-lg sm:text-xl font-mono font-bold text-amber-400 tabular-nums transition-all">
               {activeExits.length}
             </span>
           </div>
 
           <div className="stagger-item px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-right" style={{ '--stagger': 1 } as React.CSSProperties}>
             <span className="text-[10px] text-gray-400 uppercase block font-semibold">Returned</span>
-            <span className="text-lg sm:text-xl font-mono font-bold text-emerald-400">
+            <span className="text-lg sm:text-xl font-mono font-bold text-emerald-400 tabular-nums transition-all">
               {completedLogs.length}
             </span>
           </div>
 
           <div className="stagger-item px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-right" style={{ '--stagger': 2 } as React.CSSProperties}>
-            <span className="text-[10px] text-gray-400 uppercase block font-semibold">Alerts</span>
-            <span className={`text-lg sm:text-xl font-mono font-bold ${escalatedPasses.length > 0 ? 'text-red-400 animate-pulse' : 'text-emerald-400'}`}>
-              {escalatedPasses.length}
+            <span className="text-[10px] text-gray-400 uppercase block font-semibold">Overdue</span>
+            <span className={`text-lg sm:text-xl font-mono font-bold tabular-nums ${overduePasses.length > 0 || escalatedPasses.length > 0 ? 'text-red-400 animate-pulse' : 'text-emerald-400'}`}>
+              {overduePasses.length}
             </span>
           </div>
         </div>
@@ -172,10 +173,10 @@ export const GuardPortal: React.FC = () => {
 
             {/* Viewfinder Box */}
             <div className="relative aspect-video rounded-xl bg-[#090D16] border border-gray-800 flex flex-col items-center justify-center p-6 text-center overflow-hidden group">
-              <div className="absolute top-3 left-3 w-5 h-5 border-t-2 border-l-2 border-emerald-500"></div>
-              <div className="absolute top-3 right-3 w-5 h-5 border-t-2 border-r-2 border-emerald-500"></div>
-              <div className="absolute bottom-3 left-3 w-5 h-5 border-b-2 border-l-2 border-emerald-500"></div>
-              <div className="absolute bottom-3 right-3 w-5 h-5 border-b-2 border-r-2 border-emerald-500"></div>
+              <div className="absolute top-3 left-3 w-5 h-5 border-t-2 border-l-2 border-emerald-400 animate-pulse"></div>
+              <div className="absolute top-3 right-3 w-5 h-5 border-t-2 border-r-2 border-emerald-400 animate-pulse"></div>
+              <div className="absolute bottom-3 left-3 w-5 h-5 border-b-2 border-l-2 border-emerald-400 animate-pulse"></div>
+              <div className="absolute bottom-3 right-3 w-5 h-5 border-b-2 border-r-2 border-emerald-400 animate-pulse"></div>
 
               <div className="scan-line absolute inset-x-4 h-0.5 bg-emerald-400 shadow-[0_0_12px_#10B981] pointer-events-none opacity-80"></div>
 

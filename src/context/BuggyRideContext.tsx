@@ -51,6 +51,7 @@ interface BuggyRideContextType {
   activeTab: string;
   setActiveTab: (tab: string) => void;
   isCloudLive: boolean;
+  isHydrating: boolean;
   isSupabaseConfigured: boolean;
 
   // Campus Conditions Mode (Clear / Rain / Exam Slot)
@@ -165,6 +166,7 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   // 2. Navigation State
   const [activeTab, setActiveTab] = useState<string>(() => isSupabaseConfigured ? 'auth' : 'home');
   const [isCloudLive, setIsCloudLive] = useState(false);
+  const [isHydrating, setIsHydrating] = useState(isSupabaseConfigured);
   const [hasCloudSession, setHasCloudSession] = useState(false);
 
   // 3. Campus Condition Mode ('clear' | 'rain' | 'exam')
@@ -351,35 +353,39 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       console.error(`BuggyRide ${operation} could not synchronize; local data is still available.`, error);
     };
 
-    void buggyRideApi.fetchRides()
-      .then(items => { if (active && (items.length > 0 || isSupabaseConfigured)) setRides(items); })
-      .catch(reportError('ride hydration'));
-    void buggyRideApi.fetchGatePasses()
-      .then(items => { if (active && (items.length > 0 || isSupabaseConfigured)) setGatePasses(items); })
-      .catch(reportError('gate-pass hydration'));
-    void buggyRideApi.fetchActiveBooking()
-      .then(booking => { if (active) setActiveBooking(booking); })
-      .catch(reportError('booking hydration'));
-    void buggyRideApi.fetchBuddyMessages()
-      .then(messages => {
-        if (!active || messages.length === 0) return;
-        const formattedMessages = toBuddyMessages(messages, user.name);
-        setBuddies(current => current.map(buddy => {
-          const remoteMessages = formattedMessages
-            .filter(message => message.threadId === buddy.id)
-            .map(message => message.item);
-          return remoteMessages.length ? { ...buddy, messages: remoteMessages } : buddy;
-        }));
-      })
-      .catch(reportError('message hydration'));
-    void buggyRideApi.fetchActiveSosAlerts()
-      .then(alerts => {
-        if (!active) return;
-        const latest = alerts[0];
-        setIsSosActive(Boolean(latest));
-        setSosTriggeredAt(latest ? new Date(latest.created_at).getTime() : null);
-      })
-      .catch(reportError('SOS hydration'));
+    void Promise.allSettled([
+      buggyRideApi.fetchRides()
+        .then(items => { if (active && (items.length > 0 || isSupabaseConfigured)) setRides(items); })
+        .catch(reportError('ride hydration')),
+      buggyRideApi.fetchGatePasses()
+        .then(items => { if (active && (items.length > 0 || isSupabaseConfigured)) setGatePasses(items); })
+        .catch(reportError('gate-pass hydration')),
+      buggyRideApi.fetchActiveBooking()
+        .then(booking => { if (active) setActiveBooking(booking); })
+        .catch(reportError('booking hydration')),
+      buggyRideApi.fetchBuddyMessages()
+        .then(messages => {
+          if (!active || messages.length === 0) return;
+          const formattedMessages = toBuddyMessages(messages, user.name);
+          setBuddies(current => current.map(buddy => {
+            const remoteMessages = formattedMessages
+              .filter(message => message.threadId === buddy.id)
+              .map(message => message.item);
+            return remoteMessages.length ? { ...buddy, messages: remoteMessages } : buddy;
+          }));
+        })
+        .catch(reportError('message hydration')),
+      buggyRideApi.fetchActiveSosAlerts()
+        .then(alerts => {
+          if (!active) return;
+          const latest = alerts[0];
+          setIsSosActive(Boolean(latest));
+          setSosTriggeredAt(latest ? new Date(latest.created_at).getTime() : null);
+        })
+        .catch(reportError('SOS hydration')),
+    ]).finally(() => {
+      if (active) setIsHydrating(false);
+    });
 
     const unsubscribe = buggyRideApi.subscribeToLiveData({
       onRides: items => { if (active && (items.length > 0 || isSupabaseConfigured)) setRides(items); },
@@ -950,6 +956,7 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         activeTab,
         setActiveTab,
         isCloudLive: isCloudLive && hasCloudSession,
+        isHydrating,
         isSupabaseConfigured,
         campusCondition,
         setCampusCondition,
