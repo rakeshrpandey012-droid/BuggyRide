@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useBuggyRide } from '../context/BuggyRideContext';
 import { Floating3DHero } from '../components/Floating3DHero';
 import { Tilt3DCard } from '../components/Tilt3DCard';
+import { Exploded3DShowcase } from '../components/Exploded3DShowcase';
 import { 
   ArrowRight, 
   Car, 
@@ -308,6 +309,9 @@ export const LandingPage: React.FC = () => {
 
         </div>
       </section>
+
+      {/* Exploded 3D Layer Architecture & Visual Showcase */}
+      <Exploded3DShowcase />
 
     </div>
   );
