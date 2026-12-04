@@ -204,7 +204,10 @@ begin
     coalesce(new.raw_user_meta_data ->> 'roll_no', 'STUDENT-' || upper(substr(new.id::text, 1, 8))),
     new.email,
     coalesce(new.raw_user_meta_data ->> 'phone', ''),
-    'student',
+    case
+      when lower(coalesce(new.raw_user_meta_data ->> 'role', '')) = 'driver' then 'driver'
+      else 'student'
+    end,
     coalesce(new.raw_user_meta_data ->> 'department', ''),
     coalesce(new.raw_user_meta_data ->> 'vehicle_plate', 'UK-04-'),
     case when lower(coalesce(new.raw_user_meta_data ->> 'has_spare_helmet', 'false')) = 'true' then 1 else 0 end,
@@ -293,7 +296,7 @@ begin
   end if;
 
   if old.student_id <> auth.uid()::text
-    or not public.has_campus_role(array['student'])
+    or not public.has_campus_role(array['student', 'driver'])
     or new.id is distinct from old.id
     or new.pass_code is distinct from old.pass_code
     or new.student_id is distinct from old.student_id
@@ -347,7 +350,13 @@ create policy "Users update their own profile"
   using (id = auth.uid()::text)
   with check (
     id = auth.uid()::text
-    and (public.has_campus_role(array['admin']) or (role = 'student' and public.has_campus_role(array['student'])))
+    and (
+      public.has_campus_role(array['admin'])
+      or (
+        role in ('student', 'driver')
+        and public.has_campus_role(array['student', 'driver'])
+      )
+    )
   );
 
 drop policy if exists "Authenticated campus members read rides" on public.rides;
@@ -356,7 +365,7 @@ create policy "Authenticated campus members read rides"
 drop policy if exists "Students post their own rides" on public.rides;
 create policy "Students post their own rides"
   on public.rides for insert to authenticated
-  with check (driver_id = auth.uid()::text and public.has_campus_role(array['student', 'admin']));
+  with check (driver_id = auth.uid()::text and public.has_campus_role(array['student', 'driver', 'admin']));
 drop policy if exists "Drivers and staff update rides" on public.rides;
 create policy "Drivers and staff update rides"
   on public.rides for update to authenticated
@@ -376,10 +385,6 @@ create policy "Passengers and staff read bookings"
     or exists (select 1 from public.rides r where r.id = ride_id and r.driver_id = auth.uid()::text)
   );
 drop policy if exists "Passengers cancel their bookings" on public.ride_bookings;
-create policy "Passengers cancel their bookings"
-  on public.ride_bookings for update to authenticated
-  using (passenger_id = auth.uid()::text or public.has_campus_role(array['admin']))
-  with check (passenger_id = auth.uid()::text or public.has_campus_role(array['admin']));
 
 drop policy if exists "Students and guards read gate passes" on public.gate_passes;
 create policy "Students and guards read gate passes"
@@ -390,7 +395,7 @@ create policy "Students issue their own gate passes"
   on public.gate_passes for insert to authenticated
   with check (
     student_id = auth.uid()::text
-    and public.has_campus_role(array['student', 'admin'])
+    and public.has_campus_role(array['student', 'driver', 'admin'])
     and status = 'ACTIVE'
     and exit_stamped_at is null
     and expires_at = issued_at + interval '15 minutes'
@@ -398,10 +403,10 @@ create policy "Students issue their own gate passes"
 drop policy if exists "Students update their gate-pass return details" on public.gate_passes;
 create policy "Students update their gate-pass return details"
   on public.gate_passes for update to authenticated
-  using (student_id = auth.uid()::text and public.has_campus_role(array['student']))
+  using (student_id = auth.uid()::text and public.has_campus_role(array['student', 'driver']))
   with check (
     student_id = auth.uid()::text
-    and public.has_campus_role(array['student'])
+    and public.has_campus_role(array['student', 'driver'])
     and status in ('ACTIVE', 'OVERDUE', 'RETURNED')
   );
 drop policy if exists "Guards update gate-pass state" on public.gate_passes;
@@ -469,7 +474,7 @@ begin
     where p.id = auth.uid()::text
       and p.roll_no = p_passenger_roll
       and p.name = p_passenger_name
-      and p.role in ('student', 'admin')
+      and p.role in ('student', 'driver', 'admin')
   ) then
     raise exception 'A verified campus profile is required to book a ride';
   end if;
@@ -710,7 +715,7 @@ $$;
 revoke all on function public.issue_gate_pass(text, text, text, text, text, double precision, double precision, text, text, text, text, boolean) from public;
 grant execute on function public.issue_gate_pass(text, text, text, text, text, double precision, double precision, text, text, text, text, boolean) to authenticated;
 
--- Payment confirmation RPC (UTR submission by rider or verified settlement by Razorpay/Driver)
+-- UPI reference submission and driver approval; Razorpay is verified by its Edge Function.
 create or replace function public.confirm_booking_payment(
   p_booking_id uuid,
   p_method text,
@@ -726,6 +731,14 @@ declare
   v_booking public.ride_bookings%rowtype;
   v_next_payment_status text;
 begin
+  if auth.uid() is null then
+    raise exception 'An authenticated campus account is required';
+  end if;
+
+  if coalesce(upper(trim(p_method)), '') <> 'UPI_DIRECT' then
+    raise exception 'Razorpay payments must be confirmed by the verified payment service';
+  end if;
+
   select * into v_booking
   from public.ride_bookings
   where id = p_booking_id
@@ -735,17 +748,39 @@ begin
     raise exception 'Booking % not found', p_booking_id;
   end if;
 
-  if p_verified_by_driver or upper(trim(p_method)) = 'RAZORPAY' then
+  if p_verified_by_driver then
+    if not (
+      public.has_campus_role(array['admin'])
+      or exists (
+        select 1
+        from public.rides r
+        where r.id = v_booking.ride_id
+          and r.driver_id = auth.uid()::text
+      )
+    ) then
+      raise exception 'Only the assigned driver or an administrator can verify this payment';
+    end if;
+    if v_booking.payment_status <> 'UTR_SUBMITTED' then
+      raise exception 'A submitted UPI payment is required before driver verification';
+    end if;
     v_next_payment_status := 'PAID';
   else
+    if v_booking.passenger_id <> auth.uid()::text then
+      raise exception 'Only the booking passenger can submit a UPI reference';
+    end if;
+    if v_booking.payment_status <> 'PENDING' then
+      raise exception 'This booking is not awaiting a UPI reference';
+    end if;
+    if trim(coalesce(p_reference, '')) !~ '^[A-Za-z0-9]{12,22}$' then
+      raise exception 'A valid UPI UTR reference is required';
+    end if;
     v_next_payment_status := 'UTR_SUBMITTED';
   end if;
 
   update public.ride_bookings
   set payment_method = upper(trim(p_method)),
       payment_status = v_next_payment_status,
-      utr_reference = case when upper(trim(p_method)) = 'UPI_DIRECT' then p_reference else utr_reference end,
-      razorpay_payment_id = case when upper(trim(p_method)) = 'RAZORPAY' then p_reference else razorpay_payment_id end,
+      utr_reference = case when p_verified_by_driver then utr_reference else upper(trim(p_reference)) end,
       booking_status = 'CONFIRMED'
   where id = p_booking_id
   returning * into v_booking;

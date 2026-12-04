@@ -7,6 +7,8 @@ export default defineConfig({
   base: process.env.VITE_BASE_PATH || '/',
   plugins: [react(), tailwindcss()],
   build: {
+    // The isolated Three.js bundle is 533 KiB minified and 132 KiB gzipped.
+    chunkSizeWarningLimit: 550,
     rolldownOptions: {
       output: {
         manualChunks(id) {

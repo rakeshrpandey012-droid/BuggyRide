@@ -51,20 +51,20 @@ const cards: {
 
 export const FannedCardDeck: React.FC = () => {
   const [selected, setSelected] = useState<number | null>(null);
-  const [fan, setFan] = useState(false);
+  const [fan, setFan] = useState(true);
   const [hoveredCard, setHoveredCard] = useState<number | null>(null);
   const [fanSpread, setFanSpread] = useState<number>(() => {
     if (typeof window === 'undefined') return 145;
-    if (window.innerWidth < 640) return 30;
-    if (window.innerWidth < 1024) return 72;
+    if (window.innerWidth < 640) return 27;
+    if (window.innerWidth < 1024) return 76;
     return 145;
   });
   const { setActiveTab } = useBuggyRide();
 
   useEffect(() => {
     const updateSpread = () => {
-      if (window.innerWidth < 640) setFanSpread(30);
-      else if (window.innerWidth < 1024) setFanSpread(72);
+      if (window.innerWidth < 640) setFanSpread(27);
+      else if (window.innerWidth < 1024) setFanSpread(76);
       else setFanSpread(145);
     };
     updateSpread();
@@ -76,8 +76,10 @@ export const FannedCardDeck: React.FC = () => {
     const element = document.querySelector<HTMLElement>('[data-card-deck]');
     if (!element || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(
-      ([entry]) => setFan(Boolean(entry?.isIntersecting)),
-      { threshold: 0.25 }
+      ([entry]) => {
+        if (entry?.isIntersecting) setFan(true);
+      },
+      { threshold: 0.15 }
     );
     observer.observe(element);
     return () => observer.disconnect();
@@ -101,28 +103,42 @@ export const FannedCardDeck: React.FC = () => {
   }, [selected]);
 
   const activeCard = selected === null ? null : cards[selected];
+  const isCompactDeck = fanSpread === 27;
 
   return (
-    <section className="rounded-[2rem] border border-slate-200/80 bg-[#F4EBDC]/90 px-5 py-10 shadow-sm dark:border-white/10 dark:bg-[#111827]/90 sm:px-8 sm:py-14">
+    <section className="rounded-[2rem] border border-slate-200/80 bg-[#F4EBDC]/95 px-5 py-10 shadow-sm dark:border-white/10 dark:bg-[#111827]/95 sm:px-8 sm:py-14">
       <div className="mx-auto max-w-3xl text-center">
         <p className="editorial-kicker">Choose your kind of commute</p>
         <h2 className="mt-3 font-display text-3xl font-extrabold tracking-[-0.05em] text-slate-900 dark:text-white sm:text-5xl">
           A seat for every <span className="text-[#D6634A]">story.</span>
         </h2>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 font-mono text-[9px] font-bold uppercase tracking-[.13em] text-slate-500 dark:text-slate-400">
-          <span>Scroll to fan the deck</span>
-          <span>Tap any card to bring forward</span>
+          <button
+            type="button"
+            onClick={() => setFan((prev) => !prev)}
+            className="cursor-pointer underline-offset-4 hover:text-emerald-600 hover:underline dark:hover:text-emerald-400"
+          >
+            {fan ? 'Deck fanned • Tap to stack' : 'Tap to fan the deck'}
+          </button>
+          <span>
+            {isCompactDeck ? 'Swipe to browse • Tap a card' : 'Tap any card to bring forward'}
+          </span>
         </div>
       </div>
 
       <div
         data-card-deck
         onMouseEnter={() => setFan(true)}
-        className="relative mx-auto mt-8 flex h-[330px] max-w-5xl items-center justify-center sm:h-[390px]"
+        className={`relative mx-auto mt-8 flex max-w-5xl items-center ${
+          isCompactDeck
+            ? 'h-[230px] justify-start gap-2 overflow-x-auto px-4 snap-x snap-mandatory'
+            : 'h-[390px] justify-center'
+        }`}
         style={{ perspective: '1200px', transformStyle: 'preserve-3d' }}
       >
         {cards.map((card, index) => {
           const offset = index - (cards.length - 1) / 2;
+          const isHovered = hoveredCard === index;
           return (
             <button
               key={card.tag}
@@ -131,14 +147,26 @@ export const FannedCardDeck: React.FC = () => {
               onMouseEnter={() => setHoveredCard(index)}
               onMouseLeave={() => setHoveredCard(null)}
               aria-label={`Open ${card.tag}: ${card.title}`}
-              className="deck-card group absolute h-[260px] w-[190px] cursor-pointer overflow-hidden rounded-[1.4rem] border border-white/70 p-2 text-left shadow-[0_22px_42px_rgba(48,38,25,.2)] transition-[transform,box-shadow] duration-700 ease-[cubic-bezier(.2,.8,.2,1)] hover:z-20 hover:scale-[1.04] hover:shadow-[0_30px_55px_rgba(48,38,25,.3)] focus-visible:z-20 sm:h-[310px] sm:w-[230px]"
+              className={`deck-card group ${
+                isCompactDeck
+                  ? 'relative h-[174px] w-[130px] flex-none snap-center'
+                  : 'absolute h-[260px] w-[190px] sm:h-[310px] sm:w-[230px]'
+              } cursor-pointer overflow-hidden rounded-[1.4rem] border border-white/80 p-2 text-left shadow-[0_22px_42px_rgba(48,38,25,.22)] transition-[transform,box-shadow] duration-500 ease-[cubic-bezier(.2,.8,.2,1)] hover:z-20 hover:shadow-[0_32px_60px_rgba(48,38,25,.35)] focus-visible:z-20`}
               style={{
                 backgroundColor: card.color,
-                transform: `translateX(${fan ? offset * fanSpread : offset * 24}px) translateY(${fan ? -Math.abs(offset) * 16 : 0}px) rotateZ(${fan ? offset * 8 : offset * 2}deg) rotateY(${fan ? offset * -5 : 0}deg) scale(${fan ? 1 - Math.abs(offset) * 0.025 : 0.96})`,
-                zIndex: hoveredCard === index ? 20 : index + 1,
+                transform: isCompactDeck
+                  ? `translateY(${fan ? Math.abs(offset) * 5 : 0}px) rotateZ(${
+                      fan ? offset * 2 : 0
+                    }deg) scale(${isHovered ? 1.03 : 1})`
+                  : `translateX(${fan ? offset * fanSpread : offset * 24}px) translateY(${
+                      fan ? -Math.abs(offset) * 16 - (isHovered ? 12 : 0) : 0
+                    }px) rotateZ(${fan ? offset * 8 : offset * 2}deg) rotateY(${
+                      fan ? offset * -5 : 0
+                    }deg) scale(${isHovered ? 1.07 : fan ? 1 - Math.abs(offset) * 0.025 : 0.96})`,
+                zIndex: isCompactDeck ? 'auto' : isHovered ? 20 : index + 1,
               }}
             >
-              <span className="absolute left-4 top-4 z-10 rounded-full bg-white/90 px-2.5 py-1 font-mono text-[9px] font-black tracking-[.12em] text-slate-800 shadow-xs">
+              <span className="absolute left-4 top-4 z-10 rounded-full bg-white/95 px-2.5 py-1 font-mono text-[9px] font-black tracking-[.12em] text-slate-800 shadow-xs">
                 {card.tag}
               </span>
               <div className="h-[72%] overflow-hidden rounded-[1rem] bg-[#F5EBDD]">
@@ -148,7 +176,7 @@ export const FannedCardDeck: React.FC = () => {
                 <p className="font-display text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl">
                   {card.title}
                 </p>
-                <span className="mt-1 block text-[10px] font-semibold uppercase tracking-[.12em] text-slate-700/75">
+                <span className="mt-1 block text-[10px] font-semibold uppercase tracking-[.12em] text-slate-800/75">
                   BuggyRide / {String(index + 1).padStart(2, '0')}
                 </span>
               </div>
@@ -178,7 +206,7 @@ export const FannedCardDeck: React.FC = () => {
                 type="button"
                 onClick={() => setSelected(null)}
                 aria-label="Close story"
-                className="absolute right-3 top-3 z-10 rounded-full bg-white/90 p-2 text-slate-700 shadow-sm transition hover:rotate-90 dark:bg-slate-800 dark:text-white"
+                className="absolute right-3 top-3 z-10 cursor-pointer rounded-full bg-white/90 p-2 text-slate-700 shadow-sm transition hover:rotate-90 dark:bg-slate-800 dark:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -207,14 +235,14 @@ export const FannedCardDeck: React.FC = () => {
                     onClick={() =>
                       setSelected((selected + cards.length - 1) % cards.length)
                     }
-                    className="rounded-full border border-slate-300 px-4 py-2 text-xs font-bold transition hover:bg-slate-100 dark:border-white/15 dark:hover:bg-white/10"
+                    className="cursor-pointer rounded-full border border-slate-300 px-4 py-2 text-xs font-bold transition hover:bg-slate-100 dark:border-white/15 dark:hover:bg-white/10"
                   >
                     ← Prev
                   </button>
                   <button
                     type="button"
                     onClick={() => setSelected((selected + 1) % cards.length)}
-                    className="rounded-full bg-slate-900 px-4 py-2 text-xs font-bold text-white transition hover:bg-emerald-700 dark:bg-emerald-500 dark:text-slate-950"
+                    className="cursor-pointer rounded-full bg-slate-900 px-4 py-2 text-xs font-bold text-white transition hover:bg-emerald-700 dark:bg-emerald-500 dark:text-slate-950"
                   >
                     Next →
                   </button>
@@ -224,14 +252,14 @@ export const FannedCardDeck: React.FC = () => {
                       setSelected(null);
                       setActiveTab('find-rides');
                     }}
-                    className="rounded-full bg-emerald-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-emerald-500"
+                    className="cursor-pointer rounded-full bg-emerald-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-emerald-500"
                   >
                     Find Rides
                   </button>
                   <button
                     type="button"
                     onClick={() => setSelected(null)}
-                    className="ml-auto rounded-full border border-slate-300 px-4 py-2 text-xs font-bold transition hover:bg-slate-100 dark:border-white/15 dark:hover:bg-white/10"
+                    className="ml-auto cursor-pointer rounded-full border border-slate-300 px-4 py-2 text-xs font-bold transition hover:bg-slate-100 dark:border-white/15 dark:hover:bg-white/10"
                   >
                     Close
                   </button>

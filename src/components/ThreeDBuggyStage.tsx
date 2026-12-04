@@ -1,5 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
-import * as THREE from 'three';
+import {
+  AmbientLight,
+  BoxGeometry,
+  CylinderGeometry,
+  Group,
+  Mesh,
+  MeshStandardMaterial,
+  PerspectiveCamera,
+  PointLight,
+  Scene,
+  SphereGeometry,
+  TorusGeometry,
+  WebGLRenderer,
+} from 'three';
 
 export const ThreeDBuggyStage: React.FC = () => {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -21,9 +34,9 @@ export const ThreeDBuggyStage: React.FC = () => {
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    let renderer: THREE.WebGLRenderer | null = null;
+    let renderer: WebGLRenderer | null = null;
     try {
-      renderer = new THREE.WebGLRenderer({
+      renderer = new WebGLRenderer({
         antialias: true,
         alpha: true,
         powerPreference: 'high-performance',
@@ -47,68 +60,68 @@ export const ThreeDBuggyStage: React.FC = () => {
     renderer.setClearColor(0x000000, 0);
     container.appendChild(renderer.domElement);
 
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(42, initW / initH, 0.1, 100);
+    const scene = new Scene();
+    const camera = new PerspectiveCamera(42, initW / initH, 0.1, 100);
     camera.position.set(3.4, 2.2, 4.2);
     camera.lookAt(0, 0.35, 0);
 
     // Studio Lighting (Emerald + Warm Amber Rim)
-    scene.add(new THREE.AmbientLight(0xffffff, 0.75));
-    const emeraldLight = new THREE.PointLight(0x10b981, 18, 18);
+    scene.add(new AmbientLight(0xffffff, 0.75));
+    const emeraldLight = new PointLight(0x10b981, 18, 18);
     emeraldLight.position.set(2.5, 3, 2);
     scene.add(emeraldLight);
 
-    const amberLight = new THREE.PointLight(0xf59e0b, 14, 18);
+    const amberLight = new PointLight(0xf59e0b, 14, 18);
     amberLight.position.set(-3, 2, -2);
     scene.add(amberLight);
 
     // Glowing Emerald Track Ring
-    const ringGeo = new THREE.TorusGeometry(1.75, 0.04, 16, 80);
-    const ringMat = new THREE.MeshStandardMaterial({
+    const ringGeo = new TorusGeometry(1.75, 0.04, 16, 80);
+    const ringMat = new MeshStandardMaterial({
       color: 0x10b981,
       emissive: 0x10b981,
       emissiveIntensity: 0.65,
       roughness: 0.3,
     });
-    const trackRing = new THREE.Mesh(ringGeo, ringMat);
+    const trackRing = new Mesh(ringGeo, ringMat);
     trackRing.rotation.x = Math.PI / 2;
     scene.add(trackRing);
 
     // Procedural Electric Campus Buggy Group
-    const buggy = new THREE.Group();
-    const chassisGeo = new THREE.BoxGeometry(1.5, 0.42, 0.85);
-    const chassisMat = new THREE.MeshStandardMaterial({
+    const buggy = new Group();
+    const chassisGeo = new BoxGeometry(1.5, 0.42, 0.85);
+    const chassisMat = new MeshStandardMaterial({
       color: 0x10b981,
       roughness: 0.25,
       metalness: 0.45,
     });
-    const chassis = new THREE.Mesh(chassisGeo, chassisMat);
+    const chassis = new Mesh(chassisGeo, chassisMat);
     chassis.position.y = 0.35;
     buggy.add(chassis);
 
-    const canopyGeo = new THREE.BoxGeometry(1.1, 0.45, 0.78);
-    const canopyMat = new THREE.MeshStandardMaterial({
+    const canopyGeo = new BoxGeometry(1.1, 0.45, 0.78);
+    const canopyMat = new MeshStandardMaterial({
       color: 0xf8fafc,
       roughness: 0.2,
       metalness: 0.15,
     });
-    const canopy = new THREE.Mesh(canopyGeo, canopyMat);
+    const canopy = new Mesh(canopyGeo, canopyMat);
     canopy.position.set(-0.05, 0.78, 0);
     buggy.add(canopy);
 
-    const wheelGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.12, 20);
-    const wheelMat = new THREE.MeshStandardMaterial({
+    const wheelGeo = new CylinderGeometry(0.18, 0.18, 0.12, 20);
+    const wheelMat = new MeshStandardMaterial({
       color: 0x0f172a,
       roughness: 0.6,
     });
-    const wheels: THREE.Mesh[] = [];
+    const wheels: Mesh[] = [];
     [
       [-0.48, 0.18, 0.45],
       [0.48, 0.18, 0.45],
       [-0.48, 0.18, -0.45],
       [0.48, 0.18, -0.45],
     ].forEach(([wx, wy, wz]) => {
-      const wheel = new THREE.Mesh(wheelGeo, wheelMat);
+      const wheel = new Mesh(wheelGeo, wheelMat);
       wheel.rotation.x = Math.PI / 2;
       wheel.position.set(wx, wy, wz);
       buggy.add(wheel);
@@ -116,14 +129,14 @@ export const ThreeDBuggyStage: React.FC = () => {
     });
 
     // Warm Amber Headlights
-    const headlightGeo = new THREE.SphereGeometry(0.08, 12, 12);
-    const headlightMat = new THREE.MeshStandardMaterial({
+    const headlightGeo = new SphereGeometry(0.08, 12, 12);
+    const headlightMat = new MeshStandardMaterial({
       color: 0xf59e0b,
       emissive: 0xf59e0b,
       emissiveIntensity: 1.5,
     });
     [-0.25, 0.25].forEach((hz) => {
-      const hl = new THREE.Mesh(headlightGeo, headlightMat);
+      const hl = new Mesh(headlightGeo, headlightMat);
       hl.position.set(0.76, 0.38, hz);
       buggy.add(hl);
     });

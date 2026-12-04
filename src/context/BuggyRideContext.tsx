@@ -643,6 +643,16 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   const submitBookingUtr = async (bookingId: string, utrReference: string) => {
+    if (supabase && isSupabaseConfigured && hasCloudSession && /^[0-9a-f-]{36}$/i.test(bookingId)) {
+      const { error } = await supabase.rpc('confirm_booking_payment', {
+        p_booking_id: bookingId,
+        p_method: 'UPI_DIRECT',
+        p_reference: utrReference,
+        p_verified_by_driver: false,
+      });
+      if (error) throw error;
+    }
+
     setActiveBooking(curr => {
       if (!curr || curr.bookingId !== bookingId) return curr;
       const updated: ActiveBooking = {
@@ -667,14 +677,6 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       return next;
     });
 
-    if (supabase && isSupabaseConfigured && hasCloudSession && /^[0-9a-f-]{36}$/i.test(bookingId)) {
-      await supabase.rpc('confirm_booking_payment', {
-        p_booking_id: bookingId,
-        p_method: 'UPI_DIRECT',
-        p_reference: utrReference,
-        p_verified_by_driver: false,
-      });
-    }
     addToast(`UTR ${utrReference} submitted! Awaiting driver verification.`, 'success');
   };
 
@@ -704,19 +706,24 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       return next;
     });
 
-    if (supabase && isSupabaseConfigured && hasCloudSession && /^[0-9a-f-]{36}$/i.test(bookingId)) {
-      await supabase.rpc('confirm_booking_payment', {
-        p_booking_id: bookingId,
-        p_method: 'RAZORPAY',
-        p_reference: paymentId,
-        p_verified_by_driver: true,
-      });
-    }
     confetti({ particleCount: 80, spread: 60, origin: { y: 0.7 } });
     addToast('Online payment verified! Your 4-digit boarding OTP is unlocked.', 'success');
   };
 
   const approveDriverPayment = async (bookingId: string) => {
+    if (supabase && isSupabaseConfigured && hasCloudSession && /^[0-9a-f-]{36}$/i.test(bookingId)) {
+      const { error } = await supabase.rpc('confirm_booking_payment', {
+        p_booking_id: bookingId,
+        p_method: 'UPI_DIRECT',
+        p_reference: 'DRIVER_APPROVED',
+        p_verified_by_driver: true,
+      });
+      if (error) {
+        addToast(error.message, 'error');
+        return;
+      }
+    }
+
     setDriverBookings(prev => {
       const next = prev.map(b =>
         b.id === bookingId ? { ...b, paymentStatus: 'PAID' as const, bookingStatus: 'CONFIRMED' as const } : b
@@ -733,14 +740,6 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       return updated;
     });
 
-    if (supabase && isSupabaseConfigured && hasCloudSession && /^[0-9a-f-]{36}$/i.test(bookingId)) {
-      await supabase.rpc('confirm_booking_payment', {
-        p_booking_id: bookingId,
-        p_method: 'UPI_DIRECT',
-        p_reference: 'DRIVER_APPROVED',
-        p_verified_by_driver: true,
-      });
-    }
     addToast('Payment verified & approved! Passenger 4-digit OTP unlocked.', 'success');
   };
 

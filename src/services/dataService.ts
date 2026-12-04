@@ -8,7 +8,7 @@ export interface IDataService {
   getItem<T>(key: string, defaultValue: T): T;
   setItem<T>(key: string, value: T): void;
   removeItem(key: string): void;
-  broadcast(message: { type: string; payload: any }): void;
+  broadcast(message: { type: string; payload: unknown }): void;
 }
 
 class LocalDataService implements IDataService {
@@ -49,7 +49,7 @@ class LocalDataService implements IDataService {
     }
   }
 
-  broadcast(message: { type: string; payload: any }): void {
+  broadcast(message: { type: string; payload: unknown }): void {
     try {
       this.broadcastChannel?.postMessage(message);
     } catch {

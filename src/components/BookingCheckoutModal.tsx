@@ -13,6 +13,7 @@ import type { ActiveBooking, UserProfile } from '../types';
 import {
   buildUpiIntentUri,
   initiateRazorpayCheckout,
+  isRazorpayCheckoutAvailable,
   isRazorpayConfigured,
   isValidUtr,
 } from '../services/paymentService';
@@ -38,13 +39,15 @@ export const BookingCheckoutModal: React.FC<BookingCheckoutModalProps> = ({
   if (!isOpen || !booking) return null;
 
   const bookingCode = booking.bookingCode || booking.bookingId;
-  const driverUpi = booking.driverUpi || 'buggyride@upi';
-  const upiUri = buildUpiIntentUri({
-    upiId: driverUpi,
-    driverName: booking.driverName,
-    amountInr: booking.priceTotal,
-    bookingCode,
-  });
+  const driverUpi = booking.driverUpi?.trim();
+  const upiUri = driverUpi
+    ? buildUpiIntentUri({
+        upiId: driverUpi,
+        driverName: booking.driverName,
+        amountInr: booking.priceTotal,
+        bookingCode,
+      })
+    : null;
 
   const isPaid = booking.paymentStatus === 'PAID';
   const isUtrSubmitted = booking.paymentStatus === 'UTR_SUBMITTED';
@@ -59,6 +62,12 @@ export const BookingCheckoutModal: React.FC<BookingCheckoutModalProps> = ({
     try {
       await submitBookingUtr(booking.bookingId, utrInput.trim().toUpperCase());
       setUtrInput('');
+    } catch (error) {
+      console.error('UPI reference submission failed.', error);
+      addToast(
+        error instanceof Error ? error.message : 'Unable to submit the UPI reference.',
+        'error'
+      );
     } finally {
       setIsProcessing(false);
     }
@@ -66,21 +75,30 @@ export const BookingCheckoutModal: React.FC<BookingCheckoutModalProps> = ({
 
   const handleRazorpay = async () => {
     setIsProcessing(true);
-    await initiateRazorpayCheckout({
-      amountInr: booking.priceTotal,
-      bookingCode,
-      passengerName: user.name,
-      passengerEmail: user.email,
-      passengerPhone: user.phone,
-      onSuccess: (orderId, paymentId) => {
-        void markBookingRazorpayPaid(booking.bookingId, orderId, paymentId);
-        setIsProcessing(false);
-      },
-      onError: (msg) => {
-        addToast(msg, 'warning');
-        setIsProcessing(false);
-      },
-    });
+    try {
+      await initiateRazorpayCheckout({
+        bookingId: booking.bookingId,
+        bookingCode,
+        passengerName: user.name,
+        passengerEmail: user.email,
+        passengerPhone: user.phone,
+        onSuccess: (orderId, paymentId) => {
+          void markBookingRazorpayPaid(booking.bookingId, orderId, paymentId);
+          setIsProcessing(false);
+        },
+        onError: (msg) => {
+          addToast(msg, 'warning');
+          setIsProcessing(false);
+        },
+      });
+    } catch (error) {
+      console.error('Razorpay checkout failed.', error);
+      addToast(
+        error instanceof Error ? error.message : 'Razorpay checkout failed.',
+        'error'
+      );
+      setIsProcessing(false);
+    }
   };
 
   const handlePrintReceipt = () => {
@@ -184,16 +202,26 @@ export const BookingCheckoutModal: React.FC<BookingCheckoutModalProps> = ({
                   Option A: Instant Online Checkout (Razorpay)
                 </span>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold">
-                  {isRazorpayConfigured ? 'Live' : 'Key Required'}
+                  {isRazorpayCheckoutAvailable
+                    ? 'Configured'
+                    : isRazorpayConfigured
+                      ? 'Backend Required'
+                      : 'Key Required'}
                 </span>
               </div>
               <button
                 type="button"
-                disabled={isProcessing}
+                disabled={isProcessing || !isRazorpayCheckoutAvailable}
                 onClick={handleRazorpay}
                 className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-xs shadow-sm cursor-pointer"
               >
-                {isProcessing ? 'Processing...' : `Pay ₹${booking.priceTotal} via Razorpay (Cards / UPI / NetBanking)`}
+                {isProcessing
+                  ? 'Processing...'
+                  : isRazorpayCheckoutAvailable
+                    ? `Pay ₹${booking.priceTotal} via Razorpay (Cards / UPI / NetBanking)`
+                    : isRazorpayConfigured
+                      ? 'Razorpay requires configured Supabase payment functions'
+                      : 'Razorpay key required; use Direct UPI if available'}
               </button>
             </div>
 
@@ -209,41 +237,49 @@ export const BookingCheckoutModal: React.FC<BookingCheckoutModalProps> = ({
                 </span>
               </div>
 
-              <div className="flex flex-col sm:flex-row items-center gap-4">
-                <div className="bg-white p-2.5 rounded-xl border border-gray-200 shrink-0">
-                  <QRCodeSVG value={upiUri} size={116} level="M" bgColor="#FFFFFF" fgColor="#0F172A" />
-                </div>
-                <div className="space-y-2 text-xs flex-1">
-                  <p className="text-gray-600 dark:text-gray-300 leading-relaxed">
-                    Scan with GPay, PhonePe, or Paytm to pay <strong className="font-mono">{driverUpi}</strong>, then enter your 12-digit UTR below.
-                  </p>
-                  <a
-                    href={upiUri}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-[11px]"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    <span>Open UPI App</span>
-                  </a>
-                </div>
-              </div>
+              {driverUpi && upiUri ? (
+                <>
+                  <div className="flex flex-col sm:flex-row items-center gap-4">
+                    <div className="bg-white p-2.5 rounded-xl border border-gray-200 shrink-0">
+                      <QRCodeSVG value={upiUri} size={116} level="M" bgColor="#FFFFFF" fgColor="#0F172A" />
+                    </div>
+                    <div className="space-y-2 text-xs flex-1">
+                      <p className="text-gray-600 dark:text-gray-300 leading-relaxed">
+                        Scan with GPay, PhonePe, or Paytm to pay <strong className="font-mono">{driverUpi}</strong>, then enter your 12-digit UTR below.
+                      </p>
+                      <a
+                        href={upiUri}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-[11px]"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>Open UPI App</span>
+                      </a>
+                    </div>
+                  </div>
 
-              <form onSubmit={handleUtrSubmit} className="flex gap-2 pt-1">
-                <input
-                  type="text"
-                  required
-                  value={utrInput}
-                  onChange={e => setUtrInput(e.target.value)}
-                  placeholder="Enter 12-digit UPI UTR (e.g. 432198765432)"
-                  className="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 text-xs font-mono text-gray-900 dark:text-white"
-                />
-                <button
-                  type="submit"
-                  disabled={isProcessing}
-                  className="px-4 py-2 rounded-xl bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 text-white font-bold text-xs cursor-pointer shrink-0"
-                >
-                  Submit UTR
-                </button>
-              </form>
+                  <form onSubmit={handleUtrSubmit} className="flex gap-2 pt-1">
+                    <input
+                      type="text"
+                      required
+                      value={utrInput}
+                      onChange={e => setUtrInput(e.target.value)}
+                      placeholder="Enter 12-digit UPI UTR (e.g. 432198765432)"
+                      className="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 text-xs font-mono text-gray-900 dark:text-white"
+                    />
+                    <button
+                      type="submit"
+                      disabled={isProcessing}
+                      className="px-4 py-2 rounded-xl bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 text-white font-bold text-xs cursor-pointer shrink-0"
+                    >
+                      Submit UTR
+                    </button>
+                  </form>
+                </>
+              ) : (
+                <p className="text-xs leading-relaxed text-amber-800 dark:text-amber-200">
+                  Direct UPI is unavailable because this ride partner has not configured a UPI ID. Use Razorpay checkout instead.
+                </p>
+              )}
             </div>
           </div>
         )}

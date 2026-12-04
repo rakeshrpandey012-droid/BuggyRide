@@ -1,139 +1,148 @@
 import React, { useState } from 'react';
 import { useBuggyRide } from '../context/useBuggyRide';
 import { CAMPUS_CONFIG } from '../config/campusConfig';
-import { 
-  Search, 
-  UserPlus, 
-  Check, 
-  Send, 
-  MapPin, 
-  ShieldCheck, 
+import {
+  Search,
+  UserPlus,
+  Check,
+  Send,
+  MapPin,
+  ShieldCheck,
   Sparkles,
-  Info
+  Info,
 } from 'lucide-react';
 
+const DEFAULT_AVATAR =
+  '/photos/woman-using-taxi-app-smartphone-vector-illustration-holding-open-interface-shows-map-car-location-icons-445318165.webp';
+
 export const RideBuddies: React.FC = () => {
-  const { 
-    buddies, 
-    toggleBuddyConnection, 
-    sendMessageToBuddy 
-  } = useBuggyRide();
+  const { buddies, toggleBuddyConnection, sendMessageToBuddy } = useBuggyRide();
 
   const [activeSubTab, setActiveSubTab] = useState<'circle' | 'discover'>('circle');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [activeTooltipId, setActiveTooltipId] = useState<string | null>(null);
   const [mobilePane, setMobilePane] = useState<'list' | 'chat'>('list');
+  const [brokenAvatars, setBrokenAvatars] = useState<Record<string, boolean>>({});
 
   const [selectedBuddyId, setSelectedBuddyId] = useState<string>(() => {
-    return buddies.find(b => b.isConnected)?.id || buddies[0].id;
+    return buddies.find((b) => b.isConnected)?.id || buddies[0]?.id || '';
   });
 
   const [messageText, setMessageText] = useState<string>('');
 
-  const selectedBuddy = buddies.find(b => b.id === selectedBuddyId) || buddies[0];
+  const selectedBuddy =
+    buddies.find((b) => b.id === selectedBuddyId) || buddies[0] || null;
 
-  const filteredBuddies = buddies.filter(b => {
-    const matchesSearch = 
-      b.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      b.dept.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      b.dailyRoute.toLowerCase().includes(searchQuery.toLowerCase());
+  const filteredBuddies = buddies.filter((b) => {
+    const q = searchQuery.toLowerCase();
+    const matchesSearch =
+      b.name.toLowerCase().includes(q) ||
+      b.dept.toLowerCase().includes(q) ||
+      b.dailyRoute.toLowerCase().includes(q);
 
     if (!matchesSearch) return false;
 
     if (activeSubTab === 'circle') {
       return b.isConnected;
-    } else {
-      return !b.isConnected;
     }
+    return !b.isConnected;
   });
 
   const handleSendMessage = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!messageText.trim()) return;
+    if (!selectedBuddy || !messageText.trim()) return;
     sendMessageToBuddy(selectedBuddy.id, messageText.trim());
     setMessageText('');
   };
 
   const handleQuickChip = (chipText: string) => {
+    if (!selectedBuddy) return;
     sendMessageToBuddy(selectedBuddy.id, chipText, true);
   };
 
-  const handleInviteToRide = (buddy: typeof buddies[number]) => {
+  const handleInviteToRide = (buddy: (typeof buddies)[number]) => {
     setSelectedBuddyId(buddy.id);
     setActiveSubTab('circle');
     setMobilePane('chat');
     sendMessageToBuddy(
-      buddy.id, 
+      buddy.id,
       `Hey ${buddy.name.split(' ')[0]}! Are you heading along ${buddy.dailyRoute} today? Want to pool together with BuggyRide?`,
       true
     );
   };
 
+  const getAvatarSrc = (id: string, avatar?: string) =>
+    brokenAvatars[id] ? DEFAULT_AVATAR : avatar || DEFAULT_AVATAR;
+
   return (
     <div className="space-y-8 pb-16">
-      
       {/* Page Header */}
       <div>
-        <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-[#0F172A] dark:text-[#F8FAFC]">
+        <h1 className="font-display text-2xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC] sm:text-3xl">
           Campus Ride Buddies &amp; AI Messenger
         </h1>
-        <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-          Connect with trusted {CAMPUS_CONFIG.universityShortName} peers heading along your route. Powered by transparent weighted AI Commute Compatibility.
+        <p className="text-xs text-gray-500 dark:text-gray-400 sm:text-sm">
+          Connect with trusted {CAMPUS_CONFIG.universityShortName} peers heading along
+          your route. Powered by transparent weighted AI Commute Compatibility.
         </p>
       </div>
 
-      {/* Main Split-View Layout (Responsive Toggle on Mobile, Side-by-Side on lg+) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-        
+      {/* Main Split-View Layout */}
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
         {/* Left Column: Buddies Directory & Tabs */}
-        <div className={`lg:col-span-5 space-y-4 ${mobilePane === 'chat' ? 'hidden lg:block' : 'block'}`}>
-          <div className="p-4 sm:p-5 rounded-2xl bg-white/90 dark:bg-[#111827]/90 backdrop-blur-md border border-[#E2E8F0] dark:border-slate-800 border-t-white/80 dark:border-t-white/10 shadow-sm space-y-4">
-            
+        <div
+          className={`space-y-4 lg:col-span-5 ${
+            mobilePane === 'chat' ? 'hidden lg:block' : 'block'
+          }`}
+        >
+          <div className="space-y-4 rounded-2xl border border-[#E2E8F0] border-t-white/80 bg-white/90 p-4 shadow-sm backdrop-blur-md dark:border-slate-800 dark:border-t-white/10 dark:bg-[#111827]/90 sm:p-5">
             {/* Tab Switcher */}
-            <div className="flex p-1 bg-gray-100 dark:bg-gray-800 rounded-xl">
+            <div className="flex rounded-xl bg-gray-100 p-1 dark:bg-gray-800">
               <button
+                type="button"
                 onClick={() => setActiveSubTab('circle')}
-                className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                className={`flex-1 cursor-pointer rounded-lg py-2 text-xs font-bold transition-all ${
                   activeSubTab === 'circle'
-                    ? 'bg-white dark:bg-gray-900 text-gray-900 dark:text-white shadow-xs'
+                    ? 'bg-white text-gray-900 shadow-xs dark:bg-gray-900 dark:text-white'
                     : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'
                 }`}
               >
-                My Ride Circle ({buddies.filter(b => b.isConnected).length})
+                My Ride Circle ({buddies.filter((b) => b.isConnected).length})
               </button>
               <button
+                type="button"
                 onClick={() => setActiveSubTab('discover')}
-                className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                className={`flex-1 cursor-pointer rounded-lg py-2 text-xs font-bold transition-all ${
                   activeSubTab === 'discover'
-                    ? 'bg-white dark:bg-gray-900 text-gray-900 dark:text-white shadow-xs'
+                    ? 'bg-white text-gray-900 shadow-xs dark:bg-gray-900 dark:text-white'
                     : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'
                 }`}
               >
-                Discover Peers ({buddies.filter(b => !b.isConnected).length})
+                Discover Peers ({buddies.filter((b) => !b.isConnected).length})
               </button>
             </div>
 
             {/* Search Input */}
             <div className="relative">
-              <Search className="w-4 h-4 text-gray-400 absolute left-3 top-3" />
+              <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
               <input
                 type="text"
                 value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
+                onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search department, route or name..."
-                className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
+                className="w-full rounded-xl border border-gray-300 bg-gray-50 py-2 pl-9 pr-3 text-xs text-gray-900 focus:ring-2 focus:ring-emerald-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
               />
             </div>
 
             {/* Buddies List */}
-            <div className="space-y-2.5 max-h-[500px] overflow-y-auto pr-1">
+            <div className="max-h-[500px] space-y-2.5 overflow-y-auto pr-1">
               {filteredBuddies.length === 0 ? (
                 <div className="py-8 text-center text-xs text-gray-400">
                   No peers found in this view.
                 </div>
               ) : (
                 filteredBuddies.map((buddy, bIdx) => {
-                  const isSelected = selectedBuddyId === buddy.id;
+                  const isSelected = selectedBuddy?.id === buddy.id;
                   const lastMessage = buddy.messages[buddy.messages.length - 1];
 
                   return (
@@ -144,54 +153,58 @@ export const RideBuddies: React.FC = () => {
                         setMobilePane('chat');
                       }}
                       style={{ '--stagger-index': bIdx } as React.CSSProperties}
-                      className={`stagger-item p-3.5 rounded-xl border transition-all cursor-pointer flex flex-col gap-2 hover:-translate-y-0.5 ${
+                      className={`stagger-item flex cursor-pointer flex-col gap-2 rounded-xl border p-3.5 transition-all hover:-translate-y-0.5 ${
                         isSelected
-                          ? 'border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/30 shadow-xs'
-                          : 'border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/40'
+                          ? 'border-emerald-500 bg-emerald-50/50 shadow-xs dark:bg-emerald-950/30'
+                          : 'border-gray-100 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-800/40'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-3 min-w-0">
+                        <div className="flex min-w-0 items-center gap-3">
                           <div className="relative shrink-0">
                             <img
-                              src={buddy.avatar}
+                              src={getAvatarSrc(buddy.id, buddy.avatar)}
                               alt={buddy.name}
-                              className="w-10 h-10 rounded-full object-cover border border-emerald-500"
+                              onError={() =>
+                                setBrokenAvatars((prev) => ({ ...prev, [buddy.id]: true }))
+                              }
+                              className="h-10 w-10 rounded-full border border-emerald-500 object-cover"
                             />
-                            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-gray-900 absolute bottom-0 right-0">
-                              <span className="absolute inset-0 rounded-full bg-emerald-400 animate-ping opacity-75" />
+                            <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-gray-900">
+                              <span className="absolute inset-0 animate-ping rounded-full bg-emerald-400 opacity-75" />
                             </span>
                           </div>
 
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
-                              <span className="font-bold text-xs text-gray-900 dark:text-white truncate">
+                              <span className="truncate text-xs font-bold text-gray-900 dark:text-white">
                                 {buddy.name}
                               </span>
                               <span className="text-[10px] text-gray-400">
                                 ({buddy.dept})
                               </span>
                             </div>
-                            <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate flex items-center gap-1">
-                              <MapPin className="w-3 h-3 text-emerald-600 shrink-0" />
+                            <p className="flex items-center gap-1 truncate text-[11px] text-gray-500 dark:text-gray-400">
+                              <MapPin className="h-3 w-3 shrink-0 text-emerald-600" />
                               {buddy.dailyRoute}
                             </p>
                           </div>
                         </div>
 
-                        {/* MODULE 5: AI Weighted Commute Match % Badge with Hover Breakdown */}
-                        <div className="flex flex-col items-end gap-1 shrink-0 relative">
+                        <div className="relative flex shrink-0 flex-col items-end gap-1">
                           {buddy.matchPercentage && (
                             <button
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                setActiveTooltipId(activeTooltipId === buddy.id ? null : buddy.id);
+                                setActiveTooltipId(
+                                  activeTooltipId === buddy.id ? null : buddy.id
+                                );
                               }}
-                              className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 dark:bg-purple-950/70 text-purple-800 dark:text-purple-300 border border-purple-300 dark:border-purple-800 flex items-center gap-1 cursor-pointer"
+                              className="flex cursor-pointer items-center gap-1 rounded-full border border-purple-300 bg-purple-100 px-2 py-0.5 text-[10px] font-bold text-purple-800 dark:border-purple-800 dark:bg-purple-950/70 dark:text-purple-300"
                               title="Click for AI Match Breakdown"
                             >
-                              <Sparkles className="w-3 h-3 text-purple-600" />
+                              <Sparkles className="h-3 w-3 text-purple-600" />
                               <span>{buddy.matchPercentage}% AI Match</span>
                             </button>
                           )}
@@ -202,32 +215,33 @@ export const RideBuddies: React.FC = () => {
                               e.stopPropagation();
                               toggleBuddyConnection(buddy.id);
                             }}
-                            className={`p-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
+                            className={`flex cursor-pointer items-center gap-1 rounded-lg p-1.5 text-xs font-semibold transition-colors ${
                               buddy.isConnected
-                                ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
-                                : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200'
+                                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300'
                             }`}
                           >
                             {buddy.isConnected ? (
                               <>
-                                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                <Check className="h-3.5 w-3.5 text-emerald-600" />
                                 <span className="text-[10px]">Connected</span>
                               </>
                             ) : (
                               <>
-                                <UserPlus className="w-3.5 h-3.5" />
+                                <UserPlus className="h-3.5 w-3.5" />
                                 <span className="text-[10px]">Add</span>
                               </>
                             )}
                           </button>
+
                           {!buddy.isConnected && (
                             <button
                               type="button"
-                              onClick={event => {
+                              onClick={(event) => {
                                 event.stopPropagation();
                                 handleInviteToRide(buddy);
                               }}
-                              className="rounded-lg bg-emerald-600 px-2 py-1 text-[10px] font-bold text-white transition-colors hover:bg-emerald-700 active:scale-95"
+                              className="cursor-pointer rounded-lg bg-emerald-600 px-2 py-1 text-[10px] font-bold text-white transition-colors hover:bg-emerald-700 active:scale-95"
                             >
                               Invite
                             </button>
@@ -235,26 +249,33 @@ export const RideBuddies: React.FC = () => {
                         </div>
                       </div>
 
-                      {/* Tooltip Breakdown */}
                       {activeTooltipId === buddy.id && buddy.matchBreakdown && (
-                        <div className="p-2.5 rounded-lg bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-900 text-[10px] space-y-1 text-purple-900 dark:text-purple-200 animate-in fade-in">
-                          <div className="font-bold flex items-center gap-1">
-                            <Info className="w-3 h-3 text-purple-600" /> AI Commute Compatibility Weights:
+                        <div className="animate-in fade-in space-y-1 rounded-lg border border-purple-200 bg-purple-50 p-2.5 text-[10px] text-purple-900 dark:border-purple-900 dark:bg-purple-950/40 dark:text-purple-200">
+                          <div className="flex items-center gap-1 font-bold">
+                            <Info className="h-3 w-3 text-purple-600" /> AI Commute
+                            Compatibility Weights:
                           </div>
                           <div className="grid grid-cols-3 gap-1 pt-0.5 text-center font-mono">
-                            <span className="bg-white dark:bg-gray-900 p-1 rounded">Route: {buddy.matchBreakdown.routeOverlap}/50%</span>
-                            <span className="bg-white dark:bg-gray-900 p-1 rounded">Dept: {buddy.matchBreakdown.deptMatch}/30%</span>
-                            <span className="bg-white dark:bg-gray-900 p-1 rounded">Gear: {buddy.matchBreakdown.scheduleAndHelmet}/20%</span>
+                            <span className="rounded bg-white p-1 dark:bg-gray-900">
+                              Route: {buddy.matchBreakdown.routeOverlap}/50%
+                            </span>
+                            <span className="rounded bg-white p-1 dark:bg-gray-900">
+                              Dept: {buddy.matchBreakdown.deptMatch}/30%
+                            </span>
+                            <span className="rounded bg-white p-1 dark:bg-gray-900">
+                              Gear: {buddy.matchBreakdown.scheduleAndHelmet}/20%
+                            </span>
                           </div>
-                          <p className="text-gray-500 dark:text-gray-400 italic pt-0.5">
-                            "{buddy.matchBreakdown.reason}"
+                          <p className="pt-0.5 italic text-gray-500 dark:text-gray-400">
+                            &ldquo;{buddy.matchBreakdown.reason}&rdquo;
                           </p>
                         </div>
                       )}
 
                       {lastMessage && (
-                        <p className="text-[10px] text-gray-400 dark:text-gray-500 truncate italic">
-                          {lastMessage.sender === 'user' ? 'You: ' : ''}{lastMessage.text}
+                        <p className="truncate text-[10px] italic text-gray-400 dark:text-gray-500">
+                          {lastMessage.sender === 'user' ? 'You: ' : ''}
+                          {lastMessage.text}
                         </p>
                       )}
                     </div>
@@ -262,132 +283,151 @@ export const RideBuddies: React.FC = () => {
                 })
               )}
             </div>
-
           </div>
         </div>
 
         {/* Right Column: Split-View Campus Messenger */}
-        <div className={`lg:col-span-7 space-y-4 ${mobilePane === 'list' ? 'hidden lg:block' : 'block'}`}>
-          <div className="rounded-2xl bg-white/90 dark:bg-[#111827]/90 backdrop-blur-md border border-[#E2E8F0] dark:border-slate-800 border-t-white/80 dark:border-t-white/10 shadow-lg flex flex-col h-[540px] sm:h-[600px] overflow-hidden">
-            
-            {/* Chat Header */}
-            <div className="p-3.5 sm:p-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between bg-gray-50/50 dark:bg-gray-900/50">
-              <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                <button
-                  type="button"
-                  onClick={() => setMobilePane('list')}
-                  className="lg:hidden px-2.5 py-1.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-xs font-bold text-gray-700 dark:text-gray-200 cursor-pointer shrink-0"
-                >
-                  ← Peers
-                </button>
-                <img
-                  src={selectedBuddy.avatar}
-                  alt={selectedBuddy.name}
-                  className="w-10 h-10 rounded-full object-cover border border-emerald-500"
-                />
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-bold text-sm text-gray-900 dark:text-white">
-                      {selectedBuddy.name}
-                    </span>
-                    <ShieldCheck className="w-4 h-4 text-emerald-500" />
-                  </div>
-                  <span className="text-[11px] text-gray-500 dark:text-gray-400">
-                    {selectedBuddy.dept} &bull; Route: {selectedBuddy.dailyRoute}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                {selectedBuddy.hasExtraHelmet && (
-                  <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">
-                    🪖 Extra Helmet Ready
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* Chat Messages */}
-            <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-[#F8FAFC]/50 dark:bg-[#090D16]/40">
-              <div className="text-center py-2">
-                <span className="text-[10px] font-medium text-gray-400 bg-gray-200/60 dark:bg-gray-800 px-3 py-1 rounded-full">
-                  Verified {CAMPUS_CONFIG.universityShortName} Peer Messenger &bull; Safe student network
-                </span>
-              </div>
-
-              {selectedBuddy.messages.map(msg => {
-                const isUser = msg.sender === 'user';
-                return (
-                  <div
-                    key={msg.id}
-                    className={`flex flex-col animate-bubble-pop ${isUser ? 'items-end' : 'items-start'}`}
-                  >
-                    <div
-                      className={`max-w-[75%] p-3 rounded-2xl text-xs leading-relaxed ${
-                        isUser
-                          ? 'bg-emerald-600 text-white rounded-br-xs shadow-xs'
-                          : 'bg-[#FFFFFF] dark:bg-[#1E293B] text-gray-900 dark:text-white border border-gray-200 dark:border-gray-800 rounded-bl-xs shadow-xs'
-                      }`}
+        <div
+          className={`space-y-4 lg:col-span-7 ${
+            mobilePane === 'list' ? 'hidden lg:block' : 'block'
+          }`}
+        >
+          <div className="flex h-[540px] flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] border-t-white/80 bg-white/90 shadow-lg backdrop-blur-md dark:border-slate-800 dark:border-t-white/10 dark:bg-[#111827]/90 sm:h-[600px]">
+            {selectedBuddy ? (
+              <>
+                {/* Chat Header */}
+                <div className="flex items-center justify-between border-b border-gray-100 bg-gray-50/50 p-3.5 dark:border-gray-800 dark:bg-gray-900/50 sm:p-4">
+                  <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setMobilePane('list')}
+                      className="shrink-0 cursor-pointer rounded-lg bg-gray-100 px-2.5 py-1.5 text-xs font-bold text-gray-700 dark:bg-gray-800 dark:text-gray-200 lg:hidden"
                     >
-                      {msg.text}
+                      ← Peers
+                    </button>
+                    <img
+                      src={getAvatarSrc(selectedBuddy.id, selectedBuddy.avatar)}
+                      alt={selectedBuddy.name}
+                      onError={() =>
+                        setBrokenAvatars((prev) => ({
+                          ...prev,
+                          [selectedBuddy.id]: true,
+                        }))
+                      }
+                      className="h-10 w-10 rounded-full border border-emerald-500 object-cover"
+                    />
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-sm font-bold text-gray-900 dark:text-white">
+                          {selectedBuddy.name}
+                        </span>
+                        <ShieldCheck className="h-4 w-4 text-emerald-500" />
+                      </div>
+                      <span className="text-[11px] text-gray-500 dark:text-gray-400">
+                        {selectedBuddy.dept} &bull; Route: {selectedBuddy.dailyRoute}
+                      </span>
                     </div>
-                    <span className="text-[9px] text-gray-400 mt-1 px-1">
-                      {msg.timestamp}
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {selectedBuddy.hasExtraHelmet && (
+                      <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                        🪖 Extra Helmet Ready
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Chat Messages */}
+                <div className="flex-1 space-y-3 overflow-y-auto bg-[#F8FAFC]/50 p-4 dark:bg-[#090D16]/40">
+                  <div className="py-2 text-center">
+                    <span className="rounded-full bg-gray-200/60 px-3 py-1 text-[10px] font-medium text-gray-400 dark:bg-gray-800">
+                      Verified {CAMPUS_CONFIG.universityShortName} Peer Messenger
+                      &bull; Safe student network
                     </span>
                   </div>
-                );
-              })}
-            </div>
 
-            {/* Quick Action Chips Bar */}
-            <div className="p-2 border-t border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 flex items-center gap-1.5 overflow-x-auto text-xs">
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider pl-2 shrink-0">
-                Quick:
-              </span>
-              {[
-                'Need a spare helmet',
-                'At Main Gate 1 now',
-                'Split fuel ₹35',
-                'Leaving after 4:30 PM lab',
-              ].map(chip => (
-                <button
-                  key={chip}
-                  type="button"
-                  onClick={() => handleQuickChip(chip)}
-                  className="px-2.5 py-1 rounded-full bg-gray-100 dark:bg-gray-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-gray-700 dark:text-gray-300 hover:text-emerald-700 dark:hover:text-emerald-300 text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer"
+                  {selectedBuddy.messages.map((msg) => {
+                    const isUser = msg.sender === 'user';
+                    return (
+                      <div
+                        key={msg.id}
+                        className={`animate-bubble-pop flex flex-col ${
+                          isUser ? 'items-end' : 'items-start'
+                        }`}
+                      >
+                        <div
+                          className={`max-w-[75%] rounded-2xl p-3 text-xs leading-relaxed ${
+                            isUser
+                              ? 'rounded-br-xs bg-emerald-600 text-white shadow-xs'
+                              : 'rounded-bl-xs border border-gray-200 bg-[#FFFFFF] text-gray-900 shadow-xs dark:border-gray-800 dark:bg-[#1E293B] dark:text-white'
+                          }`}
+                        >
+                          {msg.text}
+                        </div>
+                        <span className="mt-1 px-1 text-[9px] text-gray-400">
+                          {msg.timestamp}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Quick Action Chips Bar */}
+                <div className="flex items-center gap-1.5 overflow-x-auto border-t border-gray-100 bg-white p-2 text-xs dark:border-gray-800 dark:bg-gray-900">
+                  <span className="shrink-0 pl-2 text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                    Quick:
+                  </span>
+                  {[
+                    'Need a spare helmet',
+                    'At Main Gate 1 now',
+                    'Split fuel ₹35',
+                    'Leaving after 4:30 PM lab',
+                  ].map((chip) => (
+                    <button
+                      key={chip}
+                      type="button"
+                      onClick={() => handleQuickChip(chip)}
+                      className="cursor-pointer whitespace-nowrap rounded-full bg-gray-100 px-2.5 py-1 text-[11px] font-semibold text-gray-700 transition-colors hover:bg-emerald-50 hover:text-emerald-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300"
+                    >
+                      + {chip}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Message Input */}
+                <form
+                  onSubmit={handleSendMessage}
+                  className="flex items-center gap-2 border-t border-gray-200 bg-white p-3 dark:border-gray-800 dark:bg-gray-900"
                 >
-                  + {chip}
-                </button>
-              ))}
-            </div>
-
-            {/* Message Input */}
-            <form onSubmit={handleSendMessage} className="p-3 border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 flex items-center gap-2">
-              <input
-                type="text"
-                value={messageText}
-                onChange={e => setMessageText(e.target.value)}
-                placeholder={`Message ${selectedBuddy.name.split(' ')[0]}...`}
-                className="flex-1 text-xs rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 p-2.5 text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
-              />
-              <button
-                type="submit"
-                disabled={!messageText.trim()}
-                className={`p-2.5 rounded-xl font-bold transition-all cursor-pointer ${
-                  messageText.trim()
-                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
-                    : 'bg-gray-200 dark:bg-gray-800 text-gray-400 cursor-not-allowed'
-                }`}
-              >
-                <Send className="w-4 h-4" />
-              </button>
-            </form>
-
+                  <input
+                    type="text"
+                    value={messageText}
+                    onChange={(e) => setMessageText(e.target.value)}
+                    placeholder={`Message ${selectedBuddy.name.split(' ')[0]}...`}
+                    className="flex-1 rounded-xl border border-gray-300 bg-gray-50 p-2.5 text-xs text-gray-900 focus:ring-2 focus:ring-emerald-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!messageText.trim()}
+                    className={`cursor-pointer rounded-xl p-2.5 font-bold transition-all ${
+                      messageText.trim()
+                        ? 'bg-emerald-600 text-white shadow-xs hover:bg-emerald-700'
+                        : 'cursor-not-allowed bg-gray-200 text-gray-400 dark:bg-gray-800'
+                    }`}
+                  >
+                    <Send className="h-4 w-4" />
+                  </button>
+                </form>
+              </>
+            ) : (
+              <div className="flex flex-1 items-center justify-center p-6 text-xs text-gray-400">
+                Select a peer from the list to open campus chat.
+              </div>
+            )}
           </div>
         </div>
-
       </div>
-
     </div>
   );
 };

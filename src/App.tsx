@@ -173,11 +173,7 @@ export const AppContent: React.FC = () => {
   return (
     <>
       {/* 1. Interactive Campus Preloader */}
-      {showLoading && (
-        <BuggyPreloader
-          onComplete={handleLoadingComplete}
-        />
-      )}
+      {showLoading && <BuggyPreloader onComplete={handleLoadingComplete} />}
 
       <div
         className="pointer-events-none fixed inset-x-3 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-[70] flex flex-col gap-2 sm:inset-x-auto sm:right-6 sm:w-96 xl:bottom-6"
@@ -241,21 +237,19 @@ export const AppContent: React.FC = () => {
         )}
       </div>
 
-      {/* 2. Ambient Background Mesh Gradient & Floating Orbs */}
-      <div
-        className="bg-dot-matrix pointer-events-none fixed inset-0 -z-10 overflow-hidden"
-        style={{
-          background:
-            'radial-gradient(ellipse 80% 50% at 20% 10%, rgba(16,185,129,0.08) 0%, transparent 60%), radial-gradient(ellipse 60% 40% at 80% 90%, rgba(245,158,11,0.05) 0%, transparent 60%)',
-        }}
-      >
+      {/* 2. Animated Theme Mesh & Floating Ambient Orbs */}
+      <div className="bg-dot-matrix theme-animated-aura pointer-events-none fixed inset-0 -z-10 overflow-hidden">
         <div
-          className="animate-orbit-1 pointer-events-none fixed left-[15%] top-[10%] -z-10 h-[400px] w-[400px] rounded-full blur-[80px]"
-          style={{ backgroundColor: 'rgba(16, 185, 129, 0.06)' }}
+          className="animate-orbit-1 pointer-events-none fixed left-[12%] top-[10%] -z-10 h-[420px] w-[420px] rounded-full blur-[85px] transition-colors duration-500"
+          style={{ backgroundColor: 'rgba(16, 185, 129, 0.09)' }}
         />
         <div
-          className="animate-orbit-2 pointer-events-none fixed bottom-[20%] right-[10%] -z-10 h-[300px] w-[300px] rounded-full blur-[80px]"
-          style={{ backgroundColor: 'rgba(245, 158, 11, 0.04)' }}
+          className="animate-orbit-2 pointer-events-none fixed bottom-[18%] right-[10%] -z-10 h-[340px] w-[340px] rounded-full blur-[85px] transition-colors duration-500"
+          style={{ backgroundColor: 'rgba(245, 158, 11, 0.07)' }}
+        />
+        <div
+          className="animate-orbit-1 pointer-events-none fixed right-[28%] top-[42%] -z-10 h-[260px] w-[260px] rounded-full blur-[90px] transition-colors duration-500"
+          style={{ backgroundColor: 'rgba(56, 189, 248, 0.05)' }}
         />
       </div>
 
@@ -272,7 +266,7 @@ export const AppContent: React.FC = () => {
           {demoEnabled && <DemoControlsDrawer />}
         </>
       ) : (
-        <div className="flex min-h-screen w-full flex-col overflow-x-clip bg-[#FAF7F0]/75 text-[#111827] transition-colors duration-150 dark:bg-[#090D16]/80 dark:text-[#F8FAFC]">
+        <div className="theme-surface-transition flex min-h-screen w-full flex-col overflow-x-clip bg-[#FAF7F0]/80 text-[#111827] dark:bg-[#090D16]/85 dark:text-[#F8FAFC]">
           <ScrollProgress />
           <Navbar />
 
@@ -312,7 +306,7 @@ export const AppContent: React.FC = () => {
                   onClick={() =>
                     window.dispatchEvent(new CustomEvent('buggyride:replay-intro'))
                   }
-                  className="ml-1 font-semibold text-emerald-700 hover:text-emerald-600 dark:text-emerald-400"
+                  className="ml-1 cursor-pointer font-semibold text-emerald-700 hover:text-emerald-600 dark:text-emerald-400"
                 >
                   Replay Intro
                 </button>

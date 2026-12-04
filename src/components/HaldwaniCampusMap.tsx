@@ -30,7 +30,9 @@ import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 
-delete (L.Icon.Default.prototype as any)._getIconUrl;
+delete (
+  L.Icon.Default.prototype as L.Icon.Default & { _getIconUrl?: () => string }
+)._getIconUrl;
 L.Icon.Default.mergeOptions({
   iconUrl: markerIcon,
   iconRetinaUrl: markerIcon2x,
@@ -237,9 +239,9 @@ export const HaldwaniCampusMap: React.FC<HaldwaniCampusMapProps> = ({
 
   // 3. Smooth Ride Simulation along Haldwani Coordinates
   useEffect(() => {
-    let animTimer: any = null;
+    let animTimer: number | undefined;
     if (isSimulating && mapViewMode === 'city') {
-      animTimer = setInterval(() => {
+      animTimer = window.setInterval(() => {
         setSimProgress((prev) => {
           if (prev >= 100) {
             setIsSimulating(false);
@@ -266,7 +268,9 @@ export const HaldwaniCampusMap: React.FC<HaldwaniCampusMapProps> = ({
         });
       }, 300);
     }
-    return () => clearInterval(animTimer);
+    return () => {
+      if (animTimer !== undefined) window.clearInterval(animTimer);
+    };
   }, [isSimulating, mapViewMode]);
 
   return (

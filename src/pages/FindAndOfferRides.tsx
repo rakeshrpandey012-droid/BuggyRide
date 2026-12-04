@@ -4,19 +4,19 @@ import { CAMPUS_CONFIG } from '../config/campusConfig';
 import { calculateFairFuelCapInr, estimateHaldwaniDetourKm } from '../utils/geoFence';
 import type { VehicleType } from '../types';
 import { QRCodeSVG } from 'qrcode.react';
-import { 
-  PlusCircle, 
-  Filter, 
-  MapPin, 
-  Clock, 
-  ShieldCheck, 
-  Sun, 
-  CloudRain, 
-  BookOpen, 
+import {
+  PlusCircle,
+  Filter,
+  MapPin,
+  Clock,
+  ShieldCheck,
+  Sun,
+  CloudRain,
+  BookOpen,
   AlertCircle,
   IndianRupee,
   Copy,
-  X
+  X,
 } from 'lucide-react';
 import { Tilt3DCard } from '../components/Tilt3DCard';
 import { BookingCheckoutModal } from '../components/BookingCheckoutModal';
@@ -27,6 +27,9 @@ interface QuickRideSearch {
   vehicle: string;
   leaveBy: string;
 }
+
+const DEFAULT_AVATAR =
+  '/photos/woman-using-taxi-app-smartphone-vector-illustration-holding-open-interface-shows-map-car-location-icons-445318165.webp';
 
 const readQuickRideSearch = (): QuickRideSearch | null => {
   try {
@@ -68,25 +71,24 @@ const dropoffFilter = (value: string) => {
 const departureMinutes = (time: string) => {
   const match = time.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
   if (!match) return null;
-  const hour = Number(match[1]) % 12 + (match[3].toUpperCase() === 'PM' ? 12 : 0);
+  const hour = (Number(match[1]) % 12) + (match[3].toUpperCase() === 'PM' ? 12 : 0);
   return hour * 60 + Number(match[2]);
 };
 
 export const FindAndOfferRides: React.FC = () => {
-  const { 
-    rides, 
-    activeBooking, 
-    bookRide, 
-    cancelBooking, 
-    completeRide, 
-    offerRide, 
+  const {
+    rides,
+    activeBooking,
+    bookRide,
+    cancelBooking,
+    completeRide,
+    offerRide,
     user,
     campusCondition,
     setCampusCondition,
-    addToast
+    addToast,
   } = useBuggyRide();
 
-  // UPI Fuel Cost Splitter Modal & Checkout Modal State
   const [upiSplitContext, setUpiSplitContext] = useState<{
     driverName: string;
     route: string;
@@ -95,87 +97,37 @@ export const FindAndOfferRides: React.FC = () => {
   } | null>(null);
   const [splitRiders, setSplitRiders] = useState<number>(2);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState<boolean>(false);
+  const [brokenAvatars, setBrokenAvatars] = useState<Record<string, boolean>>({});
 
-  // Filters
   const [quickSearch] = useState(readQuickRideSearch);
-  const [selectedPickup, setSelectedPickup] = useState<string>(() => pickupFilter(quickSearch?.from || ''));
-  const [selectedDropoff, setSelectedDropoff] = useState<string>(() => dropoffFilter(quickSearch?.to || ''));
-  const [selectedVehicleType, setSelectedVehicleType] = useState<string>(() => (
-    quickSearch?.vehicle === 'bike' || quickSearch?.vehicle === 'car' || quickSearch?.vehicle === '4-wheeler'
+  const [selectedPickup, setSelectedPickup] = useState<string>(() =>
+    pickupFilter(quickSearch?.from || '')
+  );
+  const [selectedDropoff, setSelectedDropoff] = useState<string>(() =>
+    dropoffFilter(quickSearch?.to || '')
+  );
+  const [selectedVehicleType, setSelectedVehicleType] = useState<string>(() =>
+    quickSearch?.vehicle === 'bike' ||
+    quickSearch?.vehicle === 'car' ||
+    quickSearch?.vehicle === '4-wheeler'
       ? quickSearch.vehicle
       : 'All'
-  ));
-  const [selectedDepartureBefore, setSelectedDepartureBefore] = useState(() => quickSearch?.leaveBy || '');
+  );
+  const [selectedDepartureBefore, setSelectedDepartureBefore] = useState(
+    () => quickSearch?.leaveBy || ''
+  );
   const [spareHelmetOnly, setSpareHelmetOnly] = useState<boolean>(false);
   const [maxDetourKm, setMaxDetourKm] = useState<number | null>(null);
 
-  // Offer Ride Modal State
   const [isOfferModalOpen, setIsOfferModalOpen] = useState<boolean>(false);
   const [newFrom, setNewFrom] = useState<string>('Hostel Block C (Gate 3)');
   const [newTo, setNewTo] = useState<string>('Tikonia Chouraha (Central Haldwani)');
   const [newVehicleType, setNewVehicleType] = useState<VehicleType>('bike');
-  const [newVehicleModel, setNewVehicleModel] = useState<string>(user.vehicleModel || 'Royal Enfield 350');
-  const [newVehiclePlate, setNewVehiclePlate] = useState<string>(user.vehiclePlate || `${CAMPUS_CONFIG.rtoPrefix}DX-4412`);
-  const [newDepartureTime, setNewDepartureTime] = useState<string>('11:00');
-  const [newSeats, setNewSeats] = useState<number>(1);
-  const [newPrice, setNewPrice] = useState<number>(40);
-  const [newSpareHelmet, setNewSpareHelmet] = useState<boolean>(user.hasExtraHelmet);
-  const [newNotes, setNewNotes] = useState<string>('Direct ride. Extra helmet provided.');
-
-  useEffect(() => {
-    if (!quickSearch) return;
-    try {
-      window.sessionStorage.removeItem('buggyride_quick_search');
-    } catch (error) {
-      console.warn('Unable to clear restored quick ride search preferences.', error);
-    }
-  }, [quickSearch]);
-
-  // Filtering & Condition Logic
-  const filteredRides = rides.filter(ride => {
-    if (selectedPickup !== 'All' && !ride.from.toLowerCase().includes(selectedPickup.toLowerCase())) {
-      return false;
-    }
-    if (selectedDropoff !== 'All' && !ride.to.toLowerCase().includes(selectedDropoff.toLowerCase())) {
-      return false;
-    }
-    if (
-      selectedVehicleType !== 'All'
-      && (selectedVehicleType === '4-wheeler' ? ride.vehicleType === 'bike' : ride.vehicleType !== selectedVehicleType)
-    ) {
-      return false;
-    }
-    if (selectedDepartureBefore) {
-      const departure = departureMinutes(ride.departureTime);
-      const [hour, minute] = selectedDepartureBefore.split(':').map(Number);
-      if (departure !== null && departure > hour * 60 + minute) return false;
-    }
-    if (spareHelmetOnly && !ride.spareHelmetIncluded) {
-      return false;
-    }
-    if (maxDetourKm !== null && estimateHaldwaniDetourKm(ride.from, ride.to) > maxDetourKm) {
-      return false;
-    }
-    // Exam Slot filter: filter high-trust drivers (>= 4.8) departing before 8:30 AM
-    if (campusCondition === 'exam' && !ride.isExamPunctual && ride.departureTime > '08:30 AM') {
-      return false;
-    }
-    return true;
-  }).sort((a, b) => {
-    // Rain mode: Prioritize covered vehicles (cars and buggies)
-    if (campusCondition === 'rain') {
-      const aCovered = a.vehicleType !== 'bike';
-      const bCovered = b.vehicleType !== 'bike';
-      if (aCovered && !bCovered) return -1;
-      if (!aCovered && bCovered) return 1;
-    }
-    return 0;
-  });
-
-  const handleOfferRideSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const [hour, minute] = newDepartureTime.split(':').map(Number);
-    const departureTime = `${String(hour % 12 || 12).padStart(2, '0')}:${String(minute).padStart(2, '0')} ${hour >= 12 ? 'PM' : 'AM'}`;
+  const [newVehicleModel, setNewVehicleModel] = useState<string>(
+    user.vehicleModel || 'Royal Enfield 350'
+  );
+  const [newVehiclePlate, setNewVehiclePlate] = useState<string>(
+    user.vehiclePlate || `${CAMPUS_CONFIG.rtoPrefix}DX-4412` ); const [newDepartureTime, setNewDepartureTime] = useState<string>('11:00'); const [newSeats, setNewSeats] = useState<number>(1); const [newPrice, setNewPrice] = useState<number>(40); const [newSpareHelmet, setNewSpareHelmet] = useState<boolean>(user.hasExtraHelmet); const [newNotes, setNewNotes] = useState<string>('Direct ride. Extra helmet provided.');  useEffect(() => { if (!quickSearch) return; try { window.sessionStorage.removeItem('buggyride_quick_search'); } catch (error) { console.warn('Unable to clear restored quick ride search preferences.', error); } }, [quickSearch]);  const resetAllFilters = () => { setSelectedPickup('All'); setSelectedDropoff('All'); setSelectedVehicleType('All'); setSelectedDepartureBefore(''); setSpareHelmetOnly(false); setMaxDetourKm(null); setCampusCondition('clear'); };  const filteredRides = rides .filter((ride) => { if ( selectedPickup !== 'All' && !ride.from.toLowerCase().includes(selectedPickup.toLowerCase()) ) { return false; } if ( selectedDropoff !== 'All' && !ride.to.toLowerCase().includes(selectedDropoff.toLowerCase()) ) { return false; } if ( selectedVehicleType !== 'All' && (selectedVehicleType === '4-wheeler' ? ride.vehicleType === 'bike' : ride.vehicleType !== selectedVehicleType) ) { return false; } if (selectedDepartureBefore) { const departure = departureMinutes(ride.departureTime); const [hour, minute] = selectedDepartureBefore.split(':').map(Number); if ( departure !== null && !Number.isNaN(hour) && !Number.isNaN(minute) && departure > hour * 60 + minute ) { return false; } } if (spareHelmetOnly && !ride.spareHelmetIncluded) { return false; } if ( maxDetourKm !== null && estimateHaldwaniDetourKm(ride.from, ride.to) > maxDetourKm ) { return false; } if ( campusCondition === 'exam' && !ride.isExamPunctual && (departureMinutes(ride.departureTime) ?? 9999) > 8 * 60 + 30 ) { return false; } return true; }) .sort((a, b) => { if (campusCondition === 'rain') { const aCovered = a.vehicleType !== 'bike'; const bCovered = b.vehicleType !== 'bike'; if (aCovered && !bCovered) return -1; if (!aCovered && bCovered) return 1; } return 0; });  const handleOfferRideSubmit = (e: React.FormEvent) => { e.preventDefault(); const [rawHour, rawMinute] = newDepartureTime.split(':').map(Number); const hour = Number.isNaN(rawHour) ? 11 : rawHour; const minute = Number.isNaN(rawMinute) ? 0 : rawMinute; const departureTime = `${String(hour % 12 || 12).padStart(2, '0')}:${String( minute ).padStart(2, '0')}${hour >= 12 ? 'PM' : 'AM'}`;
     const fairCap = calculateFairFuelCapInr(newVehicleType, 8, Number(newSeats));
     const cappedPrice = Math.min(Number(newPrice), fairCap);
     offerRide({
@@ -191,111 +143,121 @@ export const FindAndOfferRides: React.FC = () => {
       notes: newNotes,
     });
     if (Number(newPrice) > fairCap) {
-      addToast(`Fuel split capped at ₹${fairCap}/seat per campus fair-sharing guardrail.`, 'info');
+      addToast(
+        `Fuel split capped at ₹${fairCap}/seat per campus fair-sharing guardrail.`,
+        'info'
+      );
     }
     setIsOfferModalOpen(false);
   };
 
   return (
     <div className="space-y-6 pb-16">
-      
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-[#0F172A] dark:text-[#F8FAFC]">
+          <h1 className="font-display text-2xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC] sm:text-3xl">
             Campus Rides &amp; Carpool Network
           </h1>
-          <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-            {CAMPUS_CONFIG.universityName} verified student ride pooling &amp; official campus e-buggy shuttles.
+          <p className="text-xs text-gray-500 dark:text-gray-400 sm:text-sm">
+            {CAMPUS_CONFIG.universityName} verified student ride pooling &amp; official
+            campus e-buggy shuttles.
           </p>
           {quickSearch && (
             <p className="mt-2 inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/5 px-3 py-1.5 text-[10px] font-semibold text-emerald-800 dark:text-emerald-300">
               <MapPin className="h-3 w-3" />
-              Quick search: {quickSearch.from || 'Any pickup'} → {quickSearch.to || 'Any destination'}
+              Quick search: {quickSearch.from || 'Any pickup'} →{' '}
+              {quickSearch.to || 'Any destination'}
               {quickSearch.leaveBy && ` · before ${quickSearch.leaveBy}`}
             </p>
           )}
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => {
               setSplitRiders(2);
               setUpiSplitContext({
                 driverName: activeBooking?.driverName || user.name,
-                route: activeBooking ? `${activeBooking.from} → ${activeBooking.to}` : 'Amrapali Gate 1 → Haldwani City',
+                route: activeBooking
+                  ? `${activeBooking.from} →${activeBooking.to}`
+                  : 'Amrapali Gate 1 → Haldwani City',
                 farePerPerson: activeBooking?.priceTotal || 35,
                 seatsTotal: 2,
               });
             }}
-            className="px-4 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-800 dark:text-amber-300 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+            className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-4 py-2.5 text-xs font-bold text-amber-800 transition-all hover:bg-amber-500/25 dark:text-amber-300 sm:text-sm"
           >
-            <IndianRupee className="w-4 h-4" />
+            <IndianRupee className="h-4 w-4" />
             <span>UPI Split QR</span>
           </button>
 
           <button
+            type="button"
             onClick={() => setIsOfferModalOpen(true)}
-            className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 transition-all cursor-pointer"
+            className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-emerald-600/20 transition-all hover:bg-emerald-700 sm:text-sm"
           >
-            <PlusCircle className="w-4 h-4" />
+            <PlusCircle className="h-4 w-4" />
             <span>Offer a Ride</span>
           </button>
         </div>
       </div>
 
-      {/* MODULE 4: Weather-Aware & Exam-Slot Smart Campus Conditions Bar */}
-      <div className="p-4 rounded-2xl bg-white/90 dark:bg-[#111827]/90 backdrop-blur-md border border-[#E2E8F0] dark:border-slate-800 border-t-white/80 dark:border-t-white/10 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs font-bold text-gray-700 dark:text-gray-300 shrink-0">
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+      {/* Weather-Aware & Exam-Slot Smart Campus Conditions Bar */}
+      <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[#E2E8F0] border-t-white/80 bg-white/90 p-4 shadow-xs backdrop-blur-md dark:border-slate-800 dark:border-t-white/10 dark:bg-[#111827]/90 md:flex-row md:items-center">
+        <div className="flex shrink-0 items-center gap-2 text-xs font-bold text-gray-700 dark:text-gray-300">
+          <span className="h-2.5 w-2.5 animate-ping rounded-full bg-emerald-500" />
           <span>Campus Commute Mode:</span>
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 md:pb-0 w-full md:w-auto">
+        <div className="no-scrollbar flex w-full items-center gap-2 overflow-x-auto pb-1 md:w-auto md:pb-0">
           <button
+            type="button"
             onClick={() => setCampusCondition('clear')}
-            className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 ${
+            className={`flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all active:scale-95 ${
               campusCondition === 'clear'
-                ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 ring-1 ring-amber-500/40 shadow-xs'
-                : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200'
+                ? 'bg-amber-100 text-amber-900 shadow-xs ring-1 ring-amber-500/40 dark:bg-amber-950/60 dark:text-amber-200'
+                : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400'
             }`}
           >
-            <Sun className="w-3.5 h-3.5 text-amber-500" />
+            <Sun className="h-3.5 w-3.5 text-amber-500" />
             <span>☀️ Clear Weather</span>
           </button>
 
           <button
+            type="button"
             onClick={() => setCampusCondition('rain')}
-            className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 ${
+            className={`flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all active:scale-95 ${
               campusCondition === 'rain'
-                ? 'bg-blue-100 dark:bg-blue-950/60 text-blue-900 dark:text-blue-200 ring-2 ring-blue-500/50 shadow-xs animate-pulse'
-                : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200'
+                ? 'animate-pulse bg-blue-100 text-blue-900 shadow-xs ring-2 ring-blue-500/50 dark:bg-blue-950/60 dark:text-blue-200'
+                : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400'
             }`}
           >
-            <CloudRain className="w-3.5 h-3.5 text-blue-500" />
+            <CloudRain className="h-3.5 w-3.5 text-blue-500" />
             <span>🌧️ Monsoon Rain Mode</span>
           </button>
 
           <button
+            type="button"
             onClick={() => setCampusCondition('exam')}
-            className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 ${
+            className={`flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all active:scale-95 ${
               campusCondition === 'exam'
-                ? 'bg-purple-100 dark:bg-purple-950/60 text-purple-900 dark:text-purple-200 ring-2 ring-purple-500/50 shadow-xs'
-                : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200'
+                ? 'bg-purple-100 text-purple-900 shadow-xs ring-2 ring-purple-500/50 dark:bg-purple-950/60 dark:text-purple-200'
+                : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400'
             }`}
           >
-            <BookOpen className="w-3.5 h-3.5 text-purple-500" />
+            <BookOpen className="h-3.5 w-3.5 text-purple-500" />
             <span>📝 9:00 AM Exam Slot</span>
           </button>
 
           <button
             type="button"
-            onClick={() => setSpareHelmetOnly(prev => !prev)}
-            className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 ${
+            onClick={() => setSpareHelmetOnly((prev) => !prev)}
+            className={`flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all active:scale-95 ${
               spareHelmetOnly
-                ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 ring-2 ring-emerald-500/50 shadow-xs'
-                : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200'
+                ? 'bg-emerald-100 text-emerald-900 shadow-xs ring-2 ring-emerald-500/50 dark:bg-emerald-950/60 dark:text-emerald-200'
+                : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400'
             }`}
           >
             <span>🪖 Spare Helmet Only</span>
@@ -303,48 +265,48 @@ export const FindAndOfferRides: React.FC = () => {
         </div>
       </div>
 
-      {/* Monsoon Rain Advisory Banner if Active */}
       {campusCondition === 'rain' && (
-        <div className="p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 text-xs text-blue-900 dark:text-blue-200 flex items-center gap-2.5 animate-in fade-in">
-          <CloudRain className="w-5 h-5 text-blue-600 shrink-0" />
+        <div className="animate-fade-in flex items-center gap-2.5 rounded-xl border border-blue-200 bg-blue-50 p-3.5 text-xs text-blue-900 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200">
+          <CloudRain className="h-5 w-5 shrink-0 text-blue-600" />
           <p className="leading-relaxed">
-            <strong>Monsoon Rain Alert:</strong> Automatically prioritizing all-weather covered 4-wheelers and official Amrapali e-buggy shuttles over open bikes for campus safety.
+            <strong>Monsoon Rain Alert:</strong> Automatically prioritizing all-weather
+            covered 4-wheelers and official Amrapali e-buggy shuttles over open bikes for
+            campus safety.
           </p>
         </div>
       )}
 
-      {/* Exam Slot Advisory Banner if Active */}
       {campusCondition === 'exam' && (
-        <div className="p-3.5 rounded-xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-900 text-xs text-purple-900 dark:text-purple-200 flex items-center gap-2.5 animate-in fade-in">
-          <BookOpen className="w-5 h-5 text-purple-600 shrink-0" />
+        <div className="animate-fade-in flex items-center gap-2.5 rounded-xl border border-purple-200 bg-purple-50 p-3.5 text-xs text-purple-900 dark:border-purple-900 dark:bg-purple-950/40 dark:text-purple-200">
+          <BookOpen className="h-5 w-5 shrink-0 text-purple-600" />
           <p className="leading-relaxed">
-            <strong>Exam Punctuality Mode:</strong> Filtering rides departing before 08:30 AM with high-trust student drivers (4.8★+) guaranteeing on-time examination block arrival.
+            <strong>Exam Punctuality Mode:</strong> Filtering rides departing before 08:30
+            AM with high-trust student drivers (4.8★+) guaranteeing on-time examination
+            block arrival.
           </p>
         </div>
       )}
 
-      {/* Main Grid: Filters + Rides Feed (Left) & Active Ride Pass (Right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        
-        {/* Left Column: Filter Bar & Ride Cards Feed */}
-        <div className="lg:col-span-8 space-y-6">
-          
+      {/* Main Grid */}
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+        {/* Left Column */}
+        <div className="space-y-6 lg:col-span-8">
           {/* Filter Bar */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-[#FFFFFF] dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1F2937] space-y-4 shadow-xs">
-            <div className="flex items-center gap-2 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-              <Filter className="w-3.5 h-3.5" />
+          <div className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-xs dark:border-[#1F2937] dark:bg-[#111827] sm:p-5">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+              <Filter className="h-3.5 w-3.5" />
               <span>Filter Campus Commutes</span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-400 mb-1">
+                <label className="mb-1 block text-[11px] font-semibold text-gray-600 dark:text-gray-400">
                   Pickup Location
                 </label>
                 <select
                   value={selectedPickup}
-                  onChange={e => setSelectedPickup(e.target.value)}
-                  className="w-full text-xs rounded-xl bg-[#F8FAFC] dark:bg-[#1F2937] border border-[#CBD5E1] dark:border-[#334155] p-2.5 text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
+                  onChange={(e) => setSelectedPickup(e.target.value)}
+                  className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-2.5 text-xs text-gray-900 focus:ring-2 focus:ring-emerald-500 dark:border-[#334155] dark:bg-[#1F2937] dark:text-white"
                 >
                   <option value="All">All Pickup Points</option>
                   <option value="Gate 1">Main Gate 1 (Subhash Nagar)</option>
@@ -356,23 +318,25 @@ export const FindAndOfferRides: React.FC = () => {
               </div>
 
               <label className="block max-w-xs">
-                <span className="mb-1 block text-[11px] font-semibold text-gray-600 dark:text-gray-400">Leave by</span>
+                <span className="mb-1 block text-[11px] font-semibold text-gray-600 dark:text-gray-400">
+                  Leave by
+                </span>
                 <input
                   type="time"
                   value={selectedDepartureBefore}
-                  onChange={event => setSelectedDepartureBefore(event.target.value)}
+                  onChange={(event) => setSelectedDepartureBefore(event.target.value)}
                   className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-2.5 text-xs text-gray-900 dark:border-[#334155] dark:bg-[#1F2937] dark:text-white"
                 />
               </label>
 
               <div>
-                <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-400 mb-1">
+                <label className="mb-1 block text-[11px] font-semibold text-gray-600 dark:text-gray-400">
                   Drop-off Destination
                 </label>
                 <select
                   value={selectedDropoff}
-                  onChange={e => setSelectedDropoff(e.target.value)}
-                  className="w-full text-xs rounded-xl bg-[#F8FAFC] dark:bg-[#1F2937] border border-[#CBD5E1] dark:border-[#334155] p-2.5 text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
+                  onChange={(e) => setSelectedDropoff(e.target.value)}
+                  className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-2.5 text-xs text-gray-900 focus:ring-2 focus:ring-emerald-500 dark:border-[#334155] dark:bg-[#1F2937] dark:text-white"
                 >
                   <option value="All">All Drop-offs</option>
                   <option value="Tikonia">Tikonia Chouraha (Central Haldwani)</option>
@@ -384,24 +348,23 @@ export const FindAndOfferRides: React.FC = () => {
               </div>
             </div>
 
-            {/* Vehicle Type Filter Pills & Spare Helmet Toggle */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-gray-100 dark:border-gray-800">
-              
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
+            <div className="flex flex-col justify-between gap-3 border-t border-gray-100 pt-2 dark:border-gray-800 sm:flex-row sm:items-center">
+              <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
                 {[
                   { id: 'All', label: 'All Vehicles' },
                   { id: 'bike', label: 'Bike / Two-Wheeler' },
                   { id: '4-wheeler', label: 'All 4-Wheelers' },
                   { id: 'buggy', label: 'Campus E-Buggy' },
                   { id: 'car', label: 'Hatchback / Sedan' },
-                ].map(pill => (
+                ].map((pill) => (
                   <button
                     key={pill.id}
+                    type="button"
                     onClick={() => setSelectedVehicleType(pill.id)}
-                    className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer active:scale-95 ${
+                    className={`shrink-0 cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-all active:scale-95 ${
                       selectedVehicleType === pill.id
                         ? 'bg-emerald-600 text-white shadow-xs'
-                        : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
+                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700'
                     }`}
                   >
                     {pill.label}
@@ -409,24 +372,24 @@ export const FindAndOfferRides: React.FC = () => {
                 ))}
               </div>
 
-              <label className="flex items-center gap-2 cursor-pointer select-none">
+              <label className="flex cursor-pointer select-none items-center gap-2">
                 <input
                   type="checkbox"
                   checked={spareHelmetOnly}
-                  onChange={e => setSpareHelmetOnly(e.target.checked)}
-                  className="sr-only peer"
+                  onChange={(e) => setSpareHelmetOnly(e.target.checked)}
+                  className="peer sr-only"
                 />
-                <div className="w-9 h-5 bg-gray-300 peer-focus:outline-none rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:border-gray-600 peer-checked:bg-emerald-600 relative"></div>
-                <span className="text-xs font-semibold text-gray-700 dark:text-gray-300 flex items-center gap-1">
+                <div className="peer relative h-5 w-9 rounded-full bg-gray-300 after:absolute after:left-[2px] after:top-[2px] after:h-4 after:w-4 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:bg-emerald-600 peer-checked:after:translate-x-full peer-checked:after:border-white peer-focus:outline-none dark:border-gray-600 dark:bg-gray-700" />
+                <span className="flex items-center gap-1 text-xs font-semibold text-gray-700 dark:text-gray-300">
                   🪖 Spare Helmet Only
                 </span>
               </label>
-
             </div>
 
-            {/* Max Detour Filter Pills (Haversine) */}
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2 border-t border-gray-100 dark:border-gray-800 text-[11px]">
-              <span className="font-bold text-gray-400 uppercase tracking-wider shrink-0 mr-1">Max Detour:</span>
+            <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-t border-gray-100 pt-2 text-[11px] dark:border-gray-800">
+              <span className="mr-1 shrink-0 font-bold uppercase tracking-wider text-gray-400">
+                Max Detour:
+              </span>
               {[
                 { label: 'Any Detour', val: null },
                 { label: '≤ 500 m', val: 0.5 },
@@ -437,10 +400,10 @@ export const FindAndOfferRides: React.FC = () => {
                   key={opt.label}
                   type="button"
                   onClick={() => setMaxDetourKm(opt.val)}
-                  className={`shrink-0 px-2.5 py-1 rounded-full font-mono font-semibold transition-all cursor-pointer ${
+                  className={`shrink-0 cursor-pointer rounded-full px-2.5 py-1 font-mono font-semibold transition-all ${
                     maxDetourKm === opt.val
                       ? 'bg-amber-500 text-slate-950 shadow-xs'
-                      : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700'
                   }`}
                 >
                   {opt.label}
@@ -451,25 +414,22 @@ export const FindAndOfferRides: React.FC = () => {
 
           {/* Ride Feed List */}
           <div className="space-y-4">
-            <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400 px-1">
-              <span>Showing <strong>{filteredRides.length}</strong> available rides</span>
+            <div className="flex items-center justify-between px-1 text-xs text-gray-500 dark:text-gray-400">
+              <span>
+                Showing <strong>{filteredRides.length}</strong> available rides
+              </span>
               <span>Updated in real-time</span>
             </div>
 
             {filteredRides.length === 0 ? (
-              <div className="p-8 text-center rounded-2xl bg-[#FFFFFF] dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1F2937]">
+              <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-8 text-center dark:border-[#1F2937] dark:bg-[#111827]">
                 <p className="text-sm font-semibold text-gray-600 dark:text-gray-400">
                   No rides match your current filters.
                 </p>
                 <button
-                  onClick={() => {
-                    setSelectedPickup('All');
-                    setSelectedDropoff('All');
-                    setSelectedVehicleType('All');
-                    setSpareHelmetOnly(false);
-                    setCampusCondition('clear');
-                  }}
-                  className="mt-3 text-xs text-emerald-600 font-bold hover:underline cursor-pointer"
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="mt-3 cursor-pointer text-xs font-bold text-emerald-600 hover:underline"
                 >
                   Reset all filters
                 </button>
@@ -479,8 +439,15 @@ export const FindAndOfferRides: React.FC = () => {
                 const isFull = ride.availableSeats <= 0;
                 const isMyRide = activeBooking?.rideId === ride.id;
                 const detourKm = estimateHaldwaniDetourKm(ride.from, ride.to);
-                const fairCap = calculateFairFuelCapInr(ride.vehicleType, 8, ride.totalSeats);
+                const fairCap = calculateFairFuelCapInr(
+                  ride.vehicleType,
+                  8,
+                  ride.totalSeats
+                );
                 const isWithinFairCap = ride.pricePerSeat <= fairCap;
+                const avatarSrc = brokenAvatars[ride.id]
+                  ? DEFAULT_AVATAR
+                  : ride.driverAvatar || DEFAULT_AVATAR;
 
                 return (
                   <div
@@ -488,157 +455,147 @@ export const FindAndOfferRides: React.FC = () => {
                     className="stagger-item"
                     style={{ '--stagger': index } as React.CSSProperties}
                   >
-                  <Tilt3DCard className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs transition-all duration-200 hover:border-emerald-500/40 hover:shadow-[0_12px_32px_rgba(16,185,129,0.18)] dark:border-[#1F2937] dark:bg-[#111827]">
-                    {/* Header info */}
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        <img
-                          src={ride.driverAvatar}
-                          alt={ride.driverName}
-                          className="w-11 h-11 rounded-full object-cover border border-emerald-500"
-                        />
-                        <div>
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-sm font-bold text-gray-900 dark:text-white">
-                              {ride.driverName}
+                    <Tilt3DCard className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs transition-all duration-200 hover:border-emerald-500/40 hover:shadow-[0_12px_32px_rgba(16,185,129,0.18)] dark:border-[#1F2937] dark:bg-[#111827]">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <img
+                            src={avatarSrc}
+                            alt={ride.driverName}
+                            onError={() =>
+                              setBrokenAvatars((prev) => ({ ...prev, [ride.id]: true }))
+                            }
+                            className="h-11 w-11 rounded-full border border-emerald-500 object-cover"
+                          />
+                          <div>
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-sm font-bold text-gray-900 dark:text-white">
+                                {ride.driverName}
+                              </span>
+                              {ride.verified && (
+                                <span title="Amrapali Verified Student">
+                                  <ShieldCheck className="h-4 w-4 text-emerald-500" />
+                                </span>
+                              )}
+                            </div>
+                            <span className="text-[11px] text-gray-500 dark:text-gray-400">
+                              {ride.driverDept} • ★ {ride.rating.toFixed(1)}
                             </span>
-                            {ride.verified && (
-                              <span title="Amrapali Verified Student">
-                                <ShieldCheck className="w-4 h-4 text-emerald-500" />
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col items-end gap-1">
+                          <div className="flex flex-wrap items-center justify-end gap-1.5">
+                            {ride.vehicleType !== 'bike' && (
+                              <span className="inline-flex items-center rounded-full border border-blue-300 bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-800 dark:border-blue-800 dark:bg-blue-950/70 dark:text-blue-300">
+                                🌧️ Covered Vehicle
+                              </span>
+                            )}
+                            {ride.isExamPunctual && (
+                              <span className="inline-flex items-center rounded-full border border-purple-300 bg-purple-100 px-2 py-0.5 text-[10px] font-bold text-purple-800 dark:border-purple-800 dark:bg-purple-950/70 dark:text-purple-300">
+                                📝 Exam Punctual
+                              </span>
+                            )}
+                            {ride.spareHelmetIncluded && (
+                              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-100 px-2.5 py-1 text-[10px] font-bold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
+                                <span className="relative flex h-2 w-2">
+                                  <span className="absolute inline-flex h-full w-full animate-custom-ping rounded-full bg-emerald-500 opacity-75" />
+                                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" />
+                                </span>
+                                <span>🪖 Spare Helmet ✓</span>
                               </span>
                             )}
                           </div>
-                          <span className="text-[11px] text-gray-500 dark:text-gray-400">
-                            {ride.driverDept} • ★ {ride.rating.toFixed(1)}
+                          <span className="font-mono text-xs font-bold text-gray-600 dark:text-gray-300">
+                            {ride.vehiclePlate}
+                          </span>
+                          <span className="rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                            +{detourKm.toFixed(1)} km detour
                           </span>
                         </div>
                       </div>
 
-                      {/* Badges */}
-                      <div className="flex flex-col items-end gap-1">
-                        <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                          {ride.vehicleType !== 'bike' && (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 dark:bg-blue-950/70 text-blue-800 dark:text-blue-300 border border-blue-300 dark:border-blue-800">
-                              🌧️ Covered Vehicle
+                      <div className="rounded-xl bg-gray-50 p-3.5 text-xs dark:bg-gray-800/40">
+                        <div className="flex items-stretch gap-3">
+                          <div className="flex shrink-0 flex-col items-center py-1">
+                            <span className="relative flex h-2.5 w-2.5">
+                              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+                              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500 ring-4 ring-emerald-500/20" />
                             </span>
-                          )}
-                          {ride.isExamPunctual && (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 dark:bg-purple-950/70 text-purple-800 dark:text-purple-300 border border-purple-300 dark:border-purple-800">
-                              📝 Exam Punctual
-                            </span>
-                          )}
-                          {ride.spareHelmetIncluded && (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-                              <span className="relative flex h-2 w-2">
-                                <span className="animate-custom-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75"></span>
-                                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600"></span>
-                              </span>
-                              <span>🪖 Spare Helmet ✓</span>
-                            </span>
-                          )}
-                        </div>
-                        <span className="text-xs font-mono font-bold text-gray-600 dark:text-gray-300">
-                          {ride.vehiclePlate}
-                        </span>
-                        <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                          +{detourKm.toFixed(1)} km detour
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Visual Vertical Route Timeline (Emerald origin dot -> dashed road line -> Amber destination pin) */}
-                    <div className="p-3.5 bg-gray-50 dark:bg-gray-800/40 rounded-xl text-xs">
-                      <div className="flex items-stretch gap-3">
-                        <div className="flex flex-col items-center py-1 shrink-0">
-                          <span className="relative flex h-2.5 w-2.5">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60" />
-                            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500 ring-4 ring-emerald-500/20" />
-                          </span>
-                          <div className="w-0.5 flex-1 border-l-2 border-dashed border-emerald-400/60 dark:border-emerald-500/50 my-1" />
-                          <MapPin className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                        </div>
-                        <div className="flex-1 flex flex-col justify-between gap-2.5">
-                          <div>
-                            <p className="text-gray-400 text-[10px] uppercase tracking-wider font-semibold">Pickup</p>
-                            <p className="font-semibold text-gray-900 dark:text-gray-200">{ride.from}</p>
+                            <div className="my-1 w-0.5 flex-1 border-l-2 border-dashed border-emerald-400/60 dark:border-emerald-500/50" />
+                            <MapPin className="h-3.5 w-3.5 shrink-0 text-amber-500" />
                           </div>
-                          <div>
-                            <p className="text-gray-400 text-[10px] uppercase tracking-wider font-semibold">Drop-off</p>
-                            <p className="font-semibold text-gray-900 dark:text-gray-200">{ride.to}</p>
+                          <div className="flex flex-1 flex-col justify-between gap-2.5">
+                            <div>
+                              <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+                                Pickup
+                              </p>
+                              <p className="font-semibold text-gray-900 dark:text-gray-200">
+                                {ride.from}
+                              </p>
+                            </div>
+                            <div>
+                              <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+                                Drop-off
+                              </p>
+                              <p className="font-semibold text-gray-900 dark:text-gray-200">
+                                {ride.to}
+                              </p>
+                            </div>
                           </div>
                         </div>
                       </div>
-                    </div>
 
-                    {/* Note & Departure time */}
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-gray-500 dark:text-gray-400 italic">
-                        "{ride.notes || `${ride.vehicleModel}`}"
-                      </span>
-                      <span className="font-semibold text-gray-700 dark:text-gray-300 flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 text-gray-400" /> Departs: {ride.departureTime}
-                      </span>
-                    </div>
-
-                    {/* Footer: Seat dots + Price + Book Button */}
-                    <div className="flex items-center justify-between pt-2 border-t border-gray-100 dark:border-gray-800">
-                      
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs text-gray-500 font-medium">Seats:</span>
-                        <div className="flex items-center gap-1">
-                          {Array.from({ length: ride.totalSeats }).map((_, idx) => {
-                            const isAvailable = idx < ride.availableSeats;
-                            return (
-                              <span
-                                key={idx}
-                                title={isAvailable ? 'Available Seat' : 'Occupied'}
-                                className={`w-3 h-3 rounded-full ${
-                                  isAvailable ? 'bg-emerald-500 ring-2 ring-emerald-500/20' : 'bg-gray-300 dark:bg-gray-700'
-                                }`}
-                              />
-                            );
-                          })}
-                        </div>
-                        <span className="text-[11px] text-gray-500 ml-1">
-                          ({ride.availableSeats} of {ride.totalSeats} left)
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-3">
-                        <div className="text-right">
-                          <span className="text-[10px] text-gray-400 block leading-none">
-                            {isWithinFairCap ? 'Fair Cap ✓' : 'UPI Split'}
-                          </span>
-                          <span className="font-bold text-base text-[#0F172A] dark:text-[#F8FAFC]">
-                            ₹{ride.pricePerSeat}
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="italic text-gray-500 dark:text-gray-400">
+                          &ldquo;{ride.notes || `${ride.vehicleModel}`}&rdquo; </span> <span className="flex items-center gap-1 font-semibold text-gray-700 dark:text-gray-300"> <Clock className="h-3.5 w-3.5 text-gray-400" /> Departs:{' '} {ride.departureTime} </span> </div>  <div className="flex items-center justify-between border-t border-gray-100 pt-2 dark:border-gray-800"> <div className="flex items-center gap-2"> <span className="text-xs font-medium text-gray-500"> Seats: </span> <div className="flex items-center gap-1"> {Array.from({ length: ride.totalSeats }).map((_, idx) => { const isAvailable = idx < ride.availableSeats; return ( <span key={idx} title={isAvailable ? 'Available Seat' : 'Occupied'} className={`h-3 w-3 rounded-full ${
+                                    isAvailable
+                                      ? 'bg-emerald-500 ring-2 ring-emerald-500/20'
+                                      : 'bg-gray-300 dark:bg-gray-700'
+                                  }`}
+                                />
+                              );
+                            })}
+                          </div>
+                          <span className="ml-1 text-[11px] text-gray-500">
+                            ({ride.availableSeats} of {ride.totalSeats} left)
                           </span>
                         </div>
 
-                        {isMyRide ? (
-                          <span className="px-4 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold text-xs border border-emerald-300">
-                            Booked by You ✓
-                          </span>
-                        ) : (
-                          <button
-                            disabled={isFull}
-                            onClick={() => {
-                              if (bookRide(ride.id)) {
-                                setIsCheckoutOpen(true);
-                              }
-                            }}
-                            className={`px-4 py-2 rounded-xl font-bold text-xs transition-all cursor-pointer ${
-                              isFull
-                                ? 'bg-gray-200 dark:bg-gray-800 text-gray-400 cursor-not-allowed'
-                                : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm hover:shadow active:scale-95'
-                            }`}
-                          >
-                            {isFull ? 'Ride Full' : 'Book Seat'}
-                          </button>
-                        )}
-                      </div>
+                        <div className="flex items-center gap-3">
+                          <div className="text-right">
+                            <span className="block text-[10px] leading-none text-gray-400">
+                              {isWithinFairCap ? 'Fair Cap ✓' : 'UPI Split'}
+                            </span>
+                            <span className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                              ₹{ride.pricePerSeat}
+                            </span>
+                          </div>
 
-                    </div>
-                  </Tilt3DCard>
+                          {isMyRide ? (
+                            <span className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                              Booked by You ✓
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={isFull}
+                              onClick={() => {
+                                if (bookRide(ride.id)) {
+                                  setIsCheckoutOpen(true);
+                                }
+                              }}
+                              className={`cursor-pointer rounded-xl px-4 py-2 text-xs font-bold transition-all ${
+                                isFull
+                                  ? 'cursor-not-allowed bg-gray-200 text-gray-400 dark:bg-gray-800'
+                                  : 'bg-emerald-600 text-white shadow-sm hover:bg-emerald-700 hover:shadow active:scale-95'
+                              }`}
+                            >
+                              {isFull ? 'Ride Full' : 'Book Seat'}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </Tilt3DCard>
                   </div>
                 );
               })
@@ -647,14 +604,14 @@ export const FindAndOfferRides: React.FC = () => {
         </div>
 
         {/* Right Column: Pinned Active Ride Pass Card */}
-        <div className="lg:col-span-4 sticky top-24 space-y-4">
-          <div className="p-6 rounded-2xl bg-[#FFFFFF] dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1F2937] shadow-lg space-y-5">
-            <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-3">
-              <h3 className="font-display font-bold text-base text-[#0F172A] dark:text-[#F8FAFC]">
+        <div className="sticky top-24 space-y-4 lg:col-span-4">
+          <div className="space-y-5 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-lg dark:border-[#1F2937] dark:bg-[#111827]">
+            <div className="flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
+              <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                 Active Ride Pass
               </h3>
               {activeBooking ? (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 animate-pulse">
+                <span className="animate-pulse rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
                   Confirmed
                 </span>
               ) : (
@@ -666,11 +623,11 @@ export const FindAndOfferRides: React.FC = () => {
 
             {activeBooking ? (
               <div className="space-y-4">
-                <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-400/50 dark:border-emerald-500/40 shadow-[0_0_24px_rgba(16,185,129,0.22)] text-center space-y-1">
-                  <span className="text-[10px] uppercase tracking-wider font-bold text-emerald-700 dark:text-emerald-400">
+                <div className="space-y-1 rounded-xl border border-emerald-400/50 bg-emerald-50 p-4 text-center shadow-[0_0_24px_rgba(16,185,129,0.22)] dark:border-emerald-500/40 dark:bg-emerald-950/40">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
                     Pickup Verification Start OTP
                   </span>
-                  <div className="font-mono text-3xl font-extrabold text-emerald-700 dark:text-emerald-300 tracking-widest drop-shadow-[0_0_10px_rgba(16,185,129,0.35)]">
+                  <div className="font-mono text-3xl font-extrabold tracking-widest text-emerald-700 drop-shadow-[0_0_10px_rgba(16,185,129,0.35)] dark:text-emerald-300">
                     {activeBooking.startOtp}
                   </div>
                   <p className="text-[11px] text-gray-500 dark:text-gray-400">
@@ -679,27 +636,33 @@ export const FindAndOfferRides: React.FC = () => {
                 </div>
 
                 <div className="space-y-2 text-xs">
-                  <div className="flex justify-between py-1 border-b border-gray-100 dark:border-gray-800">
+                  <div className="flex justify-between border-b border-gray-100 py-1 dark:border-gray-800">
                     <span className="text-gray-500">Driver</span>
-                    <span className="font-bold text-gray-900 dark:text-white">{activeBooking.driverName}</span>
+                    <span className="font-bold text-gray-900 dark:text-white">
+                      {activeBooking.driverName}
+                    </span>
                   </div>
-                  <div className="flex justify-between py-1 border-b border-gray-100 dark:border-gray-800">
+                  <div className="flex justify-between border-b border-gray-100 py-1 dark:border-gray-800">
                     <span className="text-gray-500">Vehicle</span>
-                    <span className="font-bold text-gray-900 dark:text-white">{activeBooking.vehicleModel}</span>
+                    <span className="font-bold text-gray-900 dark:text-white">
+                      {activeBooking.vehicleModel}
+                    </span>
                   </div>
-                  <div className="flex justify-between py-1 border-b border-gray-100 dark:border-gray-800">
+                  <div className="flex justify-between border-b border-gray-100 py-1 dark:border-gray-800">
                     <span className="text-gray-500">Plate No.</span>
-                    <span className="font-mono font-bold text-gray-900 dark:text-white">{activeBooking.vehiclePlate}</span>
+                    <span className="font-mono font-bold text-gray-900 dark:text-white">
+                      {activeBooking.vehiclePlate}
+                    </span>
                   </div>
-                  <div className="flex justify-between py-1 border-b border-gray-100 dark:border-gray-800">
+                  <div className="flex justify-between border-b border-gray-100 py-1 dark:border-gray-800">
                     <span className="text-gray-500">Route</span>
-                    <span className="font-semibold text-gray-900 dark:text-white text-right max-w-[180px] truncate">
+                    <span className="max-w-[180px] truncate text-right font-semibold text-gray-900 dark:text-white">
                       {activeBooking.from} → {activeBooking.to}
                     </span>
                   </div>
                   <div className="flex justify-between py-1">
                     <span className="text-gray-500">Fuel Split Due</span>
-                    <span className="font-bold text-emerald-600 dark:text-emerald-400 text-sm">
+                    <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
                       ₹{activeBooking.priceTotal} via UPI
                     </span>
                   </div>
@@ -707,71 +670,74 @@ export const FindAndOfferRides: React.FC = () => {
 
                 <div className="grid grid-cols-2 gap-2 pt-2">
                   <button
+                    type="button"
                     onClick={cancelBooking}
-                    className="py-2.5 px-3 rounded-xl border border-red-300 dark:border-red-900 text-red-600 dark:text-red-400 text-xs font-bold hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
+                    className="cursor-pointer rounded-xl border border-red-300 px-3 py-2.5 text-xs font-bold text-red-600 transition-colors hover:bg-red-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950/30"
                   >
                     Cancel Seat
                   </button>
                   <button
+                    type="button"
                     onClick={completeRide}
-                    className="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                    className="cursor-pointer rounded-xl bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-emerald-700"
                   >
                     Mark Done ✓
                   </button>
                 </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setIsCheckoutOpen(true)}
-                    className="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-colors cursor-pointer"
-                  >
-                    <IndianRupee className="w-3.5 h-3.5" />
-                    <span>
-                      {activeBooking.paymentStatus === 'PAID'
-                        ? 'View Digital Receipt'
-                        : activeBooking.paymentStatus === 'UTR_SUBMITTED'
+                <button
+                  type="button"
+                  onClick={() => setIsCheckoutOpen(true)}
+                  className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-emerald-700"
+                >
+                  <IndianRupee className="h-3.5 w-3.5" />
+                  <span>
+                    {activeBooking.paymentStatus === 'PAID'
+                      ? 'View Digital Receipt'
+                      : activeBooking.paymentStatus === 'UTR_SUBMITTED'
                         ? 'UTR Submitted • View Status'
                         : `Complete Checkout (₹${activeBooking.priceTotal})`}
-                    </span>
-                  </button>
+                  </span>
+                </button>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSplitRiders(2);
-                      setUpiSplitContext({
-                        driverName: activeBooking.driverName,
-                        route: `${activeBooking.from} → ${activeBooking.to}`,
-                        farePerPerson: activeBooking.priceTotal,
-                        seatsTotal: 2,
-                      });
-                    }}
-                    className="w-full py-2.5 px-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 border border-amber-300/60 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                  >
-                    <IndianRupee className="w-3.5 h-3.5 text-amber-600" />
-                    <span>Open UPI Fuel Split QR (₹{activeBooking.priceTotal})</span>
-                  </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSplitRiders(2);
+                    setUpiSplitContext({
+                      driverName: activeBooking.driverName,
+                      route: `${activeBooking.from} →${activeBooking.to}`,
+                      farePerPerson: activeBooking.priceTotal,
+                      seatsTotal: 2,
+                    });
+                  }}
+                  className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-amber-300/60 bg-amber-50 px-3 py-2.5 text-xs font-bold text-amber-900 transition-colors hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200 dark:hover:bg-amber-900/50"
+                >
+                  <IndianRupee className="h-3.5 w-3.5 text-amber-600" />
+                  <span>Open UPI Fuel Split QR (₹{activeBooking.priceTotal})</span>
+                </button>
               </div>
             ) : (
-              <div className="py-6 text-center space-y-3">
-                <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
-                  Book any seat from the campus feed on the left to generate your 4-digit start OTP pass here.
+              <div className="space-y-3 py-6 text-center">
+                <p className="text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+                  Book any seat from the campus feed on the left to generate your 4-digit
+                  start OTP pass here.
                 </p>
               </div>
             )}
           </div>
 
-          {/* Quick Helmet Safety Advisory */}
-          <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/40 text-xs text-amber-900 dark:text-amber-300 space-y-1">
-            <p className="font-bold flex items-center gap-1.5">
-              <AlertCircle className="w-4 h-4 text-amber-600" /> Campus Helmet Rule ({CAMPUS_CONFIG.universityShortName})
+          <div className="space-y-1 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-300">
+            <p className="flex items-center gap-1.5 font-bold">
+              <AlertCircle className="h-4 w-4 text-amber-600" /> Campus Helmet Rule (
+              {CAMPUS_CONFIG.universityShortName})
             </p>
             <p className="text-[11px] leading-relaxed text-amber-800/90 dark:text-amber-300/80">
-              Both rider and pillion must wear ISI-marked helmets when entering or exiting university gates.
+              Both rider and pillion must wear ISI-marked helmets when entering or exiting
+              university gates.
             </p>
           </div>
         </div>
-
       </div>
 
       <BookingCheckoutModal

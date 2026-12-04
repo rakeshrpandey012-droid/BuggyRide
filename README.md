@@ -82,10 +82,11 @@ npm run preview
 
 ## ☁️ Supabase Cloud Backend
 
-The app stays in local demo mode unless both `VITE_SUPABASE_URL` and
-`VITE_SUPABASE_ANON_KEY` are set. Copy `.env.example` to `.env.local`, fill in
-the project URL and public anon key, then apply [`supabase/schema.sql`](./supabase/schema.sql)
-in the Supabase SQL editor. Never put a service-role key in the browser app.
+Copy `.env.example` to `.env.local`, fill in the project URL and public anon key,
+then apply [`supabase/schema.sql`](./supabase/schema.sql) in the Supabase SQL
+editor. Authentication requires configured Supabase credentials; local demo
+controls are available only when `VITE_ENABLE_DEMO_MODE=true` or `?demo=true` is
+explicitly enabled. Never put a service-role key in the browser app.
 
 The schema enables RLS and limits student/guard data to authenticated campus
 accounts. Provision each Supabase Auth user's `profiles` row with `id` equal to
@@ -95,11 +96,19 @@ are not Auth user IDs.
 
 With cloud credentials present, the sign-in and student registration forms use
 Supabase Auth; the built-in evaluator demo identities remain local-only. New
-student Auth accounts receive a student profile automatically. To enable guard
-access, create the Auth account and assign its matching profile the `guard` role
-from a trusted administrative process. Cloud writes require a valid Auth
-session and profile. The connection pill reflects the Realtime channel state,
-and existing local state remains available if the cloud is unavailable.
+student and driver Auth accounts receive a profile automatically, while guard
+and admin roles must be assigned from a trusted administrative process. To
+enable guard access, create the Auth account and assign its matching profile
+the `guard` role from a trusted administrative process. Cloud writes require a
+valid Auth session and profile. The connection pill reflects the Realtime
+channel state, and existing local state remains available if the cloud is
+unavailable.
+
+Razorpay checkout requires the `create-razorpay-order` and
+`verify-razorpay-payment` Supabase Edge Functions. Deploy both functions and
+configure `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `SUPABASE_ANON_KEY`, and
+`SUPABASE_SERVICE_ROLE_KEY` as server-side function secrets. The service-role
+key and Razorpay secret must never be added to Vercel or any `VITE_*` variable.
 
 ---
 
@@ -110,7 +119,19 @@ and existing local state remains available if the cloud is unavailable.
 ```bash
 npx vercel
 ```
-2. The included `vercel.json` automatically configures SPA routing rewrites:
+2. Set the project framework to Vite, build command to `npm run build`, and
+output directory to `dist`. Add these Production environment variables:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+   - `VITE_RAZORPAY_KEY_ID` (if Razorpay checkout is enabled)
+   - `VITE_ENABLE_DEMO_MODE=false`
+3. Deploy the payment functions from the repository root after setting their
+server-side secrets in Supabase:
+```bash
+supabase functions deploy create-razorpay-order
+supabase functions deploy verify-razorpay-payment
+```
+4. The included `vercel.json` automatically configures SPA routing rewrites:
 ```json
 {
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
