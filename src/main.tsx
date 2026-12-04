@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import './index.css';
 import { BuggyRideProvider } from './context/BuggyRideContext';
+import { SmoothScrollProvider } from './components/SmoothScrollProvider';
 
 class ErrorBoundary extends React.Component<
   { children: React.ReactNode },
@@ -45,9 +46,11 @@ class ErrorBoundary extends React.Component<
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <ErrorBoundary>
-      <BuggyRideProvider>
-        <App />
-      </BuggyRideProvider>
+      <SmoothScrollProvider>
+        <BuggyRideProvider>
+          <App />
+        </BuggyRideProvider>
+      </SmoothScrollProvider>
     </ErrorBoundary>
   </React.StrictMode>
 );

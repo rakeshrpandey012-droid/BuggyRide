@@ -13,6 +13,9 @@ export default defineConfig({
           if (id.includes('node_modules/@supabase')) return 'supabase';
           if (id.includes('node_modules/leaflet')) return 'leaflet';
           if (id.includes('node_modules/qrcode.react')) return 'qrcode';
+          if (id.includes('node_modules/gsap')) return 'gsap';
+          if (id.includes('node_modules/swiper')) return 'swiper';
+          if (id.includes('node_modules/framer-motion')) return 'motion';
           if (id.includes('node_modules')) return 'vendor';
         },
       },
