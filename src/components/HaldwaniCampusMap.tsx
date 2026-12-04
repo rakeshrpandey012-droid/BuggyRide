@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { useBuggyRide } from '../context/BuggyRideContext';
 import { 
   Play, 
   Pause, 
@@ -9,6 +8,22 @@ import {
   MapPin, 
   CheckCircle2
 } from 'lucide-react';
+
+// Real Haldwani Coordinates
+const AMRAPALI_COORDS: [number, number] = [29.2225, 79.4395]; // Amrapali Univ Main Gate & Outer Bike Parking
+const HALDWANI_CENTER: [number, number] = [29.2183, 79.5130]; // Tikonia Chouraha
+
+// Route Polyline from Amrapali University along Kaladhungi Road to Haldwani Station & Kathgodam
+const HALDWANI_ROUTE_COORDS: [number, number][] = [
+  [29.2225, 79.4395], // Amrapali University Main Gate (Shiksha Nagar)
+  [29.2245, 79.4470], // Kaladhungi Road stretch
+  [29.2268, 79.4545], // Lamachaur Chowk
+  [29.2250, 79.4720], // Kusumkhera Bypass
+  [29.2215, 79.4895], // Kusumkhera Crossing
+  [29.2195, 79.5020], // Mukhani Chauraha
+  [29.2183, 79.5130], // Tikonia Chouraha (Central Haldwani)
+  [29.2144, 79.5222], // Haldwani Railway Station & Bus Stand
+];
 
 // Fix Leaflet default icon paths for production Vite bundler
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
@@ -33,7 +48,6 @@ export const HaldwaniCampusMap: React.FC<HaldwaniCampusMapProps> = ({
   height = '420px',
   showSimControls = true,
 }) => {
-  const { effectiveTheme } = useBuggyRide();
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const tileLayerRef = useRef<L.TileLayer | null>(null);
@@ -44,30 +58,14 @@ export const HaldwaniCampusMap: React.FC<HaldwaniCampusMapProps> = ({
   const [isSimulating, setIsSimulating] = useState(false);
   const [simProgress, setSimProgress] = useState(0);
 
-  // Real Haldwani Coordinates
-  const AMRAPALI_COORDS: [number, number] = [29.2225, 79.4395]; // Amrapali Univ Main Gate & Outer Bike Parking
-  const HALDWANI_CENTER: [number, number] = [29.2183, 79.5130]; // Tikonia Chouraha
-
-  // Route Polyline from Amrapali University along Kaladhungi Road to Haldwani Station & Kathgodam
-  const HALDWANI_ROUTE_COORDS: [number, number][] = [
-    [29.2225, 79.4395], // Amrapali University Main Gate (Shiksha Nagar)
-    [29.2245, 79.4470], // Kaladhungi Road stretch
-    [29.2268, 79.4545], // Lamachaur Chowk
-    [29.2250, 79.4720], // Kusumkhera Bypass
-    [29.2215, 79.4895], // Kusumkhera Crossing
-    [29.2195, 79.5020], // Mukhani Chauraha
-    [29.2183, 79.5130], // Tikonia Chouraha (Central Haldwani)
-    [29.2144, 79.5222], // Haldwani Railway Station & Bus Stand
-  ];
-
   // 1. Initialize Map with keyless, clean OpenStreetMap tiles
   useEffect(() => {
     if (!mapContainerRef.current) return;
 
     if (!mapInstanceRef.current) {
       const map = L.map(mapContainerRef.current, {
-        center: mapViewMode === 'campus' ? AMRAPALI_COORDS : HALDWANI_CENTER,
-        zoom: mapViewMode === 'campus' ? 16 : 13,
+        center: initialMode === 'campus' ? AMRAPALI_COORDS : HALDWANI_CENTER,
+        zoom: initialMode === 'campus' ? 16 : 13,
         zoomControl: false,
         attributionControl: false,
       });
@@ -90,7 +88,7 @@ export const HaldwaniCampusMap: React.FC<HaldwaniCampusMapProps> = ({
         mapInstanceRef.current = null;
       }
     };
-  }, []);
+  }, [initialMode]);
 
   // 2. Render Layers & Markers based on mapViewMode
   useEffect(() => {

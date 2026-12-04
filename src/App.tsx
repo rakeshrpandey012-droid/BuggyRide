@@ -71,7 +71,9 @@ export const AppContent: React.FC = () => {
       {activeTab === 'auth' ? (
         <>
           <Suspense fallback={<PageSkeleton />}>
-            <AuthPage />
+            <div className="animate-page-enter">
+              <AuthPage />
+            </div>
           </Suspense>
           <ToastContainer />
           <DemoControlsDrawer />

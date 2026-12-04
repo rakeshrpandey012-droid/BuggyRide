@@ -1,10 +1,10 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { ArrowRight, Car, Clock, Sparkles, CheckCircle2, ShieldCheck, MapPin, Navigation } from 'lucide-react';
+import { ArrowRight, Car, Clock, Sparkles, CheckCircle2, ShieldCheck, MapPin, Navigation, QrCode } from 'lucide-react';
 import { useBuggyRide } from '../context/BuggyRideContext';
 import { CAMPUS_CONFIG } from '../config/campusConfig';
 
 export const Floating3DHero: React.FC = () => {
-  const { setActiveTab } = useBuggyRide();
+  const { setActiveTab, activeGatePass } = useBuggyRide();
   const stageRef = useRef<HTMLDivElement | null>(null);
   const rafRef = useRef<number | null>(null);
   const [tilt, setTilt] = useState({ rx: 6, ry: -14, hovered: false });
@@ -172,6 +172,28 @@ export const Floating3DHero: React.FC = () => {
 
         {/* Right 3D Isometric Device Stage */}
         <div className="lg:col-span-6 flex items-center justify-center relative min-h-[340px] sm:min-h-[380px]">
+          {/* Floating Live 15-Min Gate Pass Holographic Mini-Card */}
+          <button
+            type="button"
+            onClick={() => setActiveTab('gate-pass')}
+            className="hidden sm:flex flex-col gap-1.5 w-52 p-3.5 rounded-2xl bg-[#090D16]/90 backdrop-blur-xl border border-emerald-400/35 shadow-[0_16px_40px_rgba(16,185,129,0.28)] absolute left-0 xl:left-2 top-3 z-20 text-left hover:scale-105 transition-transform cursor-pointer"
+          >
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold text-amber-300">
+                <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
+                {activeGatePass?.id || 'GP-8492'}
+              </span>
+              <QrCode className="w-3.5 h-3.5 text-emerald-400" />
+            </div>
+            <div className="font-mono font-extrabold text-xl text-white tracking-wider">
+              14:52 <span className="text-[10px] font-sans font-semibold text-emerald-400">ACTIVE</span>
+            </div>
+            <div className="text-[10px] text-gray-300 flex items-center justify-between border-t border-white/10 pt-1.5">
+              <span>Gate 1 • 120m Fence</span>
+              <span className="text-emerald-400 font-bold">✓ Ready</span>
+            </div>
+          </button>
+
           {/* Studio Illustration Backdrop Card */}
           <div className="hidden sm:block absolute right-0 bottom-2 w-56 h-40 rounded-2xl overflow-hidden border border-white/20 shadow-2xl opacity-90 rotate-3 pointer-events-none">
             <img

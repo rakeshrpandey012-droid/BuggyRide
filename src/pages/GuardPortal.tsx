@@ -11,6 +11,8 @@ import {
   Radio,
   FileCheck2,
   ShieldAlert,
+  Cloud,
+  HardDrive,
 } from 'lucide-react';
 
 export const GuardPortal: React.FC = () => {
@@ -18,6 +20,7 @@ export const GuardPortal: React.FC = () => {
     gatePasses, 
     approveGateExit, 
     confirmGuardReturn, 
+    isCloudLive,
     addToast 
   } = useBuggyRide();
 
@@ -92,6 +95,14 @@ export const GuardPortal: React.FC = () => {
             </span>
             <span className="text-xs font-mono font-bold text-emerald-400 uppercase tracking-widest">
               • Tactical Gate Monitor
+            </span>
+            <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-mono font-bold ${
+              isCloudLive
+                ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300'
+                : 'border-amber-400/40 bg-amber-500/15 text-amber-200'
+            }`}>
+              {isCloudLive ? <Cloud className="h-3 w-3" /> : <HardDrive className="h-3 w-3" />}
+              {isCloudLive ? 'Cloud DB Live' : 'Offline Demo Mode'}
             </span>
           </div>
           <h1 className="font-display font-extrabold text-2xl sm:text-3xl tracking-tight text-white">

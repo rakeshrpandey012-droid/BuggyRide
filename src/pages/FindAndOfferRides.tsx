@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useBuggyRide } from '../context/BuggyRideContext';
 import { CAMPUS_CONFIG } from '../config/campusConfig';
 import type { VehicleType } from '../types';
+import { QRCodeSVG } from 'qrcode.react';
 import { 
   PlusCircle, 
   Filter, 
@@ -12,6 +13,8 @@ import {
   CloudRain, 
   BookOpen, 
   AlertCircle,
+  IndianRupee,
+  Copy,
   X
 } from 'lucide-react';
 import { Tilt3DCard } from '../components/Tilt3DCard';
@@ -26,8 +29,18 @@ export const FindAndOfferRides: React.FC = () => {
     offerRide, 
     user,
     campusCondition,
-    setCampusCondition 
+    setCampusCondition,
+    addToast
   } = useBuggyRide();
+
+  // UPI Fuel Cost Splitter Modal State
+  const [upiSplitContext, setUpiSplitContext] = useState<{
+    driverName: string;
+    route: string;
+    farePerPerson: number;
+    seatsTotal: number;
+  } | null>(null);
+  const [splitRiders, setSplitRiders] = useState<number>(2);
 
   // Filters
   const [selectedPickup, setSelectedPickup] = useState<string>('All');
@@ -111,13 +124,32 @@ export const FindAndOfferRides: React.FC = () => {
           </p>
         </div>
 
-        <button
-          onClick={() => setIsOfferModalOpen(true)}
-          className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 transition-all cursor-pointer"
-        >
-          <PlusCircle className="w-4 h-4" />
-          <span>Offer a Ride</span>
-        </button>
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={() => {
+              setSplitRiders(2);
+              setUpiSplitContext({
+                driverName: activeBooking?.driverName || user.name,
+                route: activeBooking ? `${activeBooking.from} → ${activeBooking.to}` : 'Amrapali Gate 1 → Haldwani City',
+                farePerPerson: activeBooking?.priceTotal || 35,
+                seatsTotal: 2,
+              });
+            }}
+            className="px-4 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-800 dark:text-amber-300 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+          >
+            <IndianRupee className="w-4 h-4" />
+            <span>UPI Split QR</span>
+          </button>
+
+          <button
+            onClick={() => setIsOfferModalOpen(true)}
+            className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 transition-all cursor-pointer"
+          >
+            <PlusCircle className="w-4 h-4" />
+            <span>Offer a Ride</span>
+          </button>
+        </div>
       </div>
 
       {/* MODULE 4: Weather-Aware & Exam-Slot Smart Campus Conditions Bar */}
@@ -479,11 +511,11 @@ export const FindAndOfferRides: React.FC = () => {
 
             {activeBooking ? (
               <div className="space-y-4">
-                <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-center space-y-1">
+                <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-400/50 dark:border-emerald-500/40 shadow-[0_0_24px_rgba(16,185,129,0.22)] text-center space-y-1">
                   <span className="text-[10px] uppercase tracking-wider font-bold text-emerald-700 dark:text-emerald-400">
                     Pickup Verification Start OTP
                   </span>
-                  <div className="font-mono text-3xl font-extrabold text-emerald-800 dark:text-emerald-200 tracking-widest">
+                  <div className="font-mono text-3xl font-extrabold text-emerald-700 dark:text-emerald-300 tracking-widest drop-shadow-[0_0_10px_rgba(16,185,129,0.35)]">
                     {activeBooking.startOtp}
                   </div>
                   <p className="text-[11px] text-gray-500 dark:text-gray-400">
@@ -532,6 +564,23 @@ export const FindAndOfferRides: React.FC = () => {
                     Mark Done ✓
                   </button>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSplitRiders(2);
+                    setUpiSplitContext({
+                      driverName: activeBooking.driverName,
+                      route: `${activeBooking.from} → ${activeBooking.to}`,
+                      farePerPerson: activeBooking.priceTotal,
+                      seatsTotal: 2,
+                    });
+                  }}
+                  className="w-full py-2.5 px-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 border border-amber-300/60 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <IndianRupee className="w-3.5 h-3.5 text-amber-600" />
+                  <span>Open UPI Fuel Split QR (₹{activeBooking.priceTotal})</span>
+                </button>
               </div>
             ) : (
               <div className="py-6 text-center space-y-3">
@@ -554,6 +603,107 @@ export const FindAndOfferRides: React.FC = () => {
         </div>
 
       </div>
+
+      {/* UPI Fuel Cost Splitter QR Modal */}
+      {upiSplitContext && (() => {
+        const totalPoolFare = upiSplitContext.farePerPerson * Math.max(1, upiSplitContext.seatsTotal);
+        const perRiderShare = Math.max(10, Math.round(totalPoolFare / Math.max(1, splitRiders)));
+        const upiUri = `upi://pay?pa=${encodeURIComponent(user.upiId || 'buggyride@upi')}&pn=${encodeURIComponent(upiSplitContext.driverName)}&am=${perRiderShare}&cu=INR&tn=${encodeURIComponent('BuggyRide Campus Fuel Split')}`;
+        return (
+          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+            <div className="bg-white/95 dark:bg-[#111827]/95 backdrop-blur-xl border border-[#E2E8F0] dark:border-slate-800 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-6 shadow-2xl relative animate-modal-in space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800">
+                <div className="flex items-center gap-2">
+                  <span className="p-2 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600">
+                    <IndianRupee className="w-4 h-4" />
+                  </span>
+                  <div>
+                    <h3 className="font-display font-bold text-base text-gray-900 dark:text-white">
+                      UPI Fuel Cost Splitter
+                    </h3>
+                    <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                      {upiSplitContext.route}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setUpiSplitContext(null)}
+                  className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="flex flex-col items-center justify-center p-4 rounded-2xl bg-gray-50 dark:bg-gray-900/80 border border-gray-200 dark:border-gray-800 space-y-3">
+                <div className="bg-white p-3.5 rounded-2xl shadow-sm border border-gray-200">
+                  <QRCodeSVG
+                    value={upiUri}
+                    size={168}
+                    level="M"
+                    bgColor="#FFFFFF"
+                    fgColor="#0F172A"
+                  />
+                </div>
+                <div className="text-center">
+                  <span className="text-[10px] uppercase font-bold tracking-wider text-gray-400 block">
+                    Fair Split Per Rider
+                  </span>
+                  <span className="font-mono text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
+                    ₹{perRiderShare}
+                  </span>
+                  <span className="block text-[11px] font-mono text-gray-500 mt-0.5">
+                    Pay to {user.upiId || 'buggyride@upi'}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 text-xs p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/50">
+                <span className="font-semibold text-gray-700 dark:text-gray-200">
+                  Co-Riders Splitting Cost:
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {[2, 3, 4].map(count => (
+                    <button
+                      key={count}
+                      type="button"
+                      onClick={() => setSplitRiders(count)}
+                      className={`px-2.5 py-1 rounded-lg font-mono font-bold transition-colors cursor-pointer ${
+                        splitRiders === count
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700'
+                      }`}
+                    >
+                      {count}x
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(user.upiId || 'buggyride@upi');
+                    addToast(`Copied UPI ID (${user.upiId || 'buggyride@upi'})`, 'success');
+                  }}
+                  className="flex-1 py-2.5 px-3 rounded-xl border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Copy UPI ID</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUpiSplitContext(null)}
+                  className="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs cursor-pointer"
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Offer a Ride Modal (Mobile bottom-sheet on <640px, centered glass modal on desktop) */}
       {isOfferModalOpen && (

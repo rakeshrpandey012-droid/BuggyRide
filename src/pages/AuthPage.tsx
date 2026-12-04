@@ -317,7 +317,7 @@ export const AuthPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] dark:bg-[#090D16] text-[#0F172A] dark:text-[#F8FAFC] transition-colors duration-150 relative">
+    <div className="min-h-screen w-full overflow-x-hidden flex flex-col bg-[#F8FAFC] dark:bg-[#090D16] text-[#0F172A] dark:text-[#F8FAFC] transition-colors duration-150 relative">
       
       {/* Floating Top Bar */}
       <div className="w-full max-w-[1440px] mx-auto px-4 lg:px-8 py-4 flex items-center justify-between z-20">
@@ -376,7 +376,7 @@ export const AuthPage: React.FC = () => {
       </div>
 
       {/* Main Full-Viewport Split-Screen Grid */}
-      <div className="flex-1 max-w-[1440px] w-full mx-auto px-4 lg:px-8 pb-12 flex flex-col lg:flex-row items-center justify-center gap-8 lg:gap-12">
+      <div className="flex-1 max-w-[1440px] w-full mx-auto px-4 lg:px-8 pb-24 lg:pb-12 flex flex-col lg:flex-row items-center justify-center gap-8 lg:gap-12">
         
         {/* Left Showcase Panel (48% width on desktop, hidden on mobile) */}
         <div className="hidden lg:flex flex-col justify-between w-full lg:w-[48%] rounded-3xl bg-[#0F172A] bg-dot-matrix p-8 xl:p-10 border border-[#1E293B] shadow-2xl relative overflow-hidden min-h-[640px]">

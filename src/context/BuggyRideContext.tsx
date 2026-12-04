@@ -297,14 +297,18 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, [gatePasses, user.roll]);
 
   // Daily Quota Calculation: Max 2 passes per day
-  const remainingDailyPasses = useMemo(() => {
+  const [todayStartMs] = useState(() => {
     const todayStart = new Date();
     todayStart.setHours(0, 0, 0, 0);
+    return todayStart.getTime();
+  });
+
+  const remainingDailyPasses = useMemo(() => {
     const passesToday = gatePasses.filter(
-      p => p.studentRoll === user.roll && p.createdAt >= todayStart.getTime()
+      p => p.studentRoll === user.roll && p.createdAt >= todayStartMs
     ).length;
     return Math.max(0, CAMPUS_CONFIG.dailyGatePassQuota - passesToday);
-  }, [gatePasses, user.roll]);
+  }, [gatePasses, user.roll, todayStartMs]);
 
   // 7. Buddies & Messages
   const [buddies, setBuddies] = useState<Buddy[]>(() => {
@@ -326,9 +330,11 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   // 10. Toast system
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const toastSeqRef = useRef(0);
 
   const addToast = (message: string, type: 'success' | 'warning' | 'error' | 'info' = 'info') => {
-    const id = Math.random().toString(36).substring(2, 9);
+    toastSeqRef.current += 1;
+    const id = `toast-${toastSeqRef.current}`;
     setToasts(prev => [...prev, { id, message, type }]);
     setTimeout(() => {
       removeToast(id);
@@ -425,6 +431,16 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       } else if (type === 'SOS_UPDATED') {
         setIsSosActive(payload.active);
         setSosTriggeredAt(payload.time);
+      } else if (type === 'USER_UPDATED' && payload) {
+        setUser(payload);
+        dataService.setItem('buggyride_user', payload);
+      } else if (type === 'AUTH_UPDATED') {
+        setCurrentUser(payload);
+        if (payload) {
+          dataService.setItem('buggyride_current_user', payload);
+        } else {
+          dataService.removeItem('buggyride_current_user');
+        }
       }
     };
     channel.addEventListener('message', handleMsg);

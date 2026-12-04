@@ -1,7 +1,7 @@
 # BuggyRide — Smart Campus Mobility & 15-Minute Parking Quick-Exit Platform
 ### Amrapali University • Haldwani, Uttarakhand
 
-🔗 Live Demo: [https://buggy-ride-b2md.vercel.app/](https://buggy-ride-b2md.vercel.app/)
+🔗 Live Demo: [https://buggyride.vercel.app/](https://buggyride.vercel.app/)
 
 > A zero-hassle, high-trust campus carpool, bike-pool, electric buggy tracker, and 15-minute geo-fenced parking quick-exit gate pass platform built for college students, staff, and gate security.
 
@@ -130,8 +130,8 @@ npx vercel
 
 | Role | Name | Roll Number / ID | Access |
 |---|---|---|---|
-| Student | Aarav Sharma | 21041042 (B.Tech CSE) | Full Ride Booking, Gate Pass & Ride Buddies |
-| Security Guard | Suraj Singh | G-041 (Gate 1 Post) | Gate Verification Portal & Pass Audit |
+| Student | Aarav Sharma | `21041042` (B.Tech CSE) | Full Ride Booking, Gate Pass & Ride Buddies |
+| Security Guard | Suraj Singh (Officer GD-09) | `GD-09` / `GUARD-GATE1` (Gate 1 Post) | Gate Verification Portal & Pass Audit |
 
 ---
 

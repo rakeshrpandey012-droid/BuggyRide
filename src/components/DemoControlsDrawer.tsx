@@ -39,13 +39,13 @@ export const DemoControlsDrawer: React.FC = () => {
         <span>🎓 Demo Controls</span>
         <span className={`ml-1 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] ${isCloudLive ? 'border-emerald-400/30 bg-emerald-500/10 text-emerald-300' : 'border-amber-400/30 bg-amber-500/10 text-amber-200'}`}>
           {isCloudLive ? <Cloud className="h-3 w-3" /> : <HardDrive className="h-3 w-3" />}
-          {isCloudLive ? 'Cloud DB Live' : 'Local Demo Mode'}
+          {isCloudLive ? 'Cloud DB Live' : 'Offline Demo Mode'}
         </span>
       </button>
 
       {/* Popover Card */}
       {isOpen && (
-        <div className="absolute bottom-11 right-0 w-80 rounded-2xl bg-[#FFFFFF] dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1F2937] shadow-2xl p-4 space-y-3.5 animate-in slide-in-from-bottom-2 duration-150">
+        <div className="absolute bottom-11 right-0 w-[calc(100vw-1.5rem)] max-w-80 rounded-2xl bg-[#FFFFFF] dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1F2937] shadow-2xl p-4 space-y-3.5 animate-in slide-in-from-bottom-2 duration-150">
           
           <div className="flex items-center justify-between pb-2 border-b border-gray-100 dark:border-gray-800">
             <div className="flex items-center gap-1.5 text-xs font-bold text-gray-900 dark:text-white">
