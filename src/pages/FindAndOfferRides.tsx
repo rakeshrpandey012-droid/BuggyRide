@@ -19,6 +19,7 @@ import {
   X
 } from 'lucide-react';
 import { Tilt3DCard } from '../components/Tilt3DCard';
+import { BookingCheckoutModal } from '../components/BookingCheckoutModal';
 
 export const FindAndOfferRides: React.FC = () => {
   const { 
@@ -34,7 +35,7 @@ export const FindAndOfferRides: React.FC = () => {
     addToast
   } = useBuggyRide();
 
-  // UPI Fuel Cost Splitter Modal State
+  // UPI Fuel Cost Splitter Modal & Checkout Modal State
   const [upiSplitContext, setUpiSplitContext] = useState<{
     driverName: string;
     route: string;
@@ -42,6 +43,7 @@ export const FindAndOfferRides: React.FC = () => {
     seatsTotal: number;
   } | null>(null);
   const [splitRiders, setSplitRiders] = useState<number>(2);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState<boolean>(false);
 
   // Filters
   const [selectedPickup, setSelectedPickup] = useState<string>('All');
@@ -527,7 +529,11 @@ export const FindAndOfferRides: React.FC = () => {
                         ) : (
                           <button
                             disabled={isFull}
-                            onClick={() => bookRide(ride.id)}
+                            onClick={() => {
+                              if (bookRide(ride.id)) {
+                                setIsCheckoutOpen(true);
+                              }
+                            }}
                             className={`px-4 py-2 rounded-xl font-bold text-xs transition-all cursor-pointer ${
                               isFull
                                 ? 'bg-gray-200 dark:bg-gray-800 text-gray-400 cursor-not-allowed'
@@ -622,22 +628,37 @@ export const FindAndOfferRides: React.FC = () => {
                   </button>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSplitRiders(2);
-                    setUpiSplitContext({
-                      driverName: activeBooking.driverName,
-                      route: `${activeBooking.from} → ${activeBooking.to}`,
-                      farePerPerson: activeBooking.priceTotal,
-                      seatsTotal: 2,
-                    });
-                  }}
-                  className="w-full py-2.5 px-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 border border-amber-300/60 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <IndianRupee className="w-3.5 h-3.5 text-amber-600" />
-                  <span>Open UPI Fuel Split QR (₹{activeBooking.priceTotal})</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsCheckoutOpen(true)}
+                    className="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-colors cursor-pointer"
+                  >
+                    <IndianRupee className="w-3.5 h-3.5" />
+                    <span>
+                      {activeBooking.paymentStatus === 'PAID'
+                        ? 'View Digital Receipt'
+                        : activeBooking.paymentStatus === 'UTR_SUBMITTED'
+                        ? 'UTR Submitted • View Status'
+                        : `Complete Checkout (₹${activeBooking.priceTotal})`}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSplitRiders(2);
+                      setUpiSplitContext({
+                        driverName: activeBooking.driverName,
+                        route: `${activeBooking.from} → ${activeBooking.to}`,
+                        farePerPerson: activeBooking.priceTotal,
+                        seatsTotal: 2,
+                      });
+                    }}
+                    className="w-full py-2.5 px-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 border border-amber-300/60 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <IndianRupee className="w-3.5 h-3.5 text-amber-600" />
+                    <span>Open UPI Fuel Split QR (₹{activeBooking.priceTotal})</span>
+                  </button>
               </div>
             ) : (
               <div className="py-6 text-center space-y-3">
@@ -660,6 +681,13 @@ export const FindAndOfferRides: React.FC = () => {
         </div>
 
       </div>
+
+      <BookingCheckoutModal
+        booking={activeBooking}
+        user={user}
+        isOpen={isCheckoutOpen}
+        onClose={() => setIsCheckoutOpen(false)}
+      />
 
       {/* UPI Fuel Cost Splitter QR Modal */}
       {upiSplitContext && (() => {

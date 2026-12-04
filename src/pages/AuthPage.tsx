@@ -21,6 +21,7 @@ import confetti from 'canvas-confetti';
 
 import { CAMPUS_CONFIG } from '../config/campusConfig';
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
+import { isDemoModeEnabled } from '../utils/demoMode';
 
 export const AuthPage: React.FC = () => {
   const { 
@@ -35,8 +36,10 @@ export const AuthPage: React.FC = () => {
   // Mode: 'signin' | 'signup' | 'otp'
   const [authMode, setAuthMode] = useState<'signin' | 'signup' | 'otp'>('signin');
 
-  // Role: 'student' | 'guard'
-  const [authRole, setAuthRole] = useState<'student' | 'guard'>('student');
+  // Role: 'commuter' | 'driver' | 'guard'
+  const [authRole, setAuthRole] = useState<'commuter' | 'driver' | 'guard'>('commuter');
+  const [useMagicLink, setUseMagicLink] = useState(false);
+  const showDemoControls = isDemoModeEnabled();
 
   // Sign In fields
   const [signInIdentifier, setSignInIdentifier] = useState(
@@ -125,6 +128,15 @@ export const AuthPage: React.FC = () => {
         addToast('Cloud sign-in requires your Supabase Auth email address.', 'warning');
         return;
       }
+      if (useMagicLink) {
+        const { error } = await supabase.auth.signInWithOtp({ email: signInIdentifier.trim() });
+        if (error) {
+          addToast(error.message, 'error');
+        } else {
+          addToast(`Magic login link sent to ${signInIdentifier.trim()}. Check your inbox!`, 'success');
+        }
+        return;
+      }
       try {
       const { data, error } = await supabase.auth.signInWithPassword({
         email: signInIdentifier.trim(),
@@ -144,27 +156,29 @@ export const AuthPage: React.FC = () => {
         addToast(profileError?.message || 'No campus profile is provisioned for this account.', 'error');
         return;
       }
-      if (profile.role !== authRole) {
+      if (authRole === 'guard' && profile.role !== 'guard' && profile.role !== 'admin') {
         await supabase.auth.signOut();
-        addToast(`This account is registered as ${profile.role}, not ${authRole}.`, 'error');
+        addToast(`This account is registered as ${profile.role}, not a Gate Security Operator.`, 'error');
         return;
       }
       loginUser({
-        name: profile.name,
-        roll: profile.roll_no,
+        name: profile.full_name || profile.name,
+        roll: profile.roll_or_id || profile.roll_no,
+        role: profile.role,
         department: profile.department,
         email: profile.email,
         phone: profile.phone || undefined,
         vehiclePlate: profile.vehicle_plate,
+        upiId: profile.upi_id || undefined,
         hasExtraHelmet: profile.spare_helmets > 0,
         avatar: profile.avatar_url || undefined,
       });
-      addToast(`Welcome back, ${profile.name}! Signed in successfully.`, 'success');
-      setActiveTab(authRole === 'guard' ? 'guard-portal' : 'find-rides');
+      addToast(`Welcome back, ${profile.full_name || profile.name}! Signed in successfully.`, 'success');
+      setActiveTab(profile.role === 'guard' ? 'guard-portal' : 'find-rides');
       return;
       } catch (error) {
         console.error('Supabase sign-in request failed.', error);
-        addToast(error instanceof Error ? error.message : 'Cloud sign-in is unavailable. Try local demo mode.', 'error');
+        addToast(error instanceof Error ? error.message : 'Cloud sign-in is unavailable.', 'error');
         return;
       }
     }
@@ -172,6 +186,7 @@ export const AuthPage: React.FC = () => {
       loginUser({
         name: 'Officer GD-09',
         roll: 'GUARD-GATE1',
+        role: 'guard',
         department: 'Campus Security & Gate 1 Warden',
         avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80',
       });
@@ -179,11 +194,12 @@ export const AuthPage: React.FC = () => {
       setActiveTab('guard-portal');
     } else {
       loginUser({
-        name: 'Aarav Sharma',
+        name: authRole === 'driver' ? 'Rohan Mehra (Partner)' : 'Aarav Sharma',
         roll: signInIdentifier.includes('@') ? '21041042' : signInIdentifier.toUpperCase(),
-        department: 'B.Tech CSE - Final Year',
+        role: authRole,
+        department: authRole === 'driver' ? 'Verified Fleet Partner' : 'B.Tech CSE - Final Year',
       });
-      addToast('Welcome back, Aarav! Signed in successfully.', 'success');
+      addToast(`Signed in as ${authRole === 'driver' ? 'Driver / Fleet Partner' : 'Commuter / Student'}.`, 'success');
       setActiveTab('find-rides');
     }
   };
@@ -200,7 +216,7 @@ export const AuthPage: React.FC = () => {
         addToast('Enter a password to create your Supabase account.', 'warning');
         return;
       }
-      if (authRole !== 'student') {
+      if (authRole === 'guard') {
         addToast('Guard accounts must be provisioned by a campus administrator.', 'warning');
         return;
       }
@@ -210,8 +226,10 @@ export const AuthPage: React.FC = () => {
         password: signUpPassword,
         options: {
           data: {
+            full_name: signUpName.trim(),
             name: signUpName.trim(),
             roll_no: signUpRoll.trim().toUpperCase(),
+            role: authRole,
             department: signUpDept.trim(),
             phone: signUpPhone.trim(),
             vehicle_plate: hasVehicleAndHelmet ? vehiclePlate.trim().toUpperCase() : 'UK-04-',
@@ -285,11 +303,11 @@ export const AuthPage: React.FC = () => {
     }, 700);
   };
 
-  // Demo Logins
+  // Demo Logins (only rendered when VITE_ENABLE_DEMO_MODE=true or ?demo=true)
   const handleDemoStudentLogin = () => {
     setSignInIdentifier('21041042');
     setSignInPassword('campus@123');
-    setAuthRole('student');
+    setAuthRole('commuter');
     loginUser({
       name: 'Aarav Sharma',
       roll: '21041042',
@@ -515,17 +533,28 @@ export const AuthPage: React.FC = () => {
                   <span className="text-gray-400 font-semibold text-[11px] uppercase tracking-wider">
                     Login Portal:
                   </span>
-                  <div className="inline-flex gap-1 bg-gray-100 dark:bg-gray-800 p-0.5 rounded-lg text-[11px]">
+                  <div className="inline-flex flex-wrap gap-1 bg-gray-100 dark:bg-gray-800 p-0.5 rounded-lg text-[11px]">
                     <button
                       type="button"
-                      onClick={() => setAuthRole('student')}
+                      onClick={() => setAuthRole('commuter')}
                       className={`px-2.5 py-1 rounded-md font-semibold transition-all cursor-pointer ${
-                        authRole === 'student'
+                        authRole === 'commuter'
                           ? 'bg-white dark:bg-gray-900 text-emerald-600 dark:text-emerald-400 shadow-xs'
                           : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'
                       }`}
                     >
-                      Student Portal
+                      Commuter / Student
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAuthRole('driver')}
+                      className={`px-2.5 py-1 rounded-md font-semibold transition-all cursor-pointer ${
+                        authRole === 'driver'
+                          ? 'bg-white dark:bg-gray-900 text-indigo-600 dark:text-indigo-400 shadow-xs'
+                          : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'
+                      }`}
+                    >
+                      Driver / Partner
                     </button>
                     <button
                       type="button"
@@ -536,7 +565,7 @@ export const AuthPage: React.FC = () => {
                           : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'
                       }`}
                     >
-                      Gate Security Guard
+                      Gate Security
                     </button>
                   </div>
                 </div>
@@ -566,6 +595,7 @@ export const AuthPage: React.FC = () => {
                   </div>
                 </div>
 
+                {!useMagicLink && (
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
                     <label className="font-bold text-gray-700 dark:text-gray-300">
@@ -573,7 +603,14 @@ export const AuthPage: React.FC = () => {
                     </label>
                     <button
                       type="button"
-                      onClick={() => addToast('Password reset link sent to registered college email.', 'info')}
+                      onClick={async () => {
+                        if (supabase && isSupabaseConfigured && signInIdentifier.includes('@')) {
+                          const { error } = await supabase.auth.resetPasswordForEmail(signInIdentifier.trim());
+                          addToast(error ? error.message : 'Password reset link sent to your email.', error ? 'error' : 'info');
+                        } else {
+                          addToast('Enter your email above to receive a password reset link.', 'info');
+                        }
+                      }}
                       className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
                     >
                       Forgot Password?
@@ -583,7 +620,7 @@ export const AuthPage: React.FC = () => {
                     <Lock className="w-4 h-4 text-gray-400 absolute left-3.5 top-3.5" />
                     <input
                       type={showSignInPassword ? 'text' : 'password'}
-                      required
+                      required={!useMagicLink}
                       value={signInPassword}
                       onChange={e => setSignInPassword(e.target.value)}
                       placeholder="••••••••••••"
@@ -598,6 +635,19 @@ export const AuthPage: React.FC = () => {
                     </button>
                   </div>
                 </div>
+                )}
+
+                {isSupabaseConfigured && (
+                  <div className="flex items-center justify-between text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => setUseMagicLink(prev => !prev)}
+                      className="font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+                    >
+                      {useMagicLink ? '← Use password instead' : 'Sign in with Email Magic Link'}
+                    </button>
+                  </div>
+                )}
 
                 {/* Keep me signed in */}
                 <div className="flex items-center justify-between pt-1">
@@ -640,7 +690,8 @@ export const AuthPage: React.FC = () => {
                   <span>Continue with University Google Workspace (.edu)</span>
                 </button>
 
-                {/* Quick Demo Access Strip */}
+                {/* Quick Demo Access Strip (Gated by VITE_ENABLE_DEMO_MODE=true or ?demo=true) */}
+                {showDemoControls && (
                 <div className="pt-3 border-t border-gray-100 dark:border-gray-800 space-y-2">
                   <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider block text-center">
                     Quick 1-Click Demo Evaluation
@@ -662,6 +713,7 @@ export const AuthPage: React.FC = () => {
                     </button>
                   </div>
                 </div>
+                )}
 
               </form>
             )}

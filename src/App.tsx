@@ -6,6 +6,8 @@ import { BuggyPreloader } from './components/BuggyPreloader';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { DemoControlsDrawer } from './components/DemoControlsDrawer';
 import { PageSkeleton } from './components/PageSkeleton';
+import { LegalSupportModal, type LegalModalType } from './components/LegalSupportModals';
+import { isDemoModeEnabled } from './utils/demoMode';
 
 const LandingPage = lazy(() => import('./pages/LandingPage').then(module => ({ default: module.LandingPage })));
 const FindAndOfferRides = lazy(() => import('./pages/FindAndOfferRides').then(module => ({ default: module.FindAndOfferRides })));
@@ -18,6 +20,8 @@ const AuthPage = lazy(() => import('./pages/AuthPage').then(module => ({ default
 
 export const AppContent: React.FC = () => {
   const { activeTab, isHydrating } = useBuggyRide();
+  const [legalModal, setLegalModal] = useState<LegalModalType>(null);
+  const demoEnabled = isDemoModeEnabled();
 
   // 3D Campus Preloader (shows once per session, or on Replay Intro)
   const [showLoading, setShowLoading] = useState<boolean>(() => {
@@ -76,7 +80,7 @@ export const AppContent: React.FC = () => {
             </div>
           </Suspense>
           <ToastContainer />
-          <DemoControlsDrawer />
+          {demoEnabled && <DemoControlsDrawer />}
         </>
       ) : (
         <div className="min-h-screen w-full overflow-x-hidden flex flex-col bg-[#F8FAFC]/60 dark:bg-[#090D16]/80 text-[#0F172A] dark:text-[#F8FAFC] transition-colors duration-150">
@@ -109,10 +113,12 @@ export const AppContent: React.FC = () => {
           {/* Global Toast Container */}
           <ToastContainer />
 
-          {/* Floating "Viva / Evaluator Demo Controls" Drawer */}
-          <DemoControlsDrawer />
+          {/* Floating "Viva / Evaluator Demo Controls" Drawer (gated by demo flag) */}
+          {demoEnabled && <DemoControlsDrawer />}
 
-          {/* Human-built Trust Signals Minimal Footer */}
+          <LegalSupportModal type={legalModal} onClose={() => setLegalModal(null)} />
+
+          {/* Human-built Trust Signals & Legal Footer */}
           <footer className="border-t border-[#E2E8F0] dark:border-[#1F2937] py-6 bg-white/80 dark:bg-[#111827]/80 backdrop-blur-md mt-auto">
             <div className="max-w-[1440px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-500 dark:text-gray-400">
               <div className="flex items-center gap-2">
@@ -121,14 +127,28 @@ export const AppContent: React.FC = () => {
                 <span>Amrapali University, Haldwani</span>
               </div>
 
-              <div className="text-center font-medium text-[11px] text-gray-500 dark:text-gray-400">
-                Built with care by Kunal, Rakesh, Gaurav, Mayank &amp; Abishek · CSE '26
+              <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] font-medium">
+                <button type="button" onClick={() => setLegalModal('terms')} className="hover:text-emerald-600 cursor-pointer">
+                  Terms of Service
+                </button>
+                <span>•</span>
+                <button type="button" onClick={() => setLegalModal('privacy')} className="hover:text-emerald-600 cursor-pointer">
+                  Privacy Policy
+                </button>
+                <span>•</span>
+                <button type="button" onClick={() => setLegalModal('refund')} className="hover:text-emerald-600 cursor-pointer">
+                  Cancellation &amp; Refund
+                </button>
+                <span>•</span>
+                <button type="button" onClick={() => setLegalModal('support')} className="text-emerald-600 dark:text-emerald-400 font-bold hover:underline cursor-pointer">
+                  24/7 Safety Support
+                </button>
               </div>
 
               <div className="flex items-center gap-3 text-[11px]">
-                <span>Powered by OSM</span>
+                <span>OSM</span>
                 <span>•</span>
-                <span>React 19</span>
+                <span>Supabase</span>
                 <span>•</span>
                 <span>Vercel</span>
               </div>

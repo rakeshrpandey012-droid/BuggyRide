@@ -363,7 +363,7 @@ export const buggyRideApi = {
   },
 
   async fetchActiveBooking(): Promise<ActiveBooking | null> {
-    return runCloud(
+    return runCloud<ActiveBooking | null>(
       'fetch active booking',
       async () => {
         const { data: auth, error: authError } = await supabase!.auth.getUser();

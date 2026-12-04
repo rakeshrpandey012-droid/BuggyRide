@@ -9,7 +9,16 @@ create table if not exists public.profiles (
   roll_no text not null unique,
   email text not null unique,
   phone text not null default '',
-  role text not null default 'student' check (role in ('student', 'guard', 'admin')),
+  role text not null default 'commuter' check (role in ('commuter', 'student', 'driver', 'guard', 'admin')),
+  full_name text,
+  emergency_contact text,
+  roll_or_id text,
+  vehicle_model text,
+  license_no text,
+  upi_id text,
+  rating_avg numeric(3, 2) not null default 5.00,
+  rating_count integer not null default 0,
+  is_verified boolean not null default false,
   department text not null default '',
   vehicle_plate text not null default 'UK-04-',
   spare_helmets integer not null default 0 check (spare_helmets >= 0),
@@ -19,6 +28,15 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now()
 );
 
+alter table public.profiles add column if not exists full_name text;
+alter table public.profiles add column if not exists emergency_contact text;
+alter table public.profiles add column if not exists roll_or_id text;
+alter table public.profiles add column if not exists vehicle_model text;
+alter table public.profiles add column if not exists license_no text;
+alter table public.profiles add column if not exists upi_id text;
+alter table public.profiles add column if not exists rating_avg numeric(3, 2) not null default 5.00;
+alter table public.profiles add column if not exists rating_count integer not null default 0;
+alter table public.profiles add column if not exists is_verified boolean not null default false;
 alter table public.profiles add column if not exists trust_score numeric(3, 2) not null default 4.90;
 alter table public.profiles add column if not exists updated_at timestamptz not null default now();
 alter table public.profiles alter column vehicle_plate set default 'UK-04-AZ-1082';
@@ -39,7 +57,10 @@ create table if not exists public.rides (
   spare_helmets integer not null default 0 check (spare_helmets >= 0),
   total_fuel_cost numeric(10, 2) not null default 0 check (total_fuel_cost >= 0),
   commute_mode text not null default 'Clear Weather',
-  status text not null default 'OPEN' check (status in ('OPEN', 'FULL', 'IN_PROGRESS', 'COMPLETED')),
+  status text not null default 'OPEN' check (status in ('OPEN', 'FULL', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED')),
+  driver_upi text,
+  origin_coords jsonb,
+  dest_coords jsonb,
   created_at timestamptz not null default now(),
   driver_department text not null default '',
   driver_avatar text,
@@ -62,13 +83,45 @@ create table if not exists public.ride_bookings (
   needs_helmet boolean not null default false,
   pickup_otp text not null check (pickup_otp ~ '^[0-9]{4}$'),
   fuel_share numeric(10, 2) not null default 0 check (fuel_share >= 0),
-  payment_status text not null default 'PENDING' check (payment_status in ('PENDING', 'PAID')),
+  booking_code text,
+  passenger_phone text,
+  seats_booked integer not null default 1 check (seats_booked > 0),
+  amount_inr numeric(10, 2),
+  payment_method text not null default 'UPI_DIRECT' check (payment_method in ('RAZORPAY', 'UPI_DIRECT')),
+  payment_status text not null default 'PENDING' check (payment_status in ('PENDING', 'UTR_SUBMITTED', 'PAID', 'REFUNDED')),
+  utr_reference text,
+  razorpay_order_id text,
+  razorpay_payment_id text,
+  booking_status text not null default 'RESERVED' check (booking_status in ('RESERVED', 'CONFIRMED', 'BOARDED', 'COMPLETED', 'CANCELLED')),
   status text not null default 'CONFIRMED' check (status in ('CONFIRMED', 'CANCELLED')),
   created_at timestamptz not null default now(),
   completed_at timestamptz
 );
 
+alter table public.rides add column if not exists driver_upi text;
+alter table public.rides add column if not exists origin_coords jsonb;
+alter table public.rides add column if not exists dest_coords jsonb;
+alter table public.ride_bookings add column if not exists booking_code text;
+alter table public.ride_bookings add column if not exists passenger_phone text;
+alter table public.ride_bookings add column if not exists seats_booked integer not null default 1;
+alter table public.ride_bookings add column if not exists amount_inr numeric(10, 2);
+alter table public.ride_bookings add column if not exists payment_method text not null default 'UPI_DIRECT';
 alter table public.ride_bookings add column if not exists payment_status text not null default 'PENDING';
+alter table public.ride_bookings add column if not exists utr_reference text;
+alter table public.ride_bookings add column if not exists razorpay_order_id text;
+alter table public.ride_bookings add column if not exists razorpay_payment_id text;
+alter table public.ride_bookings add column if not exists booking_status text not null default 'RESERVED';
+
+create table if not exists public.ride_reviews (
+  id uuid primary key default gen_random_uuid(),
+  ride_id uuid references public.rides(id) on delete cascade,
+  booking_id uuid references public.ride_bookings(id) on delete cascade,
+  reviewer_id text not null,
+  driver_id text not null,
+  rating integer not null check (rating between 1 and 5),
+  comment text,
+  created_at timestamptz not null default now()
+);
 
 create table if not exists public.gate_passes (
   id uuid primary key default gen_random_uuid(),
@@ -656,6 +709,68 @@ $$;
 
 revoke all on function public.issue_gate_pass(text, text, text, text, text, double precision, double precision, text, text, text, text, boolean) from public;
 grant execute on function public.issue_gate_pass(text, text, text, text, text, double precision, double precision, text, text, text, text, boolean) to authenticated;
+
+-- Payment confirmation RPC (UTR submission by rider or verified settlement by Razorpay/Driver)
+create or replace function public.confirm_booking_payment(
+  p_booking_id uuid,
+  p_method text,
+  p_reference text,
+  p_verified_by_driver boolean default false
+)
+returns public.ride_bookings
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_booking public.ride_bookings%rowtype;
+  v_next_payment_status text;
+begin
+  select * into v_booking
+  from public.ride_bookings
+  where id = p_booking_id
+  for update;
+
+  if not found then
+    raise exception 'Booking % not found', p_booking_id;
+  end if;
+
+  if p_verified_by_driver or upper(trim(p_method)) = 'RAZORPAY' then
+    v_next_payment_status := 'PAID';
+  else
+    v_next_payment_status := 'UTR_SUBMITTED';
+  end if;
+
+  update public.ride_bookings
+  set payment_method = upper(trim(p_method)),
+      payment_status = v_next_payment_status,
+      utr_reference = case when upper(trim(p_method)) = 'UPI_DIRECT' then p_reference else utr_reference end,
+      razorpay_payment_id = case when upper(trim(p_method)) = 'RAZORPAY' then p_reference else razorpay_payment_id end,
+      booking_status = 'CONFIRMED'
+  where id = p_booking_id
+  returning * into v_booking;
+
+  return v_booking;
+end;
+$$;
+
+revoke all on function public.confirm_booking_payment(uuid, text, text, boolean) from public;
+grant execute on function public.confirm_booking_payment(uuid, text, text, boolean) to authenticated;
+
+create or replace function public.cancel_booking_and_restore_seat(p_booking_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  perform public.cancel_ride_booking(p_booking_id);
+  update public.ride_bookings set booking_status = 'CANCELLED' where id = p_booking_id;
+end;
+$$;
+
+revoke all on function public.cancel_booking_and_restore_seat(uuid) from public;
+grant execute on function public.cancel_booking_and_restore_seat(uuid) to authenticated;
 
 -- Atomic server-side Gate Pass verification & audit trail RPC
 create or replace function public.verify_gate_pass(

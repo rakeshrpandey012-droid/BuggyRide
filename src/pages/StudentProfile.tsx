@@ -7,48 +7,206 @@ import {
   Leaf, 
   Bike, 
   Trophy, 
-  Star
+  Star,
+  IndianRupee,
+  CheckCircle2,
+  Wallet
 } from 'lucide-react';
 
 export const StudentProfile: React.FC = () => {
   const { 
     user, 
     updateUserProfile, 
-    leaderboard
+    leaderboard,
+    rides,
+    driverBookings,
+    approveDriverPayment
   } = useBuggyRide();
 
+  const [profileTab, setProfileTab] = useState<'profile' | 'fleet'>('profile');
+
   // Settings form states
+  const [fullName, setFullName] = useState<string>(user.name);
+  const [phone, setPhone] = useState<string>(user.phone);
+  const [emergencyPhone, setEmergencyPhone] = useState<string>(user.emergencyContact.phone);
+  const [department, setDepartment] = useState<string>(user.department);
   const [vehicleModel, setVehicleModel] = useState<string>(user.vehicleModel);
   const [vehiclePlate, setVehiclePlate] = useState<string>(user.vehiclePlate);
+  const [licenseNo, setLicenseNo] = useState<string>(user.licenseNo || '');
   const [defaultParkingZone, setDefaultParkingZone] = useState<string>(user.defaultParkingZone);
   const [hasExtraHelmet, setHasExtraHelmet] = useState<boolean>(user.hasExtraHelmet);
+  const [spareHelmetsCount, setSpareHelmetsCount] = useState<number>(user.spareHelmetsCount ?? (user.hasExtraHelmet ? 1 : 0));
   const [upiId, setUpiId] = useState<string>(user.upiId);
+
+  const isPartnerVerified = Boolean(phone.trim() && vehiclePlate.trim() && upiId.trim());
 
   const handleSaveSettings = (e: React.FormEvent) => {
     e.preventDefault();
     updateUserProfile({
+      name: fullName,
+      phone,
+      department,
       vehicleModel,
-      vehiclePlate,
+      vehiclePlate: vehiclePlate.toUpperCase(),
+      licenseNo: licenseNo.toUpperCase(),
       defaultParkingZone,
-      hasExtraHelmet,
+      hasExtraHelmet: spareHelmetsCount > 0 || hasExtraHelmet,
+      spareHelmetsCount,
       upiId,
+      isVerified: isPartnerVerified,
+      emergencyContact: {
+        ...user.emergencyContact,
+        phone: emergencyPhone,
+      },
     });
   };
+
+  // Driver / Fleet earnings metrics
+  const hostedRides = rides.filter(r => r.driverName === user.name || r.driverName.includes(user.name.split(' ')[0]));
+  const totalSeatsFilled = hostedRides.reduce((acc, r) => acc + Math.max(0, r.totalSeats - r.availableSeats), 0) + driverBookings.length;
+  const verifiedEarningsInr = driverBookings
+    .filter(b => b.paymentStatus === 'PAID')
+    .reduce((sum, b) => sum + b.amountInr, 0);
+  const pendingPayoutsInr = driverBookings
+    .filter(b => b.paymentStatus === 'UTR_SUBMITTED' || b.paymentStatus === 'PENDING')
+    .reduce((sum, b) => sum + b.amountInr, 0);
 
   return (
     <div className="space-y-8 pb-16">
       
-      {/* Page Title */}
-      <div>
-        <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-[#0F172A] dark:text-[#F8FAFC]">
-          Student Mobility Profile &amp; Eco-Leaderboard
-        </h1>
-        <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-          Manage your verified campus credentials, helmet gear vault settings, and view Green Karma eco-points.
-        </p>
+      {/* Page Title & Tab Switcher */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-[#0F172A] dark:text-[#F8FAFC]">
+            {profileTab === 'fleet' ? 'Driver / Client Earnings & Fleet Dashboard' : 'Mobility Profile & Eco-Leaderboard'}
+          </h1>
+          <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+            Manage verified partner credentials, payout UPI ID, spare helmets, and incoming ride payments.
+          </p>
+        </div>
+
+        <div className="inline-flex p-1 rounded-xl bg-gray-100 dark:bg-gray-800 border border-[#E2E8F0] dark:border-slate-700 self-start">
+          <button
+            type="button"
+            onClick={() => setProfileTab('profile')}
+            className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              profileTab === 'profile'
+                ? 'bg-white dark:bg-[#111827] text-gray-900 dark:text-white shadow-xs'
+                : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'
+            }`}
+          >
+            Profile &amp; Gear
+          </button>
+          <button
+            type="button"
+            onClick={() => setProfileTab('fleet')}
+            className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+              profileTab === 'fleet'
+                ? 'bg-white dark:bg-[#111827] text-emerald-600 dark:text-emerald-400 shadow-xs'
+                : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'
+            }`}
+          >
+            <Wallet className="w-3.5 h-3.5" />
+            <span>Driver &amp; Fleet Earnings</span>
+          </button>
+        </div>
       </div>
 
-      {/* Main Two-Column Layout */}
+      {profileTab === 'fleet' ? (
+        <div className="space-y-6 animate-fade-in">
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+            <div className="p-4 rounded-2xl bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1F2937]">
+              <span className="text-[10px] font-bold uppercase text-gray-400">Rides Hosted</span>
+              <p className="font-mono font-extrabold text-2xl text-gray-900 dark:text-white mt-1">{hostedRides.length}</p>
+            </div>
+            <div className="p-4 rounded-2xl bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1F2937]">
+              <span className="text-[10px] font-bold uppercase text-gray-400">Seats Filled</span>
+              <p className="font-mono font-extrabold text-2xl text-emerald-600 dark:text-emerald-400 mt-1">{totalSeatsFilled}</p>
+            </div>
+            <div className="p-4 rounded-2xl bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1F2937]">
+              <span className="text-[10px] font-bold uppercase text-gray-400">Verified Earnings</span>
+              <p className="font-mono font-extrabold text-2xl text-emerald-600 dark:text-emerald-400 mt-1">₹{verifiedEarningsInr}</p>
+            </div>
+            <div className="p-4 rounded-2xl bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1F2937]">
+              <span className="text-[10px] font-bold uppercase text-gray-400">Pending Payouts</span>
+              <p className="font-mono font-extrabold text-2xl text-amber-500 mt-1">₹{pendingPayoutsInr}</p>
+            </div>
+            <div className="p-4 rounded-2xl bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1F2937] col-span-2 lg:col-span-1">
+              <span className="text-[10px] font-bold uppercase text-gray-400">Passenger Rating</span>
+              <p className="font-mono font-extrabold text-2xl text-gray-900 dark:text-white mt-1 flex items-center gap-1">
+                <Star className="w-5 h-5 fill-amber-400 text-amber-400" /> {user.trustRating}
+              </p>
+            </div>
+          </div>
+
+          <div className="p-6 rounded-2xl bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1F2937] space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-gray-100 dark:border-gray-800">
+              <h2 className="font-display font-bold text-base text-gray-900 dark:text-white flex items-center gap-2">
+                <IndianRupee className="w-4 h-4 text-emerald-600" />
+                Driver Bookings Drawer &amp; UTR Payment Verification
+              </h2>
+              <span className="text-xs font-mono text-gray-400">{driverBookings.length} booking(s)</span>
+            </div>
+
+            {driverBookings.length === 0 ? (
+              <p className="text-xs text-gray-500 dark:text-gray-400 py-8 text-center">
+                No incoming passenger bookings yet. Book or host a ride on the Rides tab to test live UTR &amp; Razorpay verification.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {driverBookings.map((booking) => (
+                  <div
+                    key={booking.id}
+                    className="p-4 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="space-y-1 text-xs">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-mono font-bold text-gray-900 dark:text-white">{booking.bookingCode}</span>
+                        <span className="font-semibold text-gray-800 dark:text-gray-200">{booking.passengerName}</span>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          booking.paymentStatus === 'PAID'
+                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                            : booking.paymentStatus === 'UTR_SUBMITTED'
+                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                            : 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300'
+                        }`}>
+                          {booking.paymentStatus}
+                        </span>
+                      </div>
+                      <p className="text-gray-500 dark:text-gray-400">{booking.route}</p>
+                      {booking.utrReference && (
+                        <p className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400">
+                          Ref/UTR: {booking.utrReference}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-3 shrink-0">
+                      <span className="font-mono font-extrabold text-base text-gray-900 dark:text-white">
+                        ₹{booking.amountInr}
+                      </span>
+                      {booking.paymentStatus === 'PAID' ? (
+                        <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
+                          <CheckCircle2 className="w-3.5 h-3.5" /> OTP Unlocked ({booking.pickupOtp})
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => void approveDriverPayment(booking.id)}
+                          className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs cursor-pointer"
+                        >
+                          Verify &amp; Approve Payment
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+      /* Main Two-Column Layout */
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         
         {/* Left Column: Verified Student Card & Helmet Gear Vault Settings */}
@@ -81,8 +239,12 @@ export const StudentProfile: React.FC = () => {
                 </div>
               </div>
 
-              <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-                Verified Student
+              <span className={`px-3 py-1 rounded-full text-xs font-bold border ${
+                isPartnerVerified
+                  ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
+                  : 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800'
+              }`}>
+                {isPartnerVerified ? '✓ Verified Partner / Commuter' : 'Complete Onboarding'}
               </span>
             </div>
 
@@ -148,7 +310,51 @@ export const StudentProfile: React.FC = () => {
             </div>
 
             <form onSubmit={handleSaveSettings} className="space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-gray-700 dark:text-gray-300 mb-1">Full Name</label>
+                  <input
+                    type="text"
+                    required
+                    value={fullName}
+                    onChange={e => setFullName(e.target.value)}
+                    className="w-full rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 p-2.5 text-gray-900 dark:text-white font-medium"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-gray-700 dark:text-gray-300 mb-1">Phone Number (+91)</label>
+                  <input
+                    type="tel"
+                    required
+                    value={phone}
+                    onChange={e => setPhone(e.target.value)}
+                    className="w-full rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 p-2.5 text-gray-900 dark:text-white font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-gray-700 dark:text-gray-300 mb-1">Emergency SOS Contact</label>
+                  <input
+                    type="tel"
+                    value={emergencyPhone}
+                    onChange={e => setEmergencyPhone(e.target.value)}
+                    className="w-full rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 p-2.5 text-gray-900 dark:text-white font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-gray-700 dark:text-gray-300 mb-1">Department / Organization</label>
+                  <input
+                    type="text"
+                    value={department}
+                    onChange={e => setDepartment(e.target.value)}
+                    className="w-full rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 p-2.5 text-gray-900 dark:text-white font-medium"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block font-bold text-gray-700 dark:text-gray-300 mb-1">
                     Vehicle Model
@@ -163,13 +369,58 @@ export const StudentProfile: React.FC = () => {
 
                 <div>
                   <label className="block font-bold text-gray-700 dark:text-gray-300 mb-1">
-                    Registered Plate Number
+                    Vehicle Plate (UK-04)
                   </label>
                   <input
                     type="text"
                     value={vehiclePlate}
                     onChange={e => setVehiclePlate(e.target.value)}
                     className="w-full rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 p-2.5 text-gray-900 dark:text-white font-mono uppercase font-bold"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-gray-700 dark:text-gray-300 mb-1">
+                    Driving License No.
+                  </label>
+                  <input
+                    type="text"
+                    value={licenseNo}
+                    onChange={e => setLicenseNo(e.target.value)}
+                    placeholder="UK04 20220012345"
+                    className="w-full rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 p-2.5 text-gray-900 dark:text-white font-mono uppercase"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-gray-700 dark:text-gray-300 mb-1">
+                    Spare Helmet Count
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="3"
+                    value={spareHelmetsCount}
+                    onChange={e => {
+                      const count = Number(e.target.value);
+                      setSpareHelmetsCount(count);
+                      setHasExtraHelmet(count > 0);
+                    }}
+                    className="w-full rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 p-2.5 text-gray-900 dark:text-white font-mono font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-gray-700 dark:text-gray-300 mb-1">
+                    Payout UPI ID (for Settlements)
+                  </label>
+                  <input
+                    type="text"
+                    value={upiId}
+                    onChange={e => setUpiId(e.target.value)}
+                    placeholder="name@okicici"
+                    className="w-full rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 p-2.5 text-gray-900 dark:text-white font-mono"
                   />
                 </div>
               </div>
@@ -319,6 +570,7 @@ export const StudentProfile: React.FC = () => {
         </div>
 
       </div>
+      )}
 
     </div>
   );

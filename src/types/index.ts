@@ -2,6 +2,12 @@ export type ThemeMode = 'light' | 'dark' | 'system';
 
 export type VehicleType = 'bike' | 'buggy' | 'car';
 
+export type UserRole = 'commuter' | 'driver' | 'guard' | 'admin';
+
+export type PaymentMethod = 'RAZORPAY' | 'UPI_DIRECT';
+export type PaymentStatus = 'PENDING' | 'UTR_SUBMITTED' | 'PAID' | 'REFUNDED';
+export type BookingStatus = 'RESERVED' | 'CONFIRMED' | 'BOARDED' | 'COMPLETED' | 'CANCELLED';
+
 export type CampusConditionMode = 'clear' | 'rain' | 'exam';
 
 export interface Ride {
@@ -10,6 +16,7 @@ export interface Ride {
   driverAvatar: string;
   driverDept: string; // e.g. "B.Tech CSE - 6th Sem"
   driverPhone: string;
+  driverUpi?: string;
   rating: number;
   vehicleType: VehicleType;
   vehicleModel: string;
@@ -29,9 +36,11 @@ export interface Ride {
 
 export interface ActiveBooking {
   bookingId: string;
+  bookingCode?: string;
   rideId: string;
   driverName: string;
   driverDept: string;
+  driverUpi?: string;
   vehicleModel: string;
   vehiclePlate: string;
   from: string;
@@ -40,8 +49,31 @@ export interface ActiveBooking {
   seatsBooked: number;
   needsHelmet?: boolean;
   priceTotal: number;
+  paymentMethod?: PaymentMethod;
+  paymentStatus?: PaymentStatus;
+  utrReference?: string;
+  razorpayOrderId?: string;
+  razorpayPaymentId?: string;
+  bookingStatus?: BookingStatus;
   status: 'confirmed' | 'in_progress' | 'completed' | 'cancelled';
   bookedAt: string;
+}
+
+export interface DriverBookingRecord {
+  id: string;
+  bookingCode: string;
+  rideId: string;
+  route: string;
+  passengerName: string;
+  passengerPhone?: string;
+  seatsBooked: number;
+  amountInr: number;
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
+  utrReference?: string;
+  pickupOtp: string;
+  bookingStatus: BookingStatus;
+  createdAt: string;
 }
 
 export type GatePassReason = 
@@ -129,6 +161,7 @@ export interface LeaderboardUser {
 export interface UserProfile {
   name: string;
   roll: string;
+  role?: UserRole;
   department: string;
   email: string;
   phone: string;
@@ -138,9 +171,12 @@ export interface UserProfile {
   onTimeGatePercent: number;
   vehicleModel: string;
   vehiclePlate: string;
+  licenseNo?: string;
   defaultParkingZone: string;
   hasExtraHelmet: boolean;
+  spareHelmetsCount?: number;
   upiId: string;
+  isVerified?: boolean;
   emergencyContact: {
     name: string;
     phone: string;

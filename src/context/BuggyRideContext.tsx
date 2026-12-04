@@ -7,6 +7,7 @@ import type {
   Buddy, 
   UserProfile, 
   ActiveBooking, 
+  DriverBookingRecord,
   LeaderboardUser,
   GatePassReason,
   CampusConditionMode
@@ -74,7 +75,12 @@ interface BuggyRideContextType {
   // Rides & Carpools
   rides: Ride[];
   activeBooking: ActiveBooking | null;
+  driverBookings: DriverBookingRecord[];
   bookRide: (rideId: string) => boolean;
+  setActiveBooking: React.Dispatch<React.SetStateAction<ActiveBooking | null>>;
+  submitBookingUtr: (bookingId: string, utrReference: string) => Promise<void>;
+  markBookingRazorpayPaid: (bookingId: string, orderId: string, paymentId: string) => Promise<void>;
+  approveDriverPayment: (bookingId: string) => Promise<void>;
   cancelBooking: () => void;
   completeRide: () => void;
   offerRide: (newRide: Omit<Ride, 'id' | 'driverName' | 'driverAvatar' | 'driverDept' | 'driverPhone' | 'rating' | 'verified' | 'availableSeats'>) => void;
@@ -235,13 +241,19 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (!profile || !active) return;
       const restoredUser: UserProfile = {
         ...INITIAL_USER,
-        name: profile.name,
-        roll: profile.roll_no,
-        department: profile.department,
-        email: profile.email,
+        name: profile.full_name || profile.name || INITIAL_USER.name,
+        roll: profile.roll_or_id || profile.roll_no || INITIAL_USER.roll,
+        role: profile.role || 'commuter',
+        department: profile.department || INITIAL_USER.department,
+        email: profile.email || data.user.email || INITIAL_USER.email,
         phone: profile.phone || INITIAL_USER.phone,
-        vehiclePlate: profile.vehicle_plate,
-        hasExtraHelmet: profile.spare_helmets > 0,
+        vehicleModel: profile.vehicle_model || INITIAL_USER.vehicleModel,
+        vehiclePlate: profile.vehicle_plate || INITIAL_USER.vehiclePlate,
+        licenseNo: profile.license_no || '',
+        upiId: profile.upi_id || INITIAL_USER.upiId,
+        spareHelmetsCount: profile.spare_helmets ?? 1,
+        hasExtraHelmet: (profile.spare_helmets ?? 0) > 0,
+        isVerified: Boolean(profile.is_verified || (profile.phone && profile.vehicle_plate && profile.upi_id)),
         avatar: profile.avatar_url || INITIAL_USER.avatar,
       };
       setUser(restoredUser);
@@ -283,13 +295,42 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const updateUserProfile = (updates: Partial<UserProfile>) => {
     setUser(prev => {
-      const updated = { ...prev, ...updates };
+      const next = { ...prev, ...updates };
+      const isVerified = Boolean(
+        next.phone?.trim() &&
+        next.vehiclePlate?.trim() &&
+        next.upiId?.trim()
+      );
+      const updated = { ...next, isVerified };
       dataService.setItem('buggyride_user', updated);
       if (currentUser) {
         setCurrentUser(updated);
         dataService.setItem('buggyride_current_user', updated);
       }
       dataService.broadcast({ type: 'USER_UPDATED', payload: updated });
+
+      if (supabase && isSupabaseConfigured && hasCloudSession) {
+        void supabase.auth.getUser().then(({ data }) => {
+          if (!data.user) return;
+          void supabase!
+            .from('profiles')
+            .update({
+              full_name: updated.name,
+              name: updated.name,
+              phone: updated.phone,
+              emergency_contact: updated.emergencyContact.phone,
+              department: updated.department,
+              vehicle_model: updated.vehicleModel,
+              vehicle_plate: updated.vehiclePlate,
+              license_no: updated.licenseNo || null,
+              upi_id: updated.upiId,
+              spare_helmets: updated.spareHelmetsCount ?? (updated.hasExtraHelmet ? 1 : 0),
+              is_verified: updated.isVerified,
+              updated_at: new Date().toISOString(),
+            })
+            .eq('id', data.user.id);
+        });
+      }
       return updated;
     });
     addToast('Profile updated successfully!', 'success');
@@ -302,6 +343,9 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const [activeBooking, setActiveBooking] = useState<ActiveBooking | null>(() => {
     return dataService.getItem<ActiveBooking | null>('buggyride_active_booking', null);
+  });
+  const [driverBookings, setDriverBookings] = useState<DriverBookingRecord[]>(() => {
+    return dataService.getItem<DriverBookingRecord[]>('buggyride_driver_bookings', []);
   });
   const cancelledPendingBookings = useRef(new Set<string>());
 
@@ -565,11 +609,14 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       return r;
     });
 
+    const bookingCode = `BR-${Math.floor(100000 + Math.random() * 900000)}`;
     const newBooking: ActiveBooking = {
       bookingId: `BK-${Math.floor(1000 + Math.random() * 9000)}`,
+      bookingCode,
       rideId: ride.id,
       driverName: ride.driverName,
       driverDept: ride.driverDept,
+      driverUpi: ride.driverUpi || 'buggyride@upi',
       vehicleModel: ride.vehicleModel,
       vehiclePlate: ride.vehiclePlate,
       from: ride.from,
@@ -578,12 +625,36 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       seatsBooked: 1,
       needsHelmet,
       priceTotal: ride.pricePerSeat,
+      paymentMethod: 'UPI_DIRECT',
+      paymentStatus: 'PENDING',
+      bookingStatus: 'RESERVED',
       status: 'confirmed',
       bookedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
 
+    const driverRecord: DriverBookingRecord = {
+      id: newBooking.bookingId,
+      bookingCode,
+      rideId: ride.id,
+      route: `${ride.from} → ${ride.to}`,
+      passengerName: user.name,
+      passengerPhone: user.phone,
+      seatsBooked: 1,
+      amountInr: ride.pricePerSeat,
+      paymentMethod: 'UPI_DIRECT',
+      paymentStatus: 'PENDING',
+      pickupOtp: startOtp,
+      bookingStatus: 'RESERVED',
+      createdAt: new Date().toISOString(),
+    };
+
     setRides(updatedRides);
     setActiveBooking(newBooking);
+    setDriverBookings(prev => {
+      const next = [driverRecord, ...prev];
+      dataService.setItem('buggyride_driver_bookings', next);
+      return next;
+    });
     dataService.setItem('buggyride_rides', updatedRides);
     dataService.setItem('buggyride_active_booking', newBooking);
     dataService.broadcast({ type: 'RIDES_UPDATED', payload: updatedRides });
@@ -620,8 +691,110 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       origin: { y: 0.7 }
     });
 
-    addToast(`Seat booked! Start OTP is ${startOtp}. Show to ${ride.driverName} on pickup.`, 'success');
+    addToast(`Seat reserved! Complete UPI or Razorpay checkout to unlock your 4-digit OTP.`, 'info');
     return true;
+  };
+
+  const submitBookingUtr = async (bookingId: string, utrReference: string) => {
+    setActiveBooking(curr => {
+      if (!curr || curr.bookingId !== bookingId) return curr;
+      const updated: ActiveBooking = {
+        ...curr,
+        paymentMethod: 'UPI_DIRECT',
+        paymentStatus: 'UTR_SUBMITTED',
+        utrReference,
+        bookingStatus: 'CONFIRMED',
+      };
+      dataService.setItem('buggyride_active_booking', updated);
+      dataService.broadcast({ type: 'BOOKING_UPDATED', payload: updated });
+      return updated;
+    });
+
+    setDriverBookings(prev => {
+      const next = prev.map(b =>
+        b.id === bookingId
+          ? { ...b, paymentMethod: 'UPI_DIRECT' as const, paymentStatus: 'UTR_SUBMITTED' as const, utrReference, bookingStatus: 'CONFIRMED' as const }
+          : b
+      );
+      dataService.setItem('buggyride_driver_bookings', next);
+      return next;
+    });
+
+    if (supabase && isSupabaseConfigured && hasCloudSession && /^[0-9a-f-]{36}$/i.test(bookingId)) {
+      await supabase.rpc('confirm_booking_payment', {
+        p_booking_id: bookingId,
+        p_method: 'UPI_DIRECT',
+        p_reference: utrReference,
+        p_verified_by_driver: false,
+      });
+    }
+    addToast(`UTR ${utrReference} submitted! Awaiting driver verification.`, 'success');
+  };
+
+  const markBookingRazorpayPaid = async (bookingId: string, orderId: string, paymentId: string) => {
+    setActiveBooking(curr => {
+      if (!curr || curr.bookingId !== bookingId) return curr;
+      const updated: ActiveBooking = {
+        ...curr,
+        paymentMethod: 'RAZORPAY',
+        paymentStatus: 'PAID',
+        razorpayOrderId: orderId,
+        razorpayPaymentId: paymentId,
+        bookingStatus: 'CONFIRMED',
+      };
+      dataService.setItem('buggyride_active_booking', updated);
+      dataService.broadcast({ type: 'BOOKING_UPDATED', payload: updated });
+      return updated;
+    });
+
+    setDriverBookings(prev => {
+      const next = prev.map(b =>
+        b.id === bookingId
+          ? { ...b, paymentMethod: 'RAZORPAY' as const, paymentStatus: 'PAID' as const, utrReference: paymentId, bookingStatus: 'CONFIRMED' as const }
+          : b
+      );
+      dataService.setItem('buggyride_driver_bookings', next);
+      return next;
+    });
+
+    if (supabase && isSupabaseConfigured && hasCloudSession && /^[0-9a-f-]{36}$/i.test(bookingId)) {
+      await supabase.rpc('confirm_booking_payment', {
+        p_booking_id: bookingId,
+        p_method: 'RAZORPAY',
+        p_reference: paymentId,
+        p_verified_by_driver: true,
+      });
+    }
+    confetti({ particleCount: 80, spread: 60, origin: { y: 0.7 } });
+    addToast('Online payment verified! Your 4-digit boarding OTP is unlocked.', 'success');
+  };
+
+  const approveDriverPayment = async (bookingId: string) => {
+    setDriverBookings(prev => {
+      const next = prev.map(b =>
+        b.id === bookingId ? { ...b, paymentStatus: 'PAID' as const, bookingStatus: 'CONFIRMED' as const } : b
+      );
+      dataService.setItem('buggyride_driver_bookings', next);
+      return next;
+    });
+
+    setActiveBooking(curr => {
+      if (!curr || curr.bookingId !== bookingId) return curr;
+      const updated: ActiveBooking = { ...curr, paymentStatus: 'PAID', bookingStatus: 'CONFIRMED' };
+      dataService.setItem('buggyride_active_booking', updated);
+      dataService.broadcast({ type: 'BOOKING_UPDATED', payload: updated });
+      return updated;
+    });
+
+    if (supabase && isSupabaseConfigured && hasCloudSession && /^[0-9a-f-]{36}$/i.test(bookingId)) {
+      await supabase.rpc('confirm_booking_payment', {
+        p_booking_id: bookingId,
+        p_method: 'UPI_DIRECT',
+        p_reference: 'DRIVER_APPROVED',
+        p_verified_by_driver: true,
+      });
+    }
+    addToast('Payment verified & approved! Passenger 4-digit OTP unlocked.', 'success');
   };
 
   const cancelBooking = () => {
@@ -1026,7 +1199,12 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         updateUserProfile,
         rides,
         activeBooking,
+        driverBookings,
         bookRide,
+        setActiveBooking,
+        submitBookingUtr,
+        markBookingRazorpayPaid,
+        approveDriverPayment,
         cancelBooking,
         completeRide,
         offerRide,

@@ -33,8 +33,8 @@ export const Exploded3DShowcase: React.FC = () => {
     },
     {
       id: '02',
-      title: '02 Spare-Helmet & 4-Digit OTP Engine',
-      desc: 'Verified student drivers, mandatory pillion helmet checks & instant UPI fuel splitting.',
+      title: '02 Verified Seat Booking & Secure UPI/Razorpay',
+      desc: 'Verified student drivers, mandatory pillion helmet checks & instant Razorpay/UPI settlements.',
       icon: ShieldCheck,
       accent: 'amber',
       zBase: 28,
