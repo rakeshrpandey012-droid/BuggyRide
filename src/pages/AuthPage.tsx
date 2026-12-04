@@ -517,7 +517,7 @@ export const AuthPage: React.FC = () => {
           className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 shadow-xs transition-all hover:border-emerald-500 dark:border-[#1F2937] dark:bg-[#111827] dark:text-gray-300"
         >
           <ArrowLeft className="h-4 w-4 text-emerald-600" />
-          <span>← Back to Home</span>
+          <span>Back to Home</span>
         </button>
 
         {/* Synced 3-Icon Theme Switcher */}
@@ -723,11 +723,11 @@ export const AuthPage: React.FC = () => {
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">
                     Login Portal:
                   </span>
-                  <div className="inline-flex flex-wrap gap-1 rounded-lg bg-gray-100 p-0.5 text-[11px] dark:bg-gray-800">
+                  <div className="inline-flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-lg bg-gray-100 p-0.5 text-[11px] dark:bg-gray-800">
                     <button
                       type="button"
                       onClick={() => setAuthRole('commuter')}
-                      className={`cursor-pointer rounded-md px-2.5 py-1 font-semibold transition-all ${
+                      className={`shrink-0 whitespace-nowrap cursor-pointer rounded-md px-2.5 py-1 font-semibold transition-all ${
                         authRole === 'commuter'
                           ? 'bg-white text-emerald-600 shadow-xs dark:bg-gray-900 dark:text-emerald-400'
                           : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'
@@ -738,7 +738,7 @@ export const AuthPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setAuthRole('driver')}
-                      className={`cursor-pointer rounded-md px-2.5 py-1 font-semibold transition-all ${
+                      className={`shrink-0 whitespace-nowrap cursor-pointer rounded-md px-2.5 py-1 font-semibold transition-all ${
                         authRole === 'driver'
                           ? 'bg-white text-indigo-600 shadow-xs dark:bg-gray-900 dark:text-indigo-400'
                           : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'
@@ -749,7 +749,7 @@ export const AuthPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setAuthRole('guard')}
-                      className={`cursor-pointer rounded-md px-2.5 py-1 font-semibold transition-all ${
+                      className={`shrink-0 whitespace-nowrap cursor-pointer rounded-md px-2.5 py-1 font-semibold transition-all ${
                         authRole === 'guard'
                           ? 'bg-white text-amber-600 shadow-xs dark:bg-gray-900 dark:text-amber-400'
                           : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'
@@ -1064,7 +1064,7 @@ export const AuthPage: React.FC = () => {
                     />
                     <div className="space-y-0.5">
                       <span className="block font-bold text-gray-900 dark:text-gray-100">
-                        🪖 I own a Bike/Car and carry a spare helmet
+                        I own a Bike/Car and carry a spare helmet
                       </span>
                       <span className="block text-[11px] text-gray-500 dark:text-gray-400">
                         Enables your account to offer rides with the &ldquo;Spare

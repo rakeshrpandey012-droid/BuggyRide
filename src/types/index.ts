@@ -32,6 +32,20 @@ export interface Ride {
   isCovered?: boolean;
   isExamPunctual?: boolean;
   notes?: string;
+  repeatDays?: string[];
+}
+
+export interface RecurringCommute {
+  id: string;
+  from: string;
+  to: string;
+  departureTime: string;
+  vehicleType: VehicleType;
+  seats: number;
+  pricePerSeat: number;
+  spareHelmet: boolean;
+  days: string[];
+  active: boolean;
 }
 
 export interface ActiveBooking {

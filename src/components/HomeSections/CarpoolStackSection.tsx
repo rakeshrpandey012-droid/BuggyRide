@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { motion, useMotionValue, useTransform } from 'framer-motion';
+import { HardHat } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { Check, RotateCcw, X } from 'lucide-react';
 import { useBuggyRide } from '../../context/useBuggyRide';
@@ -51,8 +52,8 @@ const SwipeCard: React.FC<SwipeCardProps> = ({ ride, onSwipeRight, onSwipeLeft }
         <div className="flex items-center justify-between text-xs font-mono">
           <span>{ride.time}</span>
           {ride.helmet && (
-            <span className="px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-md font-bold">
-              🪖 Helmet
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-md font-bold">
+              <HardHat className="w-3 h-3" /> Helmet
             </span>
           )}
         </div>

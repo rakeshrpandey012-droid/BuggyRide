@@ -1,24 +1,26 @@
 import React from 'react';
 import { Car, Clock, Navigation, ShieldCheck, Users, User, LogIn } from 'lucide-react';
 import { useBuggyRide } from '../context/useBuggyRide';
+import { getTranslations } from '../utils/i18n';
 
 export const MobileBottomNav: React.FC = () => {
-  const { activeTab, setActiveTab, activeGatePass, isSosActive } = useBuggyRide();
+  const { activeTab, setActiveTab, activeGatePass, isSosActive, language } = useBuggyRide();
+  const t = getTranslations(language);
 
   const items = [
-    { id: 'find-rides', label: 'Rides', icon: Car },
-    { id: 'gate-pass', label: 'GatePass', icon: Clock, badge: !!activeGatePass },
-    { id: 'guard-portal', label: 'Guard', icon: ShieldCheck },
-    { id: 'ride-buddies', label: 'Buddies', icon: Users },
-    { id: 'live-tracker', label: 'Live', icon: Navigation, alert: isSosActive },
-    { id: 'profile', label: 'Profile', icon: User },
-    { id: 'auth', label: 'Auth', icon: LogIn },
+    { id: 'find-rides', label: t.nav.rides, icon: Car },
+    { id: 'gate-pass', label: t.nav.gatePass, icon: Clock, badge: !!activeGatePass },
+    { id: 'guard-portal', label: t.nav.guardPortal.split(' ')[0], icon: ShieldCheck },
+    { id: 'ride-buddies', label: t.nav.buddies, icon: Users },
+    { id: 'live-tracker', label: t.nav.liveMap, icon: Navigation, alert: isSosActive },
+    { id: 'profile', label: t.nav.profile.split(' ')[0], icon: User },
+    { id: 'auth', label: t.nav.auth, icon: LogIn },
   ];
 
   return (
     <nav
       aria-label="Mobile Bottom Navigation"
-      className="fixed bottom-0 inset-x-0 z-40 xl:hidden bg-white/90 dark:bg-[#111827]/95 backdrop-blur-lg border-t border-[#E2E8F0] dark:border-slate-800 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(0,0,0,0.08)]"
+      className="fixed bottom-0 inset-x-0 z-40 lg:hidden bg-white/90 dark:bg-[#111827]/95 backdrop-blur-lg border-t border-[#E2E8F0] dark:border-slate-800 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(0,0,0,0.08)]"
     >
       <div className="mx-auto grid max-w-xl grid-cols-7 gap-0.5">
         {items.map((item) => {

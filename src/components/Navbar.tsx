@@ -81,27 +81,27 @@ export const Navbar: React.FC = () => {
   const chapterItems: NavItem[] = [
     {
       id: 'how-it-works',
-      label: 'How it works',
+      label: isHi ? 'कैसे काम करता है' : 'How it works',
       icon: Compass,
       anchor: 'how-it-works',
     },
-    { id: 'scenes', label: 'Scenes', icon: MapPin, anchor: 'scenes' },
+    { id: 'scenes', label: isHi ? 'दृश्य' : 'Scenes', icon: MapPin, anchor: 'scenes' },
     {
       id: 'communities',
-      label: 'Communities',
+      label: isHi ? 'समुदाय' : 'Communities',
       icon: Users,
       anchor: 'communities',
     },
-    { id: 'safety', label: 'Safety', icon: ShieldCheck, anchor: 'safety' },
-    { id: 'find-rides', label: 'Rides', icon: Car },
-    { id: 'gate-pass', label: '15-Min Pass', icon: Clock },
-    { id: 'guard-portal', label: 'Guard Portal', icon: ShieldCheck },
-    { id: 'live-tracker', label: 'Live Map', icon: Navigation },
+    { id: 'safety', label: isHi ? 'सुरक्षा' : 'Safety', icon: ShieldCheck, anchor: 'safety' },
+    { id: 'find-rides', label: isHi ? 'राइड्स' : 'Rides', icon: Car },
+    { id: 'gate-pass', label: isHi ? '15-मिनट पास' : '15-Min Pass', icon: Clock },
+    { id: 'guard-portal', label: isHi ? 'गार्ड पोर्टल' : 'Guard Portal', icon: ShieldCheck },
+    { id: 'live-tracker', label: isHi ? 'लाइव मैप' : 'Live Map', icon: Navigation },
   ];
 
   const mobileNavItems: NavItem[] = [
     ...navItems,
-    { id: 'profile', label: 'Profile & Gear', icon: User },
+    { id: 'profile', label: isHi ? 'प्रोफ़ाइल और गियर' : 'Profile & Gear', icon: User },
   ];
   const desktopNavItems = activeTab === 'home' ? chapterItems : navItems;
   const menuItems: NavItem[] =

@@ -15,16 +15,29 @@ import {
   Cloud,
   HardDrive,
   History,
+  Lock,
 } from 'lucide-react';
 
 export const GuardPortal: React.FC = () => {
   const {
+    user,
+    isAuthenticated,
+    setActiveTab,
     gatePasses,
     approveGateExit,
     confirmGuardReturn,
     isCloudLive,
     addToast,
   } = useBuggyRide();
+
+  const isGuardAuthorized =
+    isAuthenticated && (user.role === 'guard' || user.role === 'admin');
+
+  useEffect(() => {
+    if (!isGuardAuthorized) {
+      addToast('Gate Security authentication required to access Guard Portal.', 'warning');
+    }
+  }, [isGuardAuthorized, addToast]);
 
   const [lookupQuery, setLookupQuery] = useState<string>('');
   const [scannedPassId, setScannedPassId] = useState<string | null>(null);
@@ -87,6 +100,40 @@ export const GuardPortal: React.FC = () => {
     }, 800);
   };
 
+  if (!isGuardAuthorized) {
+    return (
+      <div className="mx-auto my-12 max-w-lg rounded-2xl border border-amber-300/60 bg-white/95 p-8 text-center shadow-xl dark:border-amber-800/60 dark:bg-[#111827]/95">
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-100 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400">
+          <Lock className="h-7 w-7" />
+        </div>
+        <h1 className="font-display text-xl font-extrabold text-gray-900 dark:text-white">
+          Gate Security Access Required
+        </h1>
+        <p className="mt-2 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+          The Tactical Gate Monitor is restricted to authenticated campus security
+          personnel (<code className="font-mono">role: guard</code> or{' '}
+          <code className="font-mono">admin</code>).
+        </p>
+        <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
+          <button
+            type="button"
+            onClick={() => setActiveTab('auth')}
+            className="cursor-pointer rounded-xl bg-amber-600 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-amber-700"
+          >
+            Sign In as Gate Security
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('home')}
+            className="cursor-pointer rounded-xl border border-gray-200 px-5 py-2.5 text-xs font-bold text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+          >
+            Back to Home
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-8 pb-16">
       {/* Tactical Guard Header */}
@@ -98,7 +145,7 @@ export const GuardPortal: React.FC = () => {
               <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-500" />
             </span>
             <span className="rounded border border-red-800/60 bg-red-950/60 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-red-400">
-              LIVE AIRPORT QUEUE
+              LIVE CAMPUS GATE QUEUE
             </span>
             <span className="font-mono text-xs font-bold uppercase tracking-widest text-emerald-400">
               - Tactical Gate Monitor

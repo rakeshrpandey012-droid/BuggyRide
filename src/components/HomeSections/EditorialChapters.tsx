@@ -125,7 +125,7 @@ export const EditorialChapters: React.FC = () => {
         className="relative z-10 grid scroll-mt-24 gap-6 rounded-[2rem] bg-[#111827] p-6 text-white shadow-2xl sm:p-10 lg:grid-cols-2 lg:items-center"
       >
         <div>
-          <p className="editorial-kicker">05 — TRUST &amp; SAFETY</p>
+          <p className="editorial-kicker">04 — TRUST &amp; SAFETY</p>
           <h2 className="mt-3 font-display text-3xl font-extrabold tracking-[-.05em] sm:text-5xl">
             Safety built into every trip.
           </h2>

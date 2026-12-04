@@ -339,7 +339,7 @@ export const INITIAL_LEADERBOARD: LeaderboardUser[] = [
     ecoPoints: 1140,
     onTimeGatePercent: 94,
     ridesPooled: 29,
-    badge: 'Helmet Hero 🪖',
+    badge: 'Helmet Hero',
   },
   {
     rank: 4,

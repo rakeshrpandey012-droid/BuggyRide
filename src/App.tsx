@@ -257,7 +257,7 @@ export const AppContent: React.FC = () => {
       {activeTab === 'auth' ? (
         <>
           <Suspense fallback={<PageSkeleton />}>
-            <div className="animate-page-enter pb-24">
+            <div className="animate-page-enter pb-24 lg:pb-0">
               <AuthPage />
             </div>
           </Suspense>
@@ -270,7 +270,7 @@ export const AppContent: React.FC = () => {
           <ScrollProgress />
           <Navbar />
 
-          <main className="mx-auto w-full max-w-[1440px] flex-1 px-3.5 pb-24 pt-5 sm:px-6 sm:pt-8 xl:pb-10">
+          <main className="mx-auto w-full max-w-[1440px] flex-1 px-3.5 pb-24 pt-5 sm:px-6 sm:pt-8 lg:pb-10">
             <Suspense fallback={<PageSkeleton />}>
               {isHydrating ? (
                 <PageSkeleton />

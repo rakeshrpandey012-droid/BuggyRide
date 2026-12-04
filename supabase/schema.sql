@@ -896,11 +896,41 @@ grant select, insert, update, delete on public.profiles, public.rides,
   public.gate_passes, public.buddy_messages, public.sos_alerts to authenticated;
 grant select on public.ride_bookings, public.gate_audit_logs to authenticated;
 
+create table if not exists public.ride_locations (
+  ride_id uuid primary key references public.rides(id) on delete cascade,
+  driver_id text not null,
+  lat double precision not null,
+  lng double precision not null,
+  heading real not null default 0,
+  speed real not null default 0,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.ride_locations enable row level security;
+
+drop policy if exists "Authenticated campus members read live ride locations" on public.ride_locations;
+create policy "Authenticated campus members read live ride locations"
+  on public.ride_locations for select to authenticated
+  using (true);
+
+drop policy if exists "Drivers upsert their own live ride location" on public.ride_locations;
+create policy "Drivers upsert their own live ride location"
+  on public.ride_locations for insert to authenticated
+  with check (driver_id = auth.uid()::text or public.is_campus_staff());
+
+drop policy if exists "Drivers update their own live ride location" on public.ride_locations;
+create policy "Drivers update their own live ride location"
+  on public.ride_locations for update to authenticated
+  using (driver_id = auth.uid()::text or public.is_campus_staff())
+  with check (driver_id = auth.uid()::text or public.is_campus_staff());
+
+grant select, insert, update on public.ride_locations to authenticated;
+
 do $$
 declare
   table_name text;
 begin
-  foreach table_name in array array['rides', 'ride_bookings', 'gate_passes', 'gate_audit_logs', 'buddy_messages', 'sos_alerts']
+  foreach table_name in array array['rides', 'ride_bookings', 'gate_passes', 'gate_audit_logs', 'buddy_messages', 'sos_alerts', 'ride_locations']
   loop
     if not exists (
       select 1

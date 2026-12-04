@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useBuggyRide } from '../context/useBuggyRide';
 import { CAMPUS_CONFIG } from '../config/campusConfig';
 import { calculateFairFuelCapInr, estimateHaldwaniDetourKm } from '../utils/geoFence';
 import type { VehicleType } from '../types';
+import { getTranslations } from '../utils/i18n';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   PlusCircle,
@@ -16,10 +18,13 @@ import {
   AlertCircle,
   IndianRupee,
   Copy,
+  HardHat,
+  Lock,
   X,
 } from 'lucide-react';
 import { Tilt3DCard } from '../components/Tilt3DCard';
 import { BookingCheckoutModal } from '../components/BookingCheckoutModal';
+import { RideRatingModal } from '../components/RideRatingModal';
 
 interface QuickRideSearch {
   from: string;
@@ -86,8 +91,10 @@ export const FindAndOfferRides: React.FC = () => {
     user,
     campusCondition,
     setCampusCondition,
+    language,
     addToast,
   } = useBuggyRide();
+  const t = getTranslations(language);
 
   const [upiSplitContext, setUpiSplitContext] = useState<{
     driverName: string;
@@ -97,6 +104,18 @@ export const FindAndOfferRides: React.FC = () => {
   } | null>(null);
   const [splitRiders, setSplitRiders] = useState<number>(2);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState<boolean>(false);
+  const [ratingPrompt, setRatingPrompt] = useState<{
+    driverName: string;
+    route: string;
+  } | null>(null);
+  const [repeatSchedule, setRepeatSchedule] = useState<boolean>(false);
+  const [repeatDays, setRepeatDays] = useState<string[]>([
+    'Mon',
+    'Tue',
+    'Wed',
+    'Thu',
+    'Fri',
+  ]);
   const [brokenAvatars, setBrokenAvatars] = useState<Record<string, boolean>>({});
 
   const [quickSearch] = useState(readQuickRideSearch);
@@ -140,8 +159,36 @@ export const FindAndOfferRides: React.FC = () => {
       totalSeats: Number(newSeats),
       spareHelmetIncluded: newSpareHelmet,
       pricePerSeat: cappedPrice,
-      notes: newNotes,
+      notes: repeatSchedule
+        ? `${newNotes} [Repeats: ${repeatDays.join(', ')}]`
+        : newNotes,
+      repeatDays: repeatSchedule ? repeatDays : undefined,
     });
+    if (repeatSchedule && repeatDays.length > 0) {
+      try {
+        const existing = JSON.parse(
+          window.localStorage.getItem('buggyride_recurring_commutes') || '[]'
+        ) as unknown[];
+        const nextEntry = {
+          id: `RC-${Date.now()}`,
+          from: newFrom,
+          to: newTo,
+          departureTime,
+          vehicleType: newVehicleType,
+          seats: Number(newSeats),
+          pricePerSeat: cappedPrice,
+          spareHelmet: newSpareHelmet,
+          days: repeatDays,
+          active: true,
+        };
+        window.localStorage.setItem(
+          'buggyride_recurring_commutes',
+          JSON.stringify([nextEntry, ...(Array.isArray(existing) ? existing : [])].slice(0, 6))
+        );
+      } catch {
+        // Ignore storage errors
+      }
+    }
     if (Number(newPrice) > fairCap) {
       addToast(
         `Fuel split capped at ₹${fairCap}/seat per campus fair-sharing guardrail.`,
@@ -157,11 +204,10 @@ export const FindAndOfferRides: React.FC = () => {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="font-display text-2xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC] sm:text-3xl">
-            Campus Rides &amp; Carpool Network
+            {t.pages.ridesTitle}
           </h1>
           <p className="text-xs text-gray-500 dark:text-gray-400 sm:text-sm">
-            {CAMPUS_CONFIG.universityName} verified student ride pooling &amp; official
-            campus e-buggy shuttles.
+            {t.pages.ridesSubtitle}
           </p>
           {quickSearch && (
             <p className="mt-2 inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/5 px-3 py-1.5 text-[10px] font-semibold text-emerald-800 dark:text-emerald-300">
@@ -190,7 +236,7 @@ export const FindAndOfferRides: React.FC = () => {
             className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-4 py-2.5 text-xs font-bold text-amber-800 transition-all hover:bg-amber-500/25 dark:text-amber-300 sm:text-sm"
           >
             <IndianRupee className="h-4 w-4" />
-            <span>UPI Split QR</span>
+            <span>{t.pages.upiSplitQr}</span>
           </button>
 
           <button
@@ -199,7 +245,7 @@ export const FindAndOfferRides: React.FC = () => {
             className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-emerald-600/20 transition-all hover:bg-emerald-700 sm:text-sm"
           >
             <PlusCircle className="h-4 w-4" />
-            <span>Offer a Ride</span>
+            <span>{t.pages.offerRide}</span>
           </button>
         </div>
       </div>
@@ -211,7 +257,7 @@ export const FindAndOfferRides: React.FC = () => {
           <span>Campus Commute Mode:</span>
         </div>
 
-        <div className="no-scrollbar flex w-full items-center gap-2 overflow-x-auto pb-1 md:w-auto md:pb-0">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setCampusCondition('clear')}
@@ -260,7 +306,8 @@ export const FindAndOfferRides: React.FC = () => {
                 : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400'
             }`}
           >
-            <span>🪖 Spare Helmet Only</span>
+            <HardHat className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+            <span>Spare Helmet Only</span>
           </button>
         </div>
       </div>
@@ -348,8 +395,8 @@ export const FindAndOfferRides: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex flex-col justify-between gap-3 border-t border-gray-100 pt-2 dark:border-gray-800 sm:flex-row sm:items-center">
-              <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-2 dark:border-gray-800">
+              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                 {[
                   { id: 'All', label: 'All Vehicles' },
                   { id: 'bike', label: 'Bike / Two-Wheeler' },
@@ -372,7 +419,7 @@ export const FindAndOfferRides: React.FC = () => {
                 ))}
               </div>
 
-              <label className="flex cursor-pointer select-none items-center gap-2">
+              <label className="flex shrink-0 cursor-pointer select-none items-center gap-2">
                 <input
                   type="checkbox"
                   checked={spareHelmetOnly}
@@ -380,8 +427,9 @@ export const FindAndOfferRides: React.FC = () => {
                   className="peer sr-only"
                 />
                 <div className="peer relative h-5 w-9 rounded-full bg-gray-300 after:absolute after:left-[2px] after:top-[2px] after:h-4 after:w-4 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:bg-emerald-600 peer-checked:after:translate-x-full peer-checked:after:border-white peer-focus:outline-none dark:border-gray-600 dark:bg-gray-700" />
-                <span className="flex items-center gap-1 text-xs font-semibold text-gray-700 dark:text-gray-300">
-                  🪖 Spare Helmet Only
+                <span className="flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-gray-700 dark:text-gray-300">
+                  <HardHat className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <span>Spare Helmet Only</span>
                 </span>
               </label>
             </div>
@@ -501,7 +549,8 @@ export const FindAndOfferRides: React.FC = () => {
                                   <span className="absolute inline-flex h-full w-full animate-custom-ping rounded-full bg-emerald-500 opacity-75" />
                                   <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" />
                                 </span>
-                                <span>🪖 Spare Helmet ✓</span>
+                                <HardHat className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                                <span>Spare Helmet ✓</span>
                               </span>
                             )}
                           </div>
@@ -623,17 +672,34 @@ export const FindAndOfferRides: React.FC = () => {
 
             {activeBooking ? (
               <div className="space-y-4">
-                <div className="space-y-1 rounded-xl border border-emerald-400/50 bg-emerald-50 p-4 text-center shadow-[0_0_24px_rgba(16,185,129,0.22)] dark:border-emerald-500/40 dark:bg-emerald-950/40">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                    Pickup Verification Start OTP
-                  </span>
-                  <div className="font-mono text-3xl font-extrabold tracking-widest text-emerald-700 drop-shadow-[0_0_10px_rgba(16,185,129,0.35)] dark:text-emerald-300">
-                    {activeBooking.startOtp}
+                {activeBooking.paymentStatus === 'PAID' ? (
+                  <div className="space-y-1 rounded-xl border border-emerald-400/50 bg-emerald-50 p-4 text-center shadow-[0_0_24px_rgba(16,185,129,0.22)] dark:border-emerald-500/40 dark:bg-emerald-950/40">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                      Pickup Verification Start OTP
+                    </span>
+                    <div className="font-mono text-3xl font-extrabold tracking-widest text-emerald-700 drop-shadow-[0_0_10px_rgba(16,185,129,0.35)] dark:text-emerald-300">
+                      {activeBooking.startOtp}
+                    </div>
+                    <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                      Share this 4-digit OTP with {activeBooking.driverName} before starting.
+                    </p>
                   </div>
-                  <p className="text-[11px] text-gray-500 dark:text-gray-400">
-                    Share this 4-digit OTP with {activeBooking.driverName} before starting.
-                  </p>
-                </div>
+                ) : (
+                  <div className="space-y-2 rounded-xl border border-amber-400/50 bg-amber-50/90 p-4 text-center dark:border-amber-500/40 dark:bg-amber-950/30">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                      <Lock className="h-3.5 w-3.5" />
+                      Start OTP Locked Until Payment Verified
+                    </span>
+                    <div className="font-mono text-3xl font-extrabold tracking-widest text-amber-700/70 select-none dark:text-amber-300/70">
+                      • • • •
+                    </div>
+                    <p className="text-[11px] text-amber-800/80 dark:text-amber-200/80">
+                      {activeBooking.paymentStatus === 'UTR_SUBMITTED'
+                        ? 'UTR submitted. Waiting for driver verification to unlock your 4-digit boarding OTP.'
+                        : 'Complete Razorpay checkout or submit your UPI UTR below to unlock your boarding OTP.'}
+                    </p>
+                  </div>
+                )}
 
                 <div className="space-y-2 text-xs">
                   <div className="flex justify-between border-b border-gray-100 py-1 dark:border-gray-800">
@@ -678,7 +744,14 @@ export const FindAndOfferRides: React.FC = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={completeRide}
+                    onClick={() => {
+                      const info = {
+                        driverName: activeBooking.driverName,
+                        route: `${activeBooking.from} → ${activeBooking.to}`,
+                      };
+                      completeRide();
+                      setRatingPrompt(info);
+                    }}
                     className="cursor-pointer rounded-xl bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-emerald-700"
                   >
                     Mark Done ✓
@@ -747,14 +820,25 @@ export const FindAndOfferRides: React.FC = () => {
         onClose={() => setIsCheckoutOpen(false)}
       />
 
+      <RideRatingModal
+        isOpen={Boolean(ratingPrompt)}
+        driverName={ratingPrompt?.driverName || ''}
+        route={ratingPrompt?.route || ''}
+        onClose={() => setRatingPrompt(null)}
+      />
+
       {/* UPI Fuel Cost Splitter QR Modal */}
-      {upiSplitContext && (() => {
+      {upiSplitContext && typeof document !== 'undefined' && createPortal((() => {
         const totalPoolFare = upiSplitContext.farePerPerson * Math.max(1, upiSplitContext.seatsTotal);
         const perRiderShare = Math.max(10, Math.round(totalPoolFare / Math.max(1, splitRiders)));
         const upiUri = `upi://pay?pa=${encodeURIComponent(user.upiId || 'buggyride@upi')}&pn=${encodeURIComponent(upiSplitContext.driverName)}&am=${perRiderShare}&cu=INR&tn=${encodeURIComponent('BuggyRide Campus Fuel Split')}`;
         return (
-          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-            <div className="bg-white/95 dark:bg-[#111827]/95 backdrop-blur-xl border border-[#E2E8F0] dark:border-slate-800 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-6 shadow-2xl relative animate-modal-in space-y-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto bg-black/60 backdrop-blur-sm animate-fade-in"
+          >
+            <div className="bg-white/95 dark:bg-[#111827]/95 backdrop-blur-xl border border-[#E2E8F0] dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl relative animate-modal-in space-y-4 my-auto">
               <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800">
                 <div className="flex items-center gap-2">
                   <span className="p-2 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600">
@@ -846,12 +930,16 @@ export const FindAndOfferRides: React.FC = () => {
             </div>
           </div>
         );
-      })()}
+      })(), document.body)}
 
-      {/* Offer a Ride Modal (Mobile bottom-sheet on <640px, centered glass modal on desktop) */}
-      {isOfferModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white/95 dark:bg-[#111827]/95 backdrop-blur-xl border border-[#E2E8F0] dark:border-slate-800 rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-6 shadow-2xl relative animate-modal-in max-h-[90vh] overflow-y-auto">
+      {/* Offer a Ride Modal (Centered portal dialog) */}
+      {isOfferModalOpen && typeof document !== 'undefined' && createPortal(
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto bg-black/60 backdrop-blur-sm animate-fade-in"
+        >
+          <div className="bg-white/95 dark:bg-[#111827]/95 backdrop-blur-xl border border-[#E2E8F0] dark:border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative animate-modal-in max-h-[90vh] overflow-y-auto my-auto">
             <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800 mb-4">
               <h3 className="font-display font-bold text-lg text-gray-900 dark:text-white">
                 Offer a Campus Ride
@@ -996,6 +1084,47 @@ export const FindAndOfferRides: React.FC = () => {
                 </div>
               </div>
 
+              <div className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 dark:border-indigo-800/50 dark:bg-indigo-950/30">
+                <label className="flex cursor-pointer items-center justify-between gap-2">
+                  <span className="font-semibold text-indigo-900 dark:text-indigo-200">
+                    Repeat Schedule (Daily Commute)
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={repeatSchedule}
+                    onChange={(e) => setRepeatSchedule(e.target.checked)}
+                    className="h-4 w-4 rounded text-indigo-600 focus:ring-indigo-500"
+                  />
+                </label>
+                {repeatSchedule && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => {
+                      const active = repeatDays.includes(day);
+                      return (
+                        <button
+                          key={day}
+                          type="button"
+                          onClick={() =>
+                            setRepeatDays((prev) =>
+                              prev.includes(day)
+                                ? prev.filter((d) => d !== day)
+                                : [...prev, day]
+                            )
+                          }
+                          className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                            active
+                              ? 'bg-indigo-600 text-white'
+                              : 'bg-white text-gray-600 dark:bg-gray-800 dark:text-gray-300'
+                          }`}
+                        >
+                          {day}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
               <label className="flex items-center gap-2 p-3 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/50 rounded-xl cursor-pointer">
                 <input
                   type="checkbox"
@@ -1003,8 +1132,9 @@ export const FindAndOfferRides: React.FC = () => {
                   onChange={e => setNewSpareHelmet(e.target.checked)}
                   className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
                 />
-                <span className="font-semibold text-emerald-900 dark:text-emerald-300">
-                  🪖 I am providing a certified spare helmet for the pillion / co-rider
+                <span className="flex items-center gap-1.5 font-semibold text-emerald-900 dark:text-emerald-300">
+                  <HardHat className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                  <span>I am providing a certified spare helmet for the pillion / co-rider</span>
                 </span>
               </label>
 
@@ -1025,7 +1155,8 @@ export const FindAndOfferRides: React.FC = () => {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
     </div>

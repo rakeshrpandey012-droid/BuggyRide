@@ -1,6 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useBuggyRide } from '../context/useBuggyRide';
 import { CAMPUS_CONFIG } from '../config/campusConfig';
+import { getTranslations } from '../utils/i18n';
+import { broadcastDriverLocation } from '../services/liveTrackingService';
+import { calculateDistanceMeters } from '../utils/geoFence';
+import { isDemoModeEnabled } from '../utils/demoMode';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   Navigation,
@@ -18,11 +22,21 @@ import { SosEmergencyModal } from '../components/ToastAndModals';
 import { HaldwaniCampusMap } from '../components/HaldwaniCampusMap';
 
 export const LiveTrackerSafety: React.FC = () => {
-  const { isSosActive } = useBuggyRide();
+  const { isSosActive, language, activeBooking, user, addToast } = useBuggyRide();
+  const t = getTranslations(language);
+  const demoEnabled = isDemoModeEnabled();
+  const activeRideId = activeBooking?.rideId || 'live-campus-corridor';
 
   const [isSosModalOpen, setIsSosModalOpen] = useState<boolean>(false);
 
+  const [isGpsLive, setIsGpsLive] = useState<boolean>(false);
   const [isSimulating, setIsSimulating] = useState<boolean>(false);
+  const [livePosition, setLivePosition] = useState<{
+    lat: number;
+    lng: number;
+    heading?: number;
+  } | null>(null);
+  const lastBroadcastRef = useRef<number>(0);
   const [tripProgress, setTripProgress] = useState<number>(35);
   const [etaMinutes, setEtaMinutes] = useState<number>(14);
   const [distanceRemainingKm, setDistanceRemainingKm] = useState<number>(6.2);
@@ -35,6 +49,55 @@ export const LiveTrackerSafety: React.FC = () => {
   const [activeInsightTab, setActiveInsightTab] = useState<'forecast' | 'routes'>(
     'forecast'
   );
+
+  useEffect(() => {
+    if (!isGpsLive) return;
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      return;
+    }
+
+    const watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        const { latitude, longitude, heading, speed } = pos.coords;
+        const safeHeading = typeof heading === 'number' && !Number.isNaN(heading) ? heading : 0;
+        const safeSpeed = typeof speed === 'number' && !Number.isNaN(speed) ? speed : 0;
+
+        setLivePosition({ lat: latitude, lng: longitude, heading: safeHeading });
+
+        // Compute distance to Tikonia Chouraha / Haldwani destination
+        const remMeters = calculateDistanceMeters(latitude, longitude, 29.2183, 79.513);
+        const remKm = Math.max(0.1, Number((remMeters / 1000).toFixed(1)));
+        setDistanceRemainingKm(remKm);
+        setEtaMinutes(Math.max(1, Math.round(remKm * 2.2)));
+        setTripProgress(
+          Math.min(100, Math.max(5, Math.round((1 - remKm / Math.max(1, distanceKm)) * 100)))
+        );
+
+        const nowMs = Date.now();
+        if (nowMs - lastBroadcastRef.current >= 3500) {
+          lastBroadcastRef.current = nowMs;
+          void broadcastDriverLocation({
+            rideId: activeRideId,
+            driverId: user.roll,
+            lat: latitude,
+            lng: longitude,
+            heading: safeHeading,
+            speed: safeSpeed,
+            updatedAt: new Date(nowMs).toISOString(),
+          });
+        }
+      },
+      (err) => {
+        addToast(`GPS stream error: ${err.message}`, 'warning');
+        setIsGpsLive(false);
+      },
+      { enableHighAccuracy: true, maximumAge: 3000, timeout: 10000 }
+    );
+
+    return () => {
+      navigator.geolocation.clearWatch(watchId);
+    };
+  }, [isGpsLive, activeRideId, user.roll, distanceKm, addToast]);
 
   useEffect(() => {
     if (!isSimulating) return;
@@ -107,7 +170,7 @@ export const LiveTrackerSafety: React.FC = () => {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="font-display text-2xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC] sm:text-3xl">
-            Live GPS Route Tracker &amp; AI Commute Insights
+            {t.pages.liveTrackerTitle}
           </h1>
           <p className="text-xs text-gray-500 dark:text-gray-400 sm:text-sm">
             Real-time route telemetry, AI gate congestion forecasts, and automatic fair
@@ -190,24 +253,38 @@ export const LiveTrackerSafety: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={handleToggleSimulation}
-            className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl bg-emerald-600 px-4 text-xs font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-emerald-700 active:scale-[0.97]"
+            onClick={() => {
+              setIsSimulating(false);
+              if (!isGpsLive && (typeof navigator === 'undefined' || !navigator.geolocation)) {
+                addToast('Geolocation is not supported in this browser.', 'warning');
+                return;
+              }
+              setIsGpsLive((prev) => !prev);
+            }}
+            className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-4 text-xs font-bold text-white shadow-sm transition hover:-translate-y-0.5 active:scale-[0.97] ${
+              isGpsLive
+                ? 'bg-red-600 hover:bg-red-700'
+                : 'bg-emerald-600 hover:bg-emerald-700'
+            }`}
           >
-            {isSimulating ? (
-              <Pause className="h-4 w-4" />
-            ) : (
-              <Play className="h-4 w-4" />
-            )}
-            {isSimulating
-              ? 'Pause trip'
-              : tripProgress >= 100
-                ? 'Run again'
-                : 'Start trip'}
+            {isGpsLive ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+            {isGpsLive ? t.common.stopTrip : t.common.startTrip}
           </button>
+          {demoEnabled && (
+            <button
+              type="button"
+              onClick={handleToggleSimulation}
+              className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-amber-400/50 bg-amber-50 px-3 text-xs font-bold text-amber-800 transition hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200"
+            >
+              {isSimulating ? 'Pause GPS Demo' : 'Simulate GPS Demo'}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
+              setIsGpsLive(false);
               setIsSimulating(false);
+              setLivePosition(null);
               setTripProgress(0);
               setEtaMinutes(Math.max(1, Math.round(distanceKm * 2.2)));
               setDistanceRemainingKm(distanceKm);
@@ -367,7 +444,9 @@ export const LiveTrackerSafety: React.FC = () => {
             <HaldwaniCampusMap
               initialMode="city"
               height="420px"
-              showSimControls={true}
+              showSimControls={demoEnabled}
+              activeRideId={activeRideId}
+              livePosition={livePosition}
             />
           </div>
         </div>

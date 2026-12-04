@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   Sparkles,
   Info,
+  HardHat,
 } from 'lucide-react';
 
 const DEFAULT_AVATAR =
@@ -331,8 +332,8 @@ export const RideBuddies: React.FC = () => {
 
                   <div className="flex items-center gap-2">
                     {selectedBuddy.hasExtraHelmet && (
-                      <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                        🪖 Extra Helmet Ready
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                        <HardHat className="h-3 w-3" /> Extra Helmet Ready
                       </span>
                     )}
                   </div>

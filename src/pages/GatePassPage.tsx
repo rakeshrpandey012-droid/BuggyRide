@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useBuggyRide } from '../context/useBuggyRide';
 import { CAMPUS_CONFIG } from '../config/campusConfig';
 import { calculateDistanceMeters } from '../utils/geoFence';
+import { isDemoModeEnabled } from '../utils/demoMode';
+import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
 import type { GatePassReason, GatePass } from '../types';
 import { QRCodeSVG } from 'qrcode.react';
 import {
@@ -122,7 +124,7 @@ export const GatePassPage: React.FC = () => {
 
   const isWithinFence = distanceMeters <= (currentGate.radiusMeters || 80);
 
-  const handleGeneratePass = (e: React.FormEvent) => {
+  const handleGeneratePass = async (e: React.FormEvent) => {
     e.preventDefault();
     if (activeGatePass) {
       addToast(
@@ -131,6 +133,36 @@ export const GatePassPage: React.FC = () => {
       );
       return;
     }
+
+    if (!indoorOverride && isSupabaseConfigured && supabase && navigator.geolocation) {
+      try {
+        const coords = await new Promise<GeolocationCoordinates>((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(
+            (pos) => resolve(pos.coords),
+            reject,
+            { enableHighAccuracy: true, timeout: 8000 }
+          );
+        });
+        const { data, error } = await supabase.functions.invoke('verify-gate-geofence', {
+          body: {
+            lat: coords.latitude,
+            lng: coords.longitude,
+            gateLat: currentGate.lat,
+            gateLng: currentGate.lng,
+          },
+        });
+        if (!error && data && data.allowed === false) {
+          addToast(
+            `Outside 120m campus gate perimeter (${data.distanceMeters}m away).`,
+            'error'
+          );
+          return;
+        }
+      } catch {
+        // Fallback to client geo-fence state if edge function or GPS is unavailable
+      }
+    }
+
     createGatePass(reason, currentGate.parkingZone, vehiclePlate, currentGate.id);
   };
 
@@ -318,7 +350,7 @@ export const GatePassPage: React.FC = () => {
                           : 'border-gray-200 text-gray-700 hover:border-gray-300 dark:border-gray-800 dark:text-gray-300 dark:hover:border-gray-700'
                       }`}
                     >
-                      {r === 'Forgot Helmet on Bike' && '🪖 '}
+                      {r === 'Forgot Helmet on Bike' && '• '}
                       {r === 'Left Bag/Laptop in Parking' && '💼 '}
                       {r === 'Vehicle Document Check' && '📄 '}
                       {r === 'Other' && '⚡ '}
@@ -364,18 +396,20 @@ export const GatePassPage: React.FC = () => {
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-gray-500 dark:text-gray-400">
                   <span>Proximity checked to {currentGate.name}</span>
 
-                  <label className="flex cursor-pointer select-none items-center gap-1.5 font-semibold text-gray-700 dark:text-gray-300">
-                    <input
-                      type="checkbox"
-                      checked={indoorOverride}
-                      onChange={(e) => {
-                        setIndoorOverride(e.target.checked);
-                        if (e.target.checked) setDistanceMeters(42);
-                      }}
-                      className="h-3.5 w-3.5 rounded text-emerald-600 focus:ring-emerald-500"
-                    />
-                    <span>Indoor / Demo Viva Override</span>
-                  </label>
+                  {isDemoModeEnabled() && (
+                    <label className="flex cursor-pointer select-none items-center gap-1.5 font-semibold text-gray-700 dark:text-gray-300">
+                      <input
+                        type="checkbox"
+                        checked={indoorOverride}
+                        onChange={(e) => {
+                          setIndoorOverride(e.target.checked);
+                          if (e.target.checked) setDistanceMeters(42);
+                        }}
+                        className="h-3.5 w-3.5 rounded text-emerald-600 focus:ring-emerald-500"
+                      />
+                      <span>Indoor / Demo Viva Override</span>
+                    </label>
+                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 pt-1">

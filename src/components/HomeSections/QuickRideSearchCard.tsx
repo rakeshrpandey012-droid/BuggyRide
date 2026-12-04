@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { LocateFixed, MapPin, Search } from 'lucide-react';
 import { useBuggyRide } from '../../context/useBuggyRide';
+import { searchHaldwaniPlaces, type PlaceSuggestion } from '../../services/mapService';
 
 const POPULAR_STOPS = [
   'Amrapali University',
@@ -16,6 +17,22 @@ export const QuickRideSearchCard: React.FC = () => {
   const [to, setTo] = useState('');
   const [leaveBy, setLeaveBy] = useState('');
   const [vehicle, setVehicle] = useState('All');
+  const [fromSuggestions, setFromSuggestions] = useState<PlaceSuggestion[]>([]);
+  const [toSuggestions, setToSuggestions] = useState<PlaceSuggestion[]>([]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void searchHaldwaniPlaces(from).then(setFromSuggestions);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [from]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void searchHaldwaniPlaces(to).then(setToSuggestions);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [to]);
 
   const useLiveLocation = () => {
     if (!navigator.geolocation) {
@@ -47,23 +64,57 @@ export const QuickRideSearchCard: React.FC = () => {
   return (
     <form onSubmit={findRides} className="hero-stagger space-y-4 rounded-2xl border border-white/15 bg-[#111827]/90 p-4 shadow-xl backdrop-blur-xl sm:p-5">
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="min-w-0 text-left">
+        <div className="relative min-w-0 text-left">
           <span className="mb-1.5 block font-mono text-[9px] font-bold tracking-[.16em] text-amber-300">FROM</span>
           <span className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2">
             <MapPin className="h-4 w-4 shrink-0 text-emerald-300" />
             <input value={from} onChange={event => setFrom(event.target.value)} placeholder="Pickup point" className="min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-slate-400" />
           </span>
+          {fromSuggestions.length > 0 && (
+            <div className="absolute left-0 right-0 top-[62px] z-30 max-h-40 overflow-y-auto rounded-xl border border-white/15 bg-[#0F172A] p-1 shadow-xl">
+              {fromSuggestions.map((s) => (
+                <button
+                  key={`${s.label}-${s.lat}`}
+                  type="button"
+                  onClick={() => {
+                    setFrom(s.label);
+                    setFromSuggestions([]);
+                  }}
+                  className="block w-full truncate rounded-lg px-2.5 py-1.5 text-left text-[11px] text-slate-200 hover:bg-emerald-500/20"
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          )}
           <button type="button" onClick={useLiveLocation} className="mt-1.5 inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-300 transition hover:text-emerald-200">
             <LocateFixed className="h-3 w-3" /> Use live GPS
           </button>
-        </label>
-        <label className="min-w-0 text-left">
+        </div>
+        <div className="relative min-w-0 text-left">
           <span className="mb-1.5 block font-mono text-[9px] font-bold tracking-[.16em] text-amber-300">TO</span>
           <span className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2">
             <MapPin className="h-4 w-4 shrink-0 text-rose-300" />
             <input value={to} onChange={event => setTo(event.target.value)} placeholder="Destination" className="min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-slate-400" />
           </span>
-        </label>
+          {toSuggestions.length > 0 && (
+            <div className="absolute left-0 right-0 top-[62px] z-30 max-h-40 overflow-y-auto rounded-xl border border-white/15 bg-[#0F172A] p-1 shadow-xl">
+              {toSuggestions.map((s) => (
+                <button
+                  key={`${s.label}-${s.lat}`}
+                  type="button"
+                  onClick={() => {
+                    setTo(s.label);
+                    setToSuggestions([]);
+                  }}
+                  className="block w-full truncate rounded-lg px-2.5 py-1.5 text-left text-[11px] text-slate-200 hover:bg-emerald-500/20"
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="flex flex-wrap items-end gap-3">

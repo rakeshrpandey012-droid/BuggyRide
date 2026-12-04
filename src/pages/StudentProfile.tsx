@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useBuggyRide } from '../context/useBuggyRide';
+import type { RecurringCommute } from '../types';
 import { Tilt3DCard } from '../components/Tilt3DCard';
 import {
   ShieldCheck,
@@ -11,6 +12,7 @@ import {
   IndianRupee,
   CheckCircle2,
   Wallet,
+  HardHat,
 } from 'lucide-react';
 
 const DEFAULT_AVATAR =
@@ -22,9 +24,21 @@ export const StudentProfile: React.FC = () => {
     updateUserProfile,
     leaderboard,
     rides,
+    offerRide,
     driverBookings,
     approveDriverPayment,
   } = useBuggyRide();
+
+  const [recurringCommutes] = useState<RecurringCommute[]>(() => {
+    try {
+      const raw = window.localStorage.getItem('buggyride_recurring_commutes');
+      if (!raw) return [];
+      const parsed = JSON.parse(raw) as RecurringCommute[];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
 
   const [profileTab, setProfileTab] = useState<'profile' | 'fleet'>('profile');
 
@@ -81,15 +95,18 @@ export const StudentProfile: React.FC = () => {
       r.driverName === user.name ||
       r.driverName.includes(user.name.split(' ')[0])
   );
+  const externalDriverBookings = driverBookings.filter(
+    (b) => b.passengerName.trim().toLowerCase() !== user.name.trim().toLowerCase()
+  );
   const totalSeatsFilled =
     hostedRides.reduce(
       (acc, r) => acc + Math.max(0, r.totalSeats - r.availableSeats),
       0
-    ) + driverBookings.length;
-  const verifiedEarningsInr = driverBookings
+    ) + externalDriverBookings.length;
+  const verifiedEarningsInr = externalDriverBookings
     .filter((b) => b.paymentStatus === 'PAID')
     .reduce((sum, b) => sum + b.amountInr, 0);
-  const pendingPayoutsInr = driverBookings
+  const pendingPayoutsInr = externalDriverBookings
     .filter(
       (b) => b.paymentStatus === 'UTR_SUBMITTED' || b.paymentStatus === 'PENDING'
     )
@@ -195,18 +212,18 @@ export const StudentProfile: React.FC = () => {
                 Driver Bookings Drawer &amp; UTR Payment Verification
               </h2>
               <span className="font-mono text-xs text-gray-400">
-                {driverBookings.length} booking(s)
+                {externalDriverBookings.length} booking(s)
               </span>
             </div>
 
-            {driverBookings.length === 0 ? (
+            {externalDriverBookings.length === 0 ? (
               <p className="py-8 text-center text-xs text-gray-500 dark:text-gray-400">
-                No incoming passenger bookings yet. Book or host a ride on the Rides tab
-                to test live UTR &amp; Razorpay verification.
+                No incoming passenger bookings yet. Offer a ride on the Rides tab so peers
+                can book and submit UTR / Razorpay payments.
               </p>
             ) : (
               <div className="space-y-3">
-                {driverBookings.map((booking) => (
+                {externalDriverBookings.map((booking) => (
                   <div
                     key={booking.id}
                     className="flex flex-col justify-between gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-800/50 sm:flex-row sm:items-center"
@@ -363,8 +380,9 @@ export const StudentProfile: React.FC = () => {
                       : 'border-gray-200 bg-gray-100 text-gray-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400'
                   }`}
                 >
-                  <span>
-                    🪖 Spare Helmet: {hasExtraHelmet ? '1 Ready ✓' : '0 (Off)'}
+                  <span className="inline-flex items-center gap-1.5">
+                    <HardHat className="h-3.5 w-3.5" />
+                    Spare Helmet: {hasExtraHelmet ? '1 Ready ✓' : '0 (Off)'}
                   </span>
                 </button>
               </div>
@@ -540,8 +558,9 @@ export const StudentProfile: React.FC = () => {
                     className="mt-0.5 h-4 w-4 rounded text-emerald-600 focus:ring-emerald-500"
                   />
                   <div className="space-y-0.5">
-                    <span className="block font-bold text-emerald-950 dark:text-emerald-200">
-                      🪖 I carry an extra certified helmet for pillion riders
+                    <span className="flex items-center gap-1.5 font-bold text-emerald-950 dark:text-emerald-200">
+                      <HardHat className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                      I carry an extra certified helmet for pillion riders
                     </span>
                     <span className="block text-[11px] leading-relaxed text-emerald-800/80 dark:text-emerald-300/80">
                       Automatically flags your offered rides with the green &ldquo;Spare
@@ -559,6 +578,52 @@ export const StudentProfile: React.FC = () => {
                 </button>
               </form>
             </div>
+
+            {recurringCommutes.length > 0 && (
+              <div className="space-y-3 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-sm dark:border-[#1F2937] dark:bg-[#111827]">
+                <h3 className="font-display text-base font-bold text-gray-900 dark:text-white">
+                  Saved Recurring Daily Commutes
+                </h3>
+                <div className="space-y-2">
+                  {recurringCommutes.map((commute) => (
+                    <div
+                      key={commute.id}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-indigo-200/70 bg-indigo-50/50 p-3 text-xs dark:border-indigo-800/50 dark:bg-indigo-950/20"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate font-bold text-gray-900 dark:text-white">
+                          {commute.from} → {commute.to}
+                        </p>
+                        <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                          {commute.days.join(', ')} &bull; {commute.departureTime} &bull; ₹
+                          {commute.pricePerSeat}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          offerRide({
+                            from: commute.from,
+                            to: commute.to,
+                            vehicleType: commute.vehicleType,
+                            vehicleModel: user.vehicleModel || 'Campus Vehicle',
+                            vehiclePlate: user.vehiclePlate || 'UK-04-AZ-1082',
+                            departureTime: commute.departureTime,
+                            totalSeats: commute.seats,
+                            spareHelmetIncluded: commute.spareHelmet,
+                            pricePerSeat: commute.pricePerSeat,
+                            repeatDays: commute.days,
+                          })
+                        }
+                        className="shrink-0 cursor-pointer rounded-lg bg-indigo-600 px-3 py-1.5 font-bold text-white hover:bg-indigo-700"
+                      >
+                        Repost
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Right Column: Dynamic Campus Green Karma Leaderboard */}

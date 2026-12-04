@@ -22,6 +22,7 @@ import {
 import { CAMPUS_CONFIG } from '../config/campusConfig';
 import { dataService } from '../services/dataService';
 import { buggyRideApi, isSupabaseConfigured } from '../services/buggyRideApi';
+import { triggerRideAlert } from '../services/notificationService';
 import { supabase } from '../lib/supabaseClient';
 import confetti from 'canvas-confetti';
 import { BuggyRideContext, type ToastMessage } from './BuggyRideContextBase';
@@ -542,6 +543,10 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       addToast('No seats available on this ride!', 'error');
       return false;
     }
+    if (ride.driverName === user.name) {
+      addToast('You cannot book a seat on your own offered ride.', 'warning');
+      return false;
+    }
 
     const startOtp = Math.floor(1000 + Math.random() * 9000).toString();
     const needsHelmet = ride.spareHelmetIncluded;
@@ -597,11 +602,13 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     setRides(updatedRides);
     setActiveBooking(newBooking);
-    setDriverBookings(prev => {
-      const next = [driverRecord, ...prev];
-      dataService.setItem('buggyride_driver_bookings', next);
-      return next;
-    });
+    if (ride.driverName === user.name) {
+      setDriverBookings(prev => {
+        const next = [driverRecord, ...prev];
+        dataService.setItem('buggyride_driver_bookings', next);
+        return next;
+      });
+    }
     dataService.setItem('buggyride_rides', updatedRides);
     dataService.setItem('buggyride_active_booking', newBooking);
     dataService.broadcast({ type: 'RIDES_UPDATED', payload: updatedRides });
@@ -740,6 +747,14 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       return updated;
     });
 
+    void triggerRideAlert({
+      event: 'UTR_APPROVED',
+      title: 'BuggyRide Payment Approved',
+      body: 'Your UPI UTR payment was verified. Your 4-digit boarding OTP is now unlocked.',
+      recipientPhone: user.phone,
+      recipientEmail: user.email,
+      metadata: { bookingId },
+    });
     addToast('Payment verified & approved! Passenger 4-digit OTP unlocked.', 'success');
   };
 

@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { subscribeToRideLocation } from '../services/liveTrackingService';
+import { fetchOsrmRoute } from '../services/mapService';
 import { 
   Play, 
   Pause, 
@@ -43,26 +45,42 @@ interface HaldwaniCampusMapProps {
   initialMode?: 'campus' | 'city';
   height?: string;
   showSimControls?: boolean;
+  activeRideId?: string;
+  livePosition?: { lat: number; lng: number; heading?: number } | null;
 }
 
 export const HaldwaniCampusMap: React.FC<HaldwaniCampusMapProps> = ({
   initialMode = 'city',
   height = '420px',
   showSimControls = true,
+  activeRideId,
+  livePosition,
 }) => {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const tileLayerRef = useRef<L.TileLayer | null>(null);
   const animatedMarkerRef = useRef<L.Marker | null>(null);
   const routePolylineRef = useRef<L.Polyline | null>(null);
+  const animFrameRef = useRef<number | null>(null);
 
   const [mapViewMode, setMapViewMode] = useState<'campus' | 'city'>(initialMode);
   const [isSimulating, setIsSimulating] = useState(false);
   const [simProgress, setSimProgress] = useState(0);
+  const [osrmMeta, setOsrmMeta] = useState<{ distanceKm: number; durationMin: number } | null>(null);
 
-  // 1. Initialize Map with keyless, clean OpenStreetMap tiles
+  // 1. Initialize Map with configurable CartoDB Voyager / Dark Matter tiles
   useEffect(() => {
     if (!mapContainerRef.current) return;
+
+    const lightTileUrl =
+      (import.meta.env.VITE_MAP_TILE_LIGHT as string | undefined)?.trim() ||
+      'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+    const darkTileUrl =
+      (import.meta.env.VITE_MAP_TILE_DARK as string | undefined)?.trim() ||
+      'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+
+    const getTileUrl = () =>
+      document.documentElement.classList.contains('dark') ? darkTileUrl : lightTileUrl;
 
     if (!mapInstanceRef.current) {
       const map = L.map(mapContainerRef.current, {
@@ -74,17 +92,26 @@ export const HaldwaniCampusMap: React.FC<HaldwaniCampusMapProps> = ({
 
       L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-      // Keyless OpenStreetMap tiles (dark mode styling applied adaptively via CSS .dark .leaflet-tile-pane)
-      const tileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      const tileLayer = L.tileLayer(getTileUrl(), {
         maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        subdomains: 'abcd',
+        attribution: '&copy; OpenStreetMap &copy; CARTO',
       }).addTo(map);
 
       tileLayerRef.current = tileLayer;
       mapInstanceRef.current = map;
     }
 
+    const observer = new MutationObserver(() => {
+      tileLayerRef.current?.setUrl(getTileUrl());
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
+
     return () => {
+      observer.disconnect();
       if (mapInstanceRef.current) {
         mapInstanceRef.current.remove();
         mapInstanceRef.current = null;
@@ -126,8 +153,8 @@ export const HaldwaniCampusMap: React.FC<HaldwaniCampusMapProps> = ({
           <div style="position:relative; width:36px; height:36px; display:flex; align-items:center; justify-content:center;">
             <div style="position:absolute; inset:-8px; border-radius:50%; border:2px solid #10B981; animation:customPing 1.8s cubic-bezier(0, 0, 0.2, 1) infinite; opacity:0.6;"></div>
             <div style="position:absolute; inset:-16px; border-radius:50%; border:1.5px solid #10B981; animation:customPing 2.4s cubic-bezier(0, 0, 0.2, 1) infinite; opacity:0.3; animation-delay:0.5s;"></div>
-            <div style="background:#0F172A; color:#10B981; border:2px solid #10B981; border-radius:50%; width:36px; height:36px; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 15px rgba(16,185,129,0.5); font-size:18px; position:relative; z-index:2;">
-              🪖
+            <div style="background:#0F172A; color:#10B981; border:2px solid #10B981; border-radius:50%; width:36px; height:36px; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 15px rgba(16,185,129,0.5); position:relative; z-index:2;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
             </div>
           </div>
         `,
@@ -171,7 +198,7 @@ export const HaldwaniCampusMap: React.FC<HaldwaniCampusMapProps> = ({
       // Zoom out to Haldwani City Routes
       map.setView([29.2205, 79.4820], 13);
 
-      // Draw Glowing Emerald Polyline along Kaladhungi Road
+      // Draw Glowing Emerald Polyline (upgraded asynchronously via OSRM road geometry)
       const polyline = L.polyline(HALDWANI_ROUTE_COORDS, {
         color: '#10B981',
         weight: 5,
@@ -180,6 +207,13 @@ export const HaldwaniCampusMap: React.FC<HaldwaniCampusMapProps> = ({
         lineJoin: 'round',
       }).addTo(map);
       routePolylineRef.current = polyline;
+
+      let cancelled = false;
+      void fetchOsrmRoute(AMRAPALI_COORDS, [29.2144, 79.5222]).then((route) => {
+        if (cancelled || !route || !routePolylineRef.current) return;
+        routePolylineRef.current.setLatLngs(route.coords);
+        setOsrmMeta({ distanceKm: route.distanceKm, durationMin: route.durationMin });
+      });
 
       // Real Haldwani Waypoints
       const waypoints = [
@@ -222,7 +256,7 @@ export const HaldwaniCampusMap: React.FC<HaldwaniCampusMapProps> = ({
       const carIcon = L.divIcon({
         className: 'animated-car-pin',
         html: `
-          <div style="background:#0F172A; border:2px solid #10B981; border-radius:50%; width:34px; height:34px; display:flex; align-items:center; justify-content:center; box-shadow:0 0 15px rgba(16,185,129,0.8); font-size:16px;">
+          <div class="buggy-heading-arrow" style="background:#0F172A; border:2px solid #10B981; border-radius:50%; width:34px; height:34px; display:flex; align-items:center; justify-content:center; box-shadow:0 0 15px rgba(16,185,129,0.8); font-size:16px; transition:transform 0.3s ease;">
             🚗
           </div>
         `,
@@ -272,6 +306,60 @@ export const HaldwaniCampusMap: React.FC<HaldwaniCampusMapProps> = ({
       if (animTimer !== undefined) window.clearInterval(animTimer);
     };
   }, [isSimulating, mapViewMode]);
+
+  // 4. Smooth requestAnimationFrame Interpolation for Live GPS Updates
+  useEffect(() => {
+    const animateMarkerTo = (targetLat: number, targetLng: number, heading = 0) => {
+      const marker = animatedMarkerRef.current;
+      if (!marker) return;
+
+      if (animFrameRef.current !== null) {
+        window.cancelAnimationFrame(animFrameRef.current);
+      }
+
+      const startLatLng = marker.getLatLng();
+      const startTime = performance.now();
+      const durationMs = 1200;
+
+      const el = marker.getElement()?.querySelector('.buggy-heading-arrow') as HTMLElement | null;
+      if (el && Number.isFinite(heading)) {
+        el.style.transform = `rotate(${Math.round(heading)}deg)`;
+      }
+
+      const step = (now: number) => {
+        const t = Math.min(1, (now - startTime) / durationMs);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const lat = startLatLng.lat + (targetLat - startLatLng.lat) * eased;
+        const lng = startLatLng.lng + (targetLng - startLatLng.lng) * eased;
+        marker.setLatLng([lat, lng]);
+        if (t < 1) {
+          animFrameRef.current = window.requestAnimationFrame(step);
+        } else {
+          animFrameRef.current = null;
+        }
+      };
+
+      animFrameRef.current = window.requestAnimationFrame(step);
+    };
+
+    if (livePosition && mapViewMode === 'city') {
+      animateMarkerTo(livePosition.lat, livePosition.lng, livePosition.heading ?? 0);
+    }
+
+    if (!activeRideId) return;
+    const unsubscribe = subscribeToRideLocation(activeRideId, (point) => {
+      if (mapViewMode === 'city') {
+        animateMarkerTo(point.lat, point.lng, point.heading);
+      }
+    });
+
+    return () => {
+      unsubscribe();
+      if (animFrameRef.current !== null) {
+        window.cancelAnimationFrame(animFrameRef.current);
+      }
+    };
+  }, [activeRideId, livePosition, mapViewMode]);
 
   return (
     <div className="relative w-full rounded-2xl overflow-hidden border border-[#E2E8F0] dark:border-[#1F2937] shadow-lg bg-[#F8FAFC] dark:bg-[#090D16]">
@@ -369,13 +457,16 @@ export const HaldwaniCampusMap: React.FC<HaldwaniCampusMapProps> = ({
         <div className="flex items-center gap-2">
           <MapPin className="w-4 h-4 text-emerald-600 shrink-0" />
           <span>
-            <strong>Primary Corridor:</strong> Amrapali University (Kaladhungi Rd) → Kusumkhera → Tikonia → Haldwani Station (9.4 km)
+            <strong>Primary Corridor:</strong> Amrapali University (Kaladhungi Rd) → Haldwani Station{' '}
+            {osrmMeta
+              ? `(${osrmMeta.distanceKm} km · ~${osrmMeta.durationMin} min via OSRM)`
+              : '(9.4 km)'}
           </span>
         </div>
         <div className="flex items-center gap-3 text-[11px] font-semibold text-gray-400">
-          <span>Keyless OpenStreetMap Tiles</span>
+          <span>CARTO Voyager / Dark Matter</span>
           <span>•</span>
-          <span className="text-emerald-600 dark:text-emerald-400">Adaptive Dark Filter</span>
+          <span className="text-emerald-600 dark:text-emerald-400">OSRM Road Routing</span>
         </div>
       </div>
 
