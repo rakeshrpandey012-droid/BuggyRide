@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: "en-US"
+early_access: false
+
+reviews:
+  profile: "assertive"
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: false
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - "main"
+  path_instructions:
+    - path: "**/*.{ts,tsx}"
+      instructions: |
+        Enforce strict TypeScript (no implicit any, safe null/undefined handling).
+        Flag React 19 anti-patterns: missing effect cleanups, unstable keys, mutating state directly, or calling impure functions during render.
+        Verify WCAG accessibility: semantic landmarks, aria-labels on icon-only buttons, keyboard focus-visible states, and light/dark contrast.
+        Audit Core Web Vitals & animation performance: flag layout-thrashing animations (animating top/left/width/height/margin instead of GPU-composited transform and opacity).
+        Ensure prefers-reduced-motion media queries are respected for CSS and JS animations.
+    - path: "**/*.css"
+      instructions: |
+        Prefer GPU-composited properties (transform, opacity) in @keyframes.
+        Verify prefers-reduced-motion overrides and zero horizontal overflow on 360px+ viewports.
+
+chat:
+  auto_reply: true

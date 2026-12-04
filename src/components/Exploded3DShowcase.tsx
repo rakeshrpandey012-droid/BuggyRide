@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Layers, MapPin, ShieldCheck, QrCode } from 'lucide-react';
+import { ThreeDBuggyStage } from './ThreeDBuggyStage';
 
 export const Exploded3DShowcase: React.FC = () => {
   const [isExploded, setIsExploded] = useState(false);
@@ -123,6 +124,10 @@ export const Exploded3DShowcase: React.FC = () => {
           <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
             Every layer works together seamlessly—from instant student ride matching to real-time Guard Portal QR verification.
           </p>
+
+          <div className="pt-1">
+            <ThreeDBuggyStage />
+          </div>
 
           <div className="grid grid-cols-2 gap-3 pt-1">
             <div className="rounded-2xl overflow-hidden border border-[#E2E8F0] dark:border-slate-800 h-28 shadow-xs">

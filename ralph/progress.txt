@@ -1,0 +1,6 @@
+# Ralph Loop Engineering Progress Log
+# Append-only log preserving architectural decisions, solved bugs, and visual refinements across agent sessions.
+
+[2026-12-04] Initialized Ralph Loop harness (prd.json, ralph.ps1, ralph.sh) alongside gsd-core, Zoo-Code, and CodeRabbit.
+[2026-12-04 18:23:20] FAILED STORY-001: verification command exited non-zero
+[2026-12-04 18:28:50] PASSED STORY-001: Verify Hero 3D Stage, Scroll Choreography & Mobile Ergonomics
