@@ -12,7 +12,7 @@ export const BuggyPreloader: React.FC<BuggyPreloaderProps> = ({ onComplete }) =>
 
   useEffect(() => {
     const startedAt = performance.now();
-    const duration = 1550;
+    const duration = 1500;
     let frameId = 0;
     let fallbackId = 0;
 
@@ -37,7 +37,7 @@ export const BuggyPreloader: React.FC<BuggyPreloaderProps> = ({ onComplete }) =>
       setProgress(100);
       setIsExiting(true);
       onComplete();
-    }, 1800);
+    }, 2000);
 
     return () => {
       window.cancelAnimationFrame(frameId);
@@ -83,19 +83,25 @@ export const BuggyPreloader: React.FC<BuggyPreloaderProps> = ({ onComplete }) =>
         </h1>
         <p className="mt-4 font-display text-xl font-bold tracking-tight text-emerald-700 dark:text-emerald-300 sm:text-2xl">सीट खाली है? साथ चलो।</p>
 
-        <div className="mt-10 flex h-24 w-full max-w-md items-end justify-center gap-2 overflow-hidden" aria-hidden="true">
-          <div className="relative h-14 w-44 overflow-hidden rounded-xl border border-slate-300/70 bg-[#D9D5C9] dark:border-white/10 dark:bg-[#172235]">
-            <div className="absolute inset-y-0 left-0 w-1/2 bg-emerald-800/10 dark:bg-emerald-400/10" />
-            <div className="absolute left-1/2 top-1/2 h-1 w-20 -translate-x-1/2 -translate-y-1/2 border-t-2 border-dashed border-white/90" />
-            <div className="preloader-buggy absolute left-2 top-1/2 flex h-7 w-12 -translate-y-1/2 items-center justify-center rounded-lg border border-emerald-900/20 bg-emerald-500 shadow-lg">
-              <span className="h-3 w-6 rounded-sm bg-[#F7F1DE]" />
-              <i className="absolute -bottom-1 left-1.5 h-2.5 w-2.5 rounded-full border border-emerald-500 bg-slate-900" />
-              <i className="absolute -bottom-1 right-1.5 h-2.5 w-2.5 rounded-full border border-emerald-500 bg-slate-900" />
-            </div>
+        <div className="boot-campus-scene" aria-hidden="true">
+          <div className="boot-campus-ground" />
+          <div className="boot-campus-road" />
+          <div className="boot-campus-gate">
+            <span className="boot-campus-gate-label">AMRAPALI • GATE 1</span>
+            <span className="boot-campus-barrier" />
           </div>
-          <span className="mb-1 h-1.5 w-1.5 rounded-full bg-amber-500" />
-          <span className="mb-1 h-1.5 w-1.5 rounded-full bg-emerald-500" />
-          <span className="mb-1 h-1.5 w-1.5 rounded-full bg-[#D6634A]" />
+          <div className="boot-campus-vehicle">
+            <svg width="40" height="27" viewBox="0 0 56 40" fill="none">
+              <path d="M7 25h42l-4-10a4 4 0 0 0-3.8-2.7H17.2a4 4 0 0 0-3.8 2.7L7 25Z" stroke="#FDE68A" strokeWidth="2.3" strokeLinejoin="round" />
+              <path d="M14 25v4h28v-4M18 17h20l3 7H15l3-7Z" stroke="#FDE68A" strokeWidth="2" strokeLinejoin="round" />
+              <path d="M23 12V8h10v4" stroke="#FDE68A" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          </div>
+          <span className="boot-campus-pin" />
+          <div className="boot-campus-caption">
+            <span>KALADHUNGI ROAD</span>
+            <span>GATE 1 · HALDWANI</span>
+          </div>
         </div>
       </div>
 

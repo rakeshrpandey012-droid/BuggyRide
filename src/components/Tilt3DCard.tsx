@@ -19,7 +19,8 @@ export const Tilt3DCard: React.FC<Tilt3DCardProps> = ({ children, className = ''
     const isTouchDevice =
       typeof window !== 'undefined' &&
       ('ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth < 768);
-    if (!ref.current || isTouchDevice) return;
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!ref.current || isTouchDevice || prefersReducedMotion) return;
     const rect = ref.current.getBoundingClientRect();
     const px = (e.clientX - rect.left) / rect.width;
     const py = (e.clientY - rect.top) / rect.height;
@@ -52,8 +53,8 @@ export const Tilt3DCard: React.FC<Tilt3DCardProps> = ({ children, className = ''
       onMouseLeave={handleMouseLeave}
       style={{
         transform: tilt.hovered
-          ? `perspective(1000px) rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${tilt.ry.toFixed(2)}deg) translateY(-3px) scale(1.01)`
-          : 'perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0px) scale(1)',
+          ? `perspective(1200px) rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${tilt.ry.toFixed(2)}deg) translateY(-3px) scale(1.01)`
+          : 'perspective(1200px) rotateX(0deg) rotateY(0deg) translateY(0px) scale(1)',
         transformStyle: 'preserve-3d',
         transition: tilt.hovered ? 'transform 0.08s ease-out' : 'transform 0.35s cubic-bezier(0.16, 1, 0.3, 1)',
       }}
@@ -64,7 +65,7 @@ export const Tilt3DCard: React.FC<Tilt3DCardProps> = ({ children, className = ''
       {/* Dynamic Cursor-Follow Glare Sheen */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 rounded-2xl transition-opacity duration-300 z-20"
+        className="pointer-events-none absolute inset-0 rounded-[inherit] transition-opacity duration-300 z-20"
         style={{
           opacity: tilt.hovered ? 1 : 0,
           background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.14) 0%, transparent 55%)`,
