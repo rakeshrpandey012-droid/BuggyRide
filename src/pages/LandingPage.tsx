@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useBuggyRide } from '../context/BuggyRideContext';
-import { Floating3DHero } from '../components/Floating3DHero';
+import { ScrollStreetCanvas } from '../components/ScrollStreetCanvas';
+import { CommuteSceneCards } from '../components/CommuteSceneCards';
+import { FannedCardDeck } from '../components/FannedCardDeck';
 import { Tilt3DCard } from '../components/Tilt3DCard';
 import { Exploded3DShowcase } from '../components/Exploded3DShowcase';
 import { 
@@ -10,7 +12,119 @@ import {
   ShieldCheck, 
   MapPin, 
   ChevronRight,
+  LocateFixed,
+  Route,
+  QrCode,
+  LockKeyhole,
 } from 'lucide-react';
+
+const stops = [
+  'Amrapali University',
+  'MBPG College, Haldwani',
+  'Graphic Era, Haldwani',
+  'Haldwani Bus Stand',
+  'Kathgodam Station',
+];
+
+const SearchCard: React.FC<{
+  onFind: (from: string, to: string, vehicle: string, leaveBy: string) => void;
+  onWomenCircle: () => void;
+}> = ({ onFind, onWomenCircle }) => {
+  const [from, setFrom] = useState('Amrapali University');
+  const [to, setTo] = useState('');
+  const [leaveBy, setLeaveBy] = useState('');
+  const [vehicle, setVehicle] = useState('All');
+  const [gpsMessage, setGpsMessage] = useState('');
+
+  const useLiveGps = () => {
+    if (!navigator.geolocation) {
+      setGpsMessage('Location is not available in this browser.');
+      return;
+    }
+    setGpsMessage('Finding your location…');
+    navigator.geolocation.getCurrentPosition(
+      () => {
+        setFrom('Current location');
+        setGpsMessage('Pickup set to your current location.');
+      },
+      () => setGpsMessage('Could not access location. Check browser permission and try again.'),
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 },
+    );
+  };
+
+  return (
+    <form
+      className="search-card rounded-[1.75rem] border border-white/75 bg-white/95 p-5 shadow-[0_26px_75px_rgba(47,54,39,.2)] backdrop-blur-xl dark:border-white/10 dark:bg-[#111827]/95 sm:p-6"
+      onSubmit={event => {
+        event.preventDefault();
+        onFind(from === 'Current location' ? '' : from, to, vehicle, leaveBy);
+      }}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="editorial-kicker">Make the road yours</p>
+          <h2 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">Find your ride.</h2>
+        </div>
+        <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"><Route className="h-5 w-5" /></span>
+      </div>
+
+      <label className="mt-5 block">
+        <span className="mb-1.5 block text-[9px] font-black uppercase tracking-[.18em] text-slate-500 dark:text-slate-400">From</span>
+        <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-[#FAF9F5] px-3 dark:border-white/10 dark:bg-[#090D16]">
+          <MapPin className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+          <input value={from} onChange={event => setFrom(event.target.value)} placeholder="Pickup point" className="min-w-0 flex-1 bg-transparent py-3 text-sm font-semibold text-slate-800 outline-none placeholder:font-normal placeholder:text-slate-400 dark:text-white" />
+          <button type="button" onClick={useLiveGps} aria-label="Use live GPS" className="flex shrink-0 items-center gap-1 rounded-lg bg-emerald-100 px-2 py-1.5 text-[10px] font-bold text-emerald-800 transition hover:bg-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25">
+            <LocateFixed className="h-3 w-3" /> GPS
+          </button>
+        </div>
+      </label>
+
+      <label className="mt-3 block">
+        <span className="mb-1.5 block text-[9px] font-black uppercase tracking-[.18em] text-slate-500 dark:text-slate-400">To</span>
+        <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-[#FAF9F5] px-3 dark:border-white/10 dark:bg-[#090D16]">
+          <MapPin className="h-4 w-4 shrink-0 text-[#D6634A]" />
+          <input value={to} onChange={event => setTo(event.target.value)} placeholder="Where are you headed?" className="min-w-0 flex-1 bg-transparent py-3 text-sm font-semibold text-slate-800 outline-none placeholder:font-normal placeholder:text-slate-400 dark:text-white" />
+        </div>
+      </label>
+
+      <div className="mt-3 flex items-end gap-3">
+        <label className="min-w-0 flex-1">
+          <span className="mb-1.5 block text-[9px] font-black uppercase tracking-[.18em] text-slate-500 dark:text-slate-400">Leave by</span>
+          <input type="time" value={leaveBy} onChange={event => setLeaveBy(event.target.value)} className="w-full rounded-xl border border-slate-200 bg-[#FAF9F5] px-3 py-3 text-sm font-semibold text-slate-800 outline-none dark:border-white/10 dark:bg-[#090D16] dark:text-white" />
+        </label>
+        <button type="submit" className="btn-haptic btn-shimmer flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[#E3A33B] px-4 py-3 text-sm font-extrabold text-slate-950 shadow-lg shadow-amber-900/10 transition hover:bg-[#F0B84D]">
+          Find rides <ArrowRight className="h-4 w-4" />
+        </button>
+      </div>
+
+      <div className="mt-4">
+        <p className="mb-2 text-[9px] font-black uppercase tracking-[.18em] text-slate-500 dark:text-slate-400">Popular stops</p>
+        <div className="flex flex-wrap gap-1.5">
+          {stops.map(stop => (
+            <button key={stop} type="button" onClick={() => setFrom(stop)} className="rounded-full border border-slate-200 px-2.5 py-1.5 text-[9px] font-semibold text-slate-600 transition hover:border-emerald-500/50 hover:bg-emerald-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-emerald-500/10">
+              {stop}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4 dark:border-white/10">
+        {['All', 'bike', '4-wheeler'].map((type, index) => {
+          const label = ['Any ride', '2-Wheeler', '4-Wheeler'][index];
+          return (
+            <button key={type} type="button" onClick={() => setVehicle(type)} className={`rounded-full px-3 py-1.5 text-[10px] font-bold transition ${vehicle === type ? 'bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10'}`}>
+              {label}
+            </button>
+          );
+        })}
+        <button type="button" onClick={onWomenCircle} className="rounded-full bg-rose-50 px-3 py-1.5 text-[10px] font-bold text-rose-700 transition hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20">
+          Women-only circle
+        </button>
+      </div>
+      <p className="mt-2 min-h-4 text-[10px] text-slate-500 dark:text-slate-400" aria-live="polite">{gpsMessage}</p>
+    </form>
+  );
+};
 
 export const LandingPage: React.FC = () => {
   const { 
@@ -20,6 +134,14 @@ export const LandingPage: React.FC = () => {
     activeBooking, 
     activeGatePass 
   } = useBuggyRide();
+  const handleFindRides = (from: string, to: string, vehicle: string, leaveBy: string) => {
+    try {
+      window.sessionStorage.setItem('buggyride_quick_search', JSON.stringify({ from, to, vehicle, leaveBy }));
+    } catch (error) {
+      console.warn('Unable to preserve quick ride search preferences.', error);
+    }
+    setActiveTab('find-rides');
+  };
 
   // Floating pass preview timer
   const [secondsRemaining, setSecondsRemaining] = useState<number>(() => {
@@ -44,10 +166,119 @@ export const LandingPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-10 pb-16">
-      
-      {/* 3D Floating Interactive Hero Section */}
-      <Floating3DHero />
+    <div className="relative isolate pb-16">
+      <ScrollStreetCanvas />
+      <div className="relative z-10 space-y-10">
+        <section className="grid min-h-[min(760px,calc(100svh-8rem))] items-center gap-8 py-8 lg:grid-cols-12 lg:gap-10">
+          <div className="lg:col-span-7">
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-700/15 bg-[#FDFBF5]/80 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.14em] text-emerald-800 shadow-sm backdrop-blur dark:border-emerald-300/20 dark:bg-[#111827]/80 dark:text-emerald-300">
+              <span className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_0_4px_rgba(16,185,129,.12)]" />
+              Haldwani · Cost share &amp; campus gate pass
+            </div>
+            <p className="editorial-kicker">00 — The morning commute</p>
+            <h1 className="mt-4 max-w-3xl font-display text-[clamp(3.2rem,8vw,7.1rem)] font-extrabold leading-[.91] tracking-[-.075em] text-[#17211D] dark:text-[#F8FAFC]">
+              Going the<br className="hidden sm:block" /> same way?
+              <span className="block text-[#D6634A]">Share the ride.</span>
+            </h1>
+            <p className="mt-5 font-display text-xl font-bold tracking-tight text-emerald-800 dark:text-emerald-300 sm:text-2xl">सीट खाली है? साथ चलो।</p>
+            <p className="mt-3 max-w-lg text-sm leading-relaxed text-slate-700 dark:text-slate-300 sm:text-base">
+              The campus commute, made a little more human. Find your people, split the fuel, and reach the gate with one less thing to worry about.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+              <span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-emerald-600" /> Verified campus community</span>
+              <span className="inline-flex items-center gap-1.5"><Route className="h-4 w-4 text-[#D6634A]" /> Haldwani routes</span>
+            </div>
+          </div>
+          <div className="lg:col-span-5">
+            <SearchCard onFind={handleFindRides} onWomenCircle={() => setActiveTab('ride-buddies')} />
+          </div>
+        </section>
+
+        <section id="how-it-works" className="rounded-[2rem] border border-slate-200/70 bg-[#FAF7F0]/95 p-6 shadow-[0_20px_55px_rgba(70,54,30,.08)] backdrop-blur dark:border-white/10 dark:bg-[#111827]/95 sm:p-10">
+          <div className="grid gap-8 lg:grid-cols-12 lg:items-end">
+            <div className="lg:col-span-6">
+              <p className="editorial-kicker">01 — How it works</p>
+              <h2 className="mt-3 max-w-xl font-display text-3xl font-extrabold leading-tight tracking-[-.05em] text-slate-900 dark:text-white sm:text-5xl">Post it. Match it.<br /><span className="text-emerald-700 dark:text-emerald-400">Share the fuel.</span></h2>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-3 lg:col-span-6">
+              {[
+                ['COST', 'Fuel share', 'Fair split. No profit.'],
+                ['WHO', 'Your community', 'Campus-connected people.'],
+                ['PICKUP', '4-digit OTP', 'Meet up with confidence.'],
+              ].map(([label, title, copy]) => (
+                <div key={label} className="border-l-2 border-amber-400 pl-3">
+                  <p className="font-mono text-[9px] font-bold tracking-[.18em] text-slate-400">{label}</p>
+                  <p className="mt-1 font-display text-base font-extrabold text-slate-900 dark:text-white">{title}</p>
+                  <p className="mt-1 text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">{copy}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+          <button type="button" onClick={() => setActiveTab('gate-pass')} className="group mt-8 flex w-full flex-col gap-3 rounded-2xl border border-amber-300/60 bg-amber-50/85 p-4 text-left transition hover:border-amber-400 hover:shadow-lg dark:border-amber-500/20 dark:bg-amber-500/5 sm:flex-row sm:items-center sm:px-5">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-400 text-slate-950"><QrCode className="h-5 w-5" /></span>
+            <span className="flex-1"><span className="block font-display text-base font-extrabold text-slate-900 dark:text-white">15-minute Geo-Fenced Gate Pass</span><span className="mt-1 block text-xs text-slate-600 dark:text-slate-300">A quick exit pass for your parked ride, verified at Gate 1.</span></span>
+            <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-800 group-hover:translate-x-1 dark:text-amber-300">Open Gate Pass <ArrowRight className="h-4 w-4" /></span>
+          </button>
+        </section>
+
+        <section id="scenes" className="space-y-5">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+            <div><p className="editorial-kicker">02 — Scenes from the commute</p><h2 className="mt-2 font-display text-3xl font-extrabold tracking-[-.05em] text-slate-900 dark:text-white sm:text-5xl">Six scenes from the road.</h2></div>
+            <p className="max-w-xs text-xs leading-relaxed text-slate-600 dark:text-slate-400">Little moments that make a shared ride feel like the right way to go.</p>
+          </div>
+          <CommuteSceneCards />
+        </section>
+
+        <FannedCardDeck />
+
+        <section id="communities" className="grid gap-6 rounded-[2rem] border border-slate-200/70 bg-[#F8F3E9]/95 p-6 dark:border-white/10 dark:bg-[#111827]/90 sm:p-10 lg:grid-cols-12 lg:items-center">
+          <div className="lg:col-span-5">
+            <p className="editorial-kicker">03 — Why we built it</p>
+            <h2 className="mt-3 font-display text-3xl font-extrabold leading-tight tracking-[-.05em] text-slate-900 dark:text-white sm:text-5xl">Empty seats.<br /><span className="text-[#D6634A]">Same road.</span></h2>
+            <p className="mt-4 max-w-md text-sm leading-relaxed text-slate-600 dark:text-slate-300">A campus is already a community. BuggyRide helps it find the shared route between home, class, work, and everything in between.</p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3 lg:col-span-7">
+            {[
+              { title: 'College', text: 'Verified with college email or roll number.', icon: ShieldCheck },
+              { title: 'Workplace', text: 'A familiar network for staff and exam runs.', icon: LockKeyhole },
+              { title: 'Area', text: 'Phone OTP and campus proximity.', icon: MapPin },
+            ].map(({ title, text, icon: Icon }) => (
+              <article key={title} className="rounded-2xl border border-white bg-white/80 p-4 shadow-sm dark:border-white/10 dark:bg-white/5">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"><Icon className="h-5 w-5" /></span>
+                <h3 className="mt-4 font-display text-lg font-extrabold text-slate-900 dark:text-white">{title}</h3>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">{text}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section id="safety" className="grid gap-6 rounded-[2rem] bg-[#182B2A] p-6 text-white shadow-xl sm:p-10 lg:grid-cols-12 lg:items-center">
+          <div className="lg:col-span-7">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[.2em] text-emerald-300">Safety built into every trip.</p>
+            <h2 className="mt-3 font-display text-3xl font-extrabold tracking-[-.05em] sm:text-5xl">A little more sure.<br />Every step of the way.</h2>
+            <p className="mt-3 font-display text-lg font-bold text-emerald-200">सुरक्षित और भरोसेमंद सफर।</p>
+            <div className="mt-6 grid gap-3 sm:grid-cols-3">
+              {[
+                '4-digit PIN & QR verification',
+                'Women-only ride circles',
+                '15-Min Gate Pass & 1-Tap SOS',
+              ].map((text, index) => (
+                <div key={text} className="flex items-start gap-2 rounded-xl border border-white/10 bg-white/5 p-3 text-xs font-semibold leading-relaxed text-white/85">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-400/15 font-mono text-[9px] text-emerald-200">0{index + 1}</span>{text}
+                </div>
+              ))}
+            </div>
+          </div>
+          <button type="button" onClick={() => setActiveTab('find-rides')} className="group rounded-[1.5rem] border border-white/15 bg-[#FAF7F0] p-5 text-left text-slate-900 shadow-[0_18px_50px_rgba(0,0,0,.2)] transition hover:-translate-y-1 lg:col-span-5">
+            <span className="inline-flex items-center gap-2 text-[9px] font-black uppercase tracking-[.18em] text-emerald-800"><ShieldCheck className="h-4 w-4" /> How pickup works</span>
+            <span className="mt-4 flex gap-2" aria-label="Pickup PIN">
+              {(activeBooking?.startOtp || '4829').split('').map((digit, index) => <span key={`${digit}-${index}`} className="flex h-12 flex-1 items-center justify-center rounded-xl border border-emerald-700/15 bg-white font-mono text-xl font-extrabold text-emerald-800 shadow-inner">{digit}</span>)}
+            </span>
+            <span className="mt-3 flex items-center justify-between text-[10px] font-semibold text-slate-500"><span>{activeBooking ? 'Your active pickup PIN' : 'Example pickup PIN'}</span><span className="inline-flex items-center gap-1 text-emerald-800 group-hover:translate-x-1">Find a ride <ArrowRight className="h-3 w-3" /></span></span>
+          </button>
+        </section>
+
+        {/* Live Campus Quick-Status Widgets Grid */}
 
       {/* Live Campus Quick-Status Widgets Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -313,7 +544,7 @@ export const LandingPage: React.FC = () => {
 
       {/* Exploded 3D Layer Architecture & Visual Showcase */}
       <Exploded3DShowcase />
-
+      </div>
     </div>
   );
 };

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useBuggyRide } from '../context/BuggyRideContext';
 import { CAMPUS_CONFIG } from '../config/campusConfig';
 import { calculateFairFuelCapInr, estimateHaldwaniDetourKm } from '../utils/geoFence';
@@ -20,6 +20,57 @@ import {
 } from 'lucide-react';
 import { Tilt3DCard } from '../components/Tilt3DCard';
 import { BookingCheckoutModal } from '../components/BookingCheckoutModal';
+
+interface QuickRideSearch {
+  from: string;
+  to: string;
+  vehicle: string;
+  leaveBy: string;
+}
+
+const readQuickRideSearch = (): QuickRideSearch | null => {
+  try {
+    const saved = window.sessionStorage.getItem('buggyride_quick_search');
+    if (!saved) return null;
+    const parsed: unknown = JSON.parse(saved);
+    if (typeof parsed !== 'object' || parsed === null) return null;
+    const value = parsed as Record<string, unknown>;
+    return {
+      from: typeof value.from === 'string' ? value.from : '',
+      to: typeof value.to === 'string' ? value.to : '',
+      vehicle: typeof value.vehicle === 'string' ? value.vehicle : 'All',
+      leaveBy: typeof value.leaveBy === 'string' ? value.leaveBy : '',
+    };
+  } catch (error) {
+    console.warn('Unable to restore quick ride search preferences.', error);
+    return null;
+  }
+};
+
+const pickupFilter = (value: string) => {
+  const place = value.toLowerCase();
+  if (place.includes('hostel')) return 'Hostel';
+  if (place.includes('gate') || place.includes('amrapali')) return 'Gate 1';
+  if (place.includes('academic')) return 'Academic';
+  return 'All';
+};
+
+const dropoffFilter = (value: string) => {
+  const place = value.toLowerCase();
+  if (place.includes('tikonia')) return 'Tikonia';
+  if (place.includes('kathgodam') || place.includes('railway')) return 'Railway';
+  if (place.includes('bus stand') || place.includes('isbt')) return 'ISBT';
+  if (place.includes('kusumkhera')) return 'Kusumkhera';
+  if (place.includes('lamachaur')) return 'Lamachaur';
+  return 'All';
+};
+
+const departureMinutes = (time: string) => {
+  const match = time.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+  if (!match) return null;
+  const hour = Number(match[1]) % 12 + (match[3].toUpperCase() === 'PM' ? 12 : 0);
+  return hour * 60 + Number(match[2]);
+};
 
 export const FindAndOfferRides: React.FC = () => {
   const { 
@@ -46,9 +97,15 @@ export const FindAndOfferRides: React.FC = () => {
   const [isCheckoutOpen, setIsCheckoutOpen] = useState<boolean>(false);
 
   // Filters
-  const [selectedPickup, setSelectedPickup] = useState<string>('All');
-  const [selectedDropoff, setSelectedDropoff] = useState<string>('All');
-  const [selectedVehicleType, setSelectedVehicleType] = useState<string>('All');
+  const [quickSearch] = useState(readQuickRideSearch);
+  const [selectedPickup, setSelectedPickup] = useState<string>(() => pickupFilter(quickSearch?.from || ''));
+  const [selectedDropoff, setSelectedDropoff] = useState<string>(() => dropoffFilter(quickSearch?.to || ''));
+  const [selectedVehicleType, setSelectedVehicleType] = useState<string>(() => (
+    quickSearch?.vehicle === 'bike' || quickSearch?.vehicle === 'car' || quickSearch?.vehicle === '4-wheeler'
+      ? quickSearch.vehicle
+      : 'All'
+  ));
+  const [selectedDepartureBefore, setSelectedDepartureBefore] = useState(() => quickSearch?.leaveBy || '');
   const [spareHelmetOnly, setSpareHelmetOnly] = useState<boolean>(false);
   const [maxDetourKm, setMaxDetourKm] = useState<number | null>(null);
 
@@ -65,6 +122,15 @@ export const FindAndOfferRides: React.FC = () => {
   const [newSpareHelmet, setNewSpareHelmet] = useState<boolean>(user.hasExtraHelmet);
   const [newNotes, setNewNotes] = useState<string>('Direct ride. Extra helmet provided.');
 
+  useEffect(() => {
+    if (!quickSearch) return;
+    try {
+      window.sessionStorage.removeItem('buggyride_quick_search');
+    } catch (error) {
+      console.warn('Unable to clear restored quick ride search preferences.', error);
+    }
+  }, [quickSearch]);
+
   // Filtering & Condition Logic
   const filteredRides = rides.filter(ride => {
     if (selectedPickup !== 'All' && !ride.from.toLowerCase().includes(selectedPickup.toLowerCase())) {
@@ -73,8 +139,16 @@ export const FindAndOfferRides: React.FC = () => {
     if (selectedDropoff !== 'All' && !ride.to.toLowerCase().includes(selectedDropoff.toLowerCase())) {
       return false;
     }
-    if (selectedVehicleType !== 'All' && ride.vehicleType !== selectedVehicleType) {
+    if (
+      selectedVehicleType !== 'All'
+      && (selectedVehicleType === '4-wheeler' ? ride.vehicleType === 'bike' : ride.vehicleType !== selectedVehicleType)
+    ) {
       return false;
+    }
+    if (selectedDepartureBefore) {
+      const departure = departureMinutes(ride.departureTime);
+      const [hour, minute] = selectedDepartureBefore.split(':').map(Number);
+      if (departure !== null && departure > hour * 60 + minute) return false;
     }
     if (spareHelmetOnly && !ride.spareHelmetIncluded) {
       return false;
@@ -134,6 +208,13 @@ export const FindAndOfferRides: React.FC = () => {
           <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
             {CAMPUS_CONFIG.universityName} verified student ride pooling &amp; official campus e-buggy shuttles.
           </p>
+          {quickSearch && (
+            <p className="mt-2 inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/5 px-3 py-1.5 text-[10px] font-semibold text-emerald-800 dark:text-emerald-300">
+              <MapPin className="h-3 w-3" />
+              Quick search: {quickSearch.from || 'Any pickup'} → {quickSearch.to || 'Any destination'}
+              {quickSearch.leaveBy && ` · before ${quickSearch.leaveBy}`}
+            </p>
+          )}
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
@@ -274,6 +355,16 @@ export const FindAndOfferRides: React.FC = () => {
                 </select>
               </div>
 
+              <label className="block max-w-xs">
+                <span className="mb-1 block text-[11px] font-semibold text-gray-600 dark:text-gray-400">Leave by</span>
+                <input
+                  type="time"
+                  value={selectedDepartureBefore}
+                  onChange={event => setSelectedDepartureBefore(event.target.value)}
+                  className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-2.5 text-xs text-gray-900 dark:border-[#334155] dark:bg-[#1F2937] dark:text-white"
+                />
+              </label>
+
               <div>
                 <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-400 mb-1">
                   Drop-off Destination
@@ -300,6 +391,7 @@ export const FindAndOfferRides: React.FC = () => {
                 {[
                   { id: 'All', label: 'All Vehicles' },
                   { id: 'bike', label: 'Bike / Two-Wheeler' },
+                  { id: '4-wheeler', label: 'All 4-Wheelers' },
                   { id: 'buggy', label: 'Campus E-Buggy' },
                   { id: 'car', label: 'Hatchback / Sedan' },
                 ].map(pill => (

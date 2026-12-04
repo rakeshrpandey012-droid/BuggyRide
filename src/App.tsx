@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { useBuggyRide } from './context/BuggyRideContext';
 import { Navbar } from './components/Navbar';
+import { ScrollProgress } from './components/ScrollProgress';
 import { ToastContainer } from './components/ToastAndModals';
 import { BuggyPreloader } from './components/BuggyPreloader';
 import { MobileBottomNav } from './components/MobileBottomNav';
@@ -222,8 +223,11 @@ export const AppContent: React.FC = () => {
           {demoEnabled && <DemoControlsDrawer />}
         </>
       ) : (
-        <div className="min-h-screen w-full overflow-x-hidden flex flex-col bg-[#F8FAFC]/60 dark:bg-[#090D16]/80 text-[#0F172A] dark:text-[#F8FAFC] transition-colors duration-150">
+        <div className="min-h-screen w-full overflow-x-clip flex flex-col bg-[#FAF7F0]/75 dark:bg-[#090D16]/80 text-[#111827] dark:text-[#F8FAFC] transition-colors duration-150">
           
+          {/* Top Scroll Progress Bar */}
+          <ScrollProgress />
+
           {/* Sticky Global Glassmorphic Top Navbar */}
           <Navbar />
 
@@ -264,6 +268,13 @@ export const AppContent: React.FC = () => {
                 <span className="font-bold text-[#0F172A] dark:text-[#F8FAFC]">🏍️ BuggyRide v1.0.0</span>
                 <span>•</span>
                 <span>Amrapali University, Haldwani</span>
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new CustomEvent('buggyride:replay-intro'))}
+                  className="ml-1 font-semibold text-emerald-700 hover:text-emerald-600 dark:text-emerald-400"
+                >
+                  Replay Intro
+                </button>
               </div>
 
               <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] font-medium">

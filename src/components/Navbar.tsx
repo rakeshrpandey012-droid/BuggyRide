@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useBuggyRide } from '../context/BuggyRideContext';
 import {
   Sun,
@@ -16,8 +16,18 @@ import {
   Navigation,
   ShieldCheck,
   LogOut,
+  MapPin,
 } from 'lucide-react';
 import { CAMPUS_CONFIG } from '../config/campusConfig';
+
+interface NavItem {
+  id: string;
+  label: string;
+  icon: typeof Compass;
+  anchor?: string;
+  badge?: string | null;
+  alert?: boolean;
+}
 
 export const Navbar: React.FC = () => {
   const {
@@ -37,10 +47,11 @@ export const Navbar: React.FC = () => {
   } = useBuggyRide();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeChapter, setActiveChapter] = useState('how-it-works');
 
   const isHi = language === 'hi';
 
-  const navItems = [
+  const navItems: NavItem[] = [
     { id: 'home', label: isHi ? 'होम' : 'Home', icon: Compass },
     { id: 'find-rides', label: isHi ? 'राइड्स' : 'Rides', icon: Car },
     {
@@ -59,10 +70,40 @@ export const Navbar: React.FC = () => {
     { id: 'guard-portal', label: isHi ? 'गार्ड पोर्टल' : 'Guard Portal', icon: ShieldCheck },
   ];
 
-  const mobileNavItems = [
+  const chapterItems: NavItem[] = [
+    { id: 'how-it-works', label: 'How it works', icon: Compass, anchor: 'how-it-works' },
+    { id: 'scenes', label: 'Scenes', icon: MapPin, anchor: 'scenes' },
+    { id: 'communities', label: 'Communities', icon: Users, anchor: 'communities' },
+    { id: 'safety', label: 'Safety', icon: ShieldCheck, anchor: 'safety' },
+    { id: 'find-rides', label: 'Rides', icon: Car },
+    { id: 'gate-pass', label: '15-Min Pass', icon: Clock },
+    { id: 'guard-portal', label: 'Guard Portal', icon: ShieldCheck },
+    { id: 'live-tracker', label: 'Live Map', icon: Navigation },
+  ];
+
+  const mobileNavItems: NavItem[] = [
     ...navItems,
     { id: 'profile', label: 'Profile & Gear', icon: User },
   ];
+  const desktopNavItems = activeTab === 'home' ? chapterItems : navItems;
+  const menuItems: NavItem[] = activeTab === 'home'
+    ? [{ id: 'home', label: isHi ? 'होम' : 'Home', icon: Compass }, ...chapterItems, { id: 'profile', label: 'Profile & Gear', icon: User }]
+    : mobileNavItems;
+
+  useEffect(() => {
+    if (activeTab !== 'home' || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      entries => entries.forEach(entry => {
+        if (entry.isIntersecting) setActiveChapter(entry.target.id);
+      }),
+      { rootMargin: '-20% 0px -65% 0px', threshold: 0 },
+    );
+    ['how-it-works', 'scenes', 'communities', 'safety'].forEach(id => {
+      const section = document.getElementById(id);
+      if (section) observer.observe(section);
+    });
+    return () => observer.disconnect();
+  }, [activeTab]);
 
   return (
     <>
@@ -98,7 +139,7 @@ export const Navbar: React.FC = () => {
               onClick={() => setActiveTab('home')}
               className="flex items-center gap-2 group text-left cursor-pointer"
             >
-              <span className="w-9 h-9 rounded-xl bg-[#0F172A] dark:bg-[#1E293B] flex items-center justify-center border border-[#E2E8F0] dark:border-[#334155] shadow-xs group-hover:scale-105 transition-transform shrink-0">
+              <span className="w-9 h-9 rounded-full bg-[#0F172A] dark:bg-[#1E293B] flex items-center justify-center border border-[#E2E8F0] dark:border-[#334155] shadow-xs group-hover:scale-105 transition-transform shrink-0">
                 <svg
                   width="20"
                   height="20"
@@ -123,7 +164,7 @@ export const Navbar: React.FC = () => {
                   Buggy<span className="text-[#10B981]">Ride</span>
                 </span>
                 <span className="hidden lg:block text-[10px] text-gray-500 dark:text-gray-400 font-medium">
-                  Campus Mobility{' '}
+                  seat khali hai?{' '}
                   <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
                     × {CAMPUS_CONFIG.universityShortName}
                   </span>
@@ -137,15 +178,22 @@ export const Navbar: React.FC = () => {
             aria-label="Primary Navigation"
             className="hidden xl:flex items-center gap-0.5 bg-[#F1F5F9] dark:bg-[#090D16] p-1 rounded-full border border-[#E2E8F0] dark:border-[#1F2937] shrink-0"
           >
-            {navItems.map((item) => {
-              const isActive = activeTab === item.id;
+            {desktopNavItems.map((item) => {
+              const isActive = item.anchor ? activeChapter === item.anchor : activeTab === item.id;
               const Icon = item.icon;
               return (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setActiveTab(item.id)}
-                  className={`relative px-2.5 py-1 rounded-full text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer select-none ${
+                  onClick={() => {
+                    if (item.anchor) {
+                      document.getElementById(item.anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      setActiveChapter(item.anchor);
+                    } else {
+                      setActiveTab(item.id);
+                    }
+                  }}
+                  className={`relative px-2 py-1 rounded-full text-[10px] font-semibold transition-colors flex items-center gap-1 whitespace-nowrap cursor-pointer select-none 2xl:px-2.5 2xl:text-[11px] ${
                     isActive
                       ? 'text-[#0F172A] dark:text-[#F8FAFC]'
                       : 'text-gray-600 dark:text-gray-400 hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
@@ -328,15 +376,20 @@ export const Navbar: React.FC = () => {
               {language === 'en' ? 'EN | हिंदी' : 'हिंदी | EN'}
             </button>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {mobileNavItems.map((item) => {
-                const isActive = activeTab === item.id;
+              {menuItems.map((item) => {
+                const isActive = item.anchor ? activeChapter === item.anchor : activeTab === item.id;
                 const Icon = item.icon;
                 return (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => {
-                      setActiveTab(item.id);
+                      if (item.anchor) {
+                        document.getElementById(item.anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        setActiveChapter(item.anchor);
+                      } else {
+                        setActiveTab(item.id);
+                      }
                       setMobileMenuOpen(false);
                     }}
                     className={`flex items-center gap-2 p-2.5 rounded-xl text-xs font-semibold text-left transition-all cursor-pointer ${
