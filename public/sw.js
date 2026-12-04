@@ -1,4 +1,5 @@
-const CACHE_NAME = 'buggyride-pwa-v3';
+const CACHE_NAME = 'buggyride-pwa-v4';
+const ROOT_URL = new URL('/', self.location.origin).href;
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
@@ -38,27 +39,41 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE_NAME);
+
+      if (event.request.mode === 'navigate') {
+        try {
+          const response = await fetch(event.request);
+          if (response.ok && response.type === 'basic') {
+            try {
+              await cache.put(event.request, response.clone());
+              await cache.put(ROOT_URL, response.clone());
+            } catch (error) {
+              console.warn('Unable to refresh the cached app shell:', error);
+            }
+          }
+          return response;
+        } catch (error) {
+          const cachedRoute = await cache.match(event.request);
+          if (cachedRoute) return cachedRoute;
+          const cachedRoot = await cache.match(ROOT_URL);
+          if (cachedRoot) return cachedRoot;
+          throw error;
+        }
+      }
+
       const cachedResponse = await cache.match(event.request);
 
       if (cachedResponse) return cachedResponse;
 
-      try {
-        const response = await fetch(event.request);
-        if (response.ok && response.type === 'basic') {
-          try {
-            await cache.put(event.request, response.clone());
-          } catch (error) {
-            console.warn('Unable to cache an app resource for offline use:', error);
-          }
+      const response = await fetch(event.request);
+      if (response.ok && response.type === 'basic') {
+        try {
+          await cache.put(event.request, response.clone());
+        } catch (error) {
+          console.warn('Unable to cache an app resource for offline use:', error);
         }
-        return response;
-      } catch (error) {
-        if (event.request.mode === 'navigate') {
-          const cachedRoot = await cache.match('/');
-          if (cachedRoot) return cachedRoot;
-        }
-        throw error;
       }
+      return response;
     })()
   );
 });
