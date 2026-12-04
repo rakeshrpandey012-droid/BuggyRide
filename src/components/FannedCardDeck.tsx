@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { useBuggyRide } from '../context/useBuggyRide';
 import { CommuteArtwork } from './CommuteSceneCards';
 import type { SceneType } from './commuteScenes';
 
@@ -15,6 +17,7 @@ export const FannedCardDeck: React.FC = () => {
   const [selected, setSelected] = useState<number | null>(null);
   const [fan, setFan] = useState(false);
   const [hoveredCard, setHoveredCard] = useState<number | null>(null);
+  const { setActiveTab } = useBuggyRide();
   const fanSpread = typeof window !== 'undefined' && window.innerWidth < 640
     ? 30
     : typeof window !== 'undefined' && window.innerWidth < 1024 ? 72 : 145;
@@ -89,13 +92,13 @@ export const FannedCardDeck: React.FC = () => {
         })}
       </div>
 
-      {activeCard && selected !== null && (
+      {activeCard && selected !== null && typeof document !== 'undefined' && createPortal(
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-md"
           role="presentation"
           onMouseDown={event => { if (event.target === event.currentTarget) setSelected(null); }}
         >
-          <div role="dialog" aria-modal="true" aria-labelledby="deck-story-title" className="animate-modal-in relative grid w-full max-w-3xl overflow-hidden rounded-[1.75rem] border border-white/20 bg-[#FAF7F0] shadow-2xl dark:bg-[#111827] md:grid-cols-2">
+          <div role="dialog" aria-modal="true" aria-labelledby="deck-story-title" className="animate-modal-in relative grid max-h-[calc(100dvh-2rem)] w-full max-w-3xl overflow-y-auto rounded-[1.75rem] border border-white/20 bg-[#FAF7F0] shadow-2xl dark:bg-[#111827] md:grid-cols-2">
             <button type="button" onClick={() => setSelected(null)} aria-label="Close story" className="absolute right-3 top-3 z-10 rounded-full bg-white/90 p-2 text-slate-700 shadow-sm transition hover:rotate-90 dark:bg-slate-800 dark:text-white">
               <X className="h-4 w-4" />
             </button>
@@ -106,14 +109,16 @@ export const FannedCardDeck: React.FC = () => {
               <p className="editorial-kicker">{activeCard.tag}</p>
               <h3 id="deck-story-title" className="mt-3 font-display text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">{activeCard.title}</h3>
               <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{activeCard.description}</p>
-              <div className="mt-8 flex items-center gap-2">
+              <div className="mt-8 flex flex-wrap items-center gap-2">
                 <button type="button" onClick={() => setSelected((selected + cards.length - 1) % cards.length)} className="rounded-full border border-slate-300 px-4 py-2 text-xs font-bold transition hover:bg-slate-100 dark:border-white/15 dark:hover:bg-white/10">← Prev</button>
                 <button type="button" onClick={() => setSelected((selected + 1) % cards.length)} className="rounded-full bg-slate-900 px-4 py-2 text-xs font-bold text-white transition hover:bg-emerald-700 dark:bg-emerald-500 dark:text-slate-950">Next →</button>
-                <button type="button" onClick={() => setSelected(null)} className="ml-auto rounded-full bg-emerald-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-emerald-500">Close</button>
+                <button type="button" onClick={() => { setSelected(null); setActiveTab('find-rides'); }} className="rounded-full bg-emerald-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-emerald-500">Find Rides</button>
+                <button type="button" onClick={() => setSelected(null)} className="ml-auto rounded-full border border-slate-300 px-4 py-2 text-xs font-bold transition hover:bg-slate-100 dark:border-white/15 dark:hover:bg-white/10">Close</button>
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </section>
   );

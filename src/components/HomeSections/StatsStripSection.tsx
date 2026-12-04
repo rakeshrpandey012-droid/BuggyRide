@@ -1,5 +1,4 @@
-import React from 'react';
-import CountUp from 'react-countup';
+import React, { useEffect, useState } from 'react';
 import { useInView } from 'react-intersection-observer';
 
 const STATS = [
@@ -8,6 +7,32 @@ const STATS = [
   { number: 1203, label: 'Gate Passes Used', suffix: '+', icon: '🎫' },
   { number: 15, label: 'Minutes Max Wait', suffix: ' min', icon: '⚡' },
 ];
+
+const AnimatedStatValue: React.FC<{ value: number; suffix: string }> = ({ value, suffix }) => {
+  const [count, setCount] = useState(() => (
+    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? value : 0
+  ));
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const duration = 2200;
+    let startTime: number | null = null;
+    let frame = 0;
+    const animate = (time: number) => {
+      if (startTime === null) startTime = time;
+      const progress = Math.min((time - startTime) / duration, 1);
+      const easedProgress = 1 - (1 - progress) ** 3;
+      setCount(Math.round(value * easedProgress));
+      if (progress < 1) frame = window.requestAnimationFrame(animate);
+    };
+
+    frame = window.requestAnimationFrame(animate);
+    return () => window.cancelAnimationFrame(frame);
+  }, [value]);
+
+  return <>{count.toLocaleString()}{suffix}</>;
+};
 
 export const StatsStripSection: React.FC = () => {
   const { ref, inView } = useInView({ triggerOnce: true, threshold: 0.3 });
@@ -23,11 +48,7 @@ export const StatsStripSection: React.FC = () => {
           <div key={stat.label} className="space-y-1.5">
             <span className="text-2xl block">{stat.icon}</span>
             <div className="font-mono font-extrabold text-3xl sm:text-4xl text-[#10B981]">
-              {inView ? (
-                <CountUp end={stat.number} duration={2.2} suffix={stat.suffix} separator="," />
-              ) : (
-                `0${stat.suffix}`
-              )}
+              {inView ? <AnimatedStatValue value={stat.number} suffix={stat.suffix} /> : `0${stat.suffix}`}
             </div>
             <p className="text-xs sm:text-sm font-medium text-gray-300">{stat.label}</p>
           </div>
