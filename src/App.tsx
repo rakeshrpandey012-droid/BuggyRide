@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
-import { useBuggyRide } from './context/BuggyRideContext';
+import { useBuggyRide } from './context/useBuggyRide';
 import { Navbar } from './components/Navbar';
 import { ScrollProgress } from './components/ScrollProgress';
 import { ToastContainer } from './components/ToastAndModals';
@@ -215,10 +215,11 @@ export const AppContent: React.FC = () => {
       {activeTab === 'auth' ? (
         <>
           <Suspense fallback={<PageSkeleton />}>
-            <div className="animate-page-enter">
+            <div className="animate-page-enter pb-24">
               <AuthPage />
             </div>
           </Suspense>
+          <MobileBottomNav />
           <ToastContainer />
           {demoEnabled && <DemoControlsDrawer />}
         </>

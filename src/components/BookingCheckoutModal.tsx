@@ -16,7 +16,7 @@ import {
   isRazorpayConfigured,
   isValidUtr,
 } from '../services/paymentService';
-import { useBuggyRide } from '../context/BuggyRideContext';
+import { useBuggyRide } from '../context/useBuggyRide';
 
 interface BookingCheckoutModalProps {
   booking: ActiveBooking | null;

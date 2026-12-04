@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { useBuggyRide } from '../context/BuggyRideContext';
+import { useBuggyRide } from '../context/useBuggyRide';
 import {
   Sun,
   Moon,
   Monitor,
   ShieldAlert,
-  QrCode,
   User,
   Menu,
   X,
@@ -181,6 +180,11 @@ export const Navbar: React.FC = () => {
             {desktopNavItems.map((item) => {
               const isActive = item.anchor ? activeChapter === item.anchor : activeTab === item.id;
               const Icon = item.icon;
+              const activeTone = item.anchor === 'how-it-works'
+                ? { text: 'text-amber-700 dark:text-amber-300', icon: 'text-amber-500', pill: 'bg-amber-100 dark:bg-amber-400/15' }
+                : item.anchor === 'communities'
+                  ? { text: 'text-rose-700 dark:text-rose-300', icon: 'text-rose-500', pill: 'bg-rose-100 dark:bg-rose-400/15' }
+                  : { text: 'text-emerald-700 dark:text-emerald-300', icon: 'text-emerald-500', pill: 'bg-emerald-100 dark:bg-emerald-400/15' };
               return (
                 <button
                   key={item.id}
@@ -195,16 +199,16 @@ export const Navbar: React.FC = () => {
                   }}
                   className={`relative px-2 py-1 rounded-full text-[10px] font-semibold transition-colors flex items-center gap-1 whitespace-nowrap cursor-pointer select-none 2xl:px-2.5 2xl:text-[11px] ${
                     isActive
-                      ? 'text-[#0F172A] dark:text-[#F8FAFC]'
+                      ? `${activeTone.text}`
                       : 'text-gray-600 dark:text-gray-400 hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
                   }`}
                 >
                   {isActive && (
-                    <span className="absolute inset-0 rounded-full bg-[#FFFFFF] dark:bg-[#1F2937] shadow-xs transition-all duration-200" />
+                    <span className={`absolute inset-0 rounded-full ${activeTone.pill} shadow-xs transition-all duration-200`} />
                   )}
                   <Icon
                     className={`relative z-10 w-3.5 h-3.5 shrink-0 ${
-                      isActive ? 'text-[#10B981]' : ''
+                      isActive ? activeTone.icon : ''
                     }`}
                   />
                   <span className="relative z-10">{item.label}</span>
@@ -288,15 +292,15 @@ export const Navbar: React.FC = () => {
               </button>
             </div>
 
-            {/* Quick Exit Pass CTA */}
+            {/* Primary ride-search CTA */}
             <button
               type="button"
-              onClick={() => setActiveTab('gate-pass')}
+              onClick={() => setActiveTab('find-rides')}
               className="hidden sm:inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-[#F59E0B] hover:bg-[#D97706] text-[#0F172A] font-bold text-xs whitespace-nowrap transition-all shadow-xs active:scale-95 cursor-pointer shrink-0"
             >
-              <QrCode className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden sm:inline">{isHi ? 'क्विक पास' : 'Quick Exit Pass'}</span>
-              <span className="sm:hidden">{isHi ? 'पास' : 'Pass'}</span>
+              <Car className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">{isHi ? 'राइड खोजें' : 'Find a ride'}</span>
+              <span className="sm:hidden">{isHi ? 'राइड' : 'Rides'}</span>
             </button>
 
             {/* Auth / User Pill */}

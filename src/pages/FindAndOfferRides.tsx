@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useBuggyRide } from '../context/BuggyRideContext';
+import { useBuggyRide } from '../context/useBuggyRide';
 import { CAMPUS_CONFIG } from '../config/campusConfig';
 import { calculateFairFuelCapInr, estimateHaldwaniDetourKm } from '../utils/geoFence';
 import type { VehicleType } from '../types';

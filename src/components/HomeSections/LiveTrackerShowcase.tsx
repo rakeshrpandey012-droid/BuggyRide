@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
-import { useBuggyRide } from '../../context/BuggyRideContext';
+import { useBuggyRide } from '../../context/useBuggyRide';
 
 export const LiveTrackerShowcase: React.FC = () => {
   const { setActiveTab } = useBuggyRide();

@@ -12,7 +12,7 @@ export const BuggyPreloader: React.FC<BuggyPreloaderProps> = ({ onComplete }) =>
 
   useEffect(() => {
     const startedAt = performance.now();
-    const duration = 1400;
+    const duration = 1550;
     let frameId = 0;
     let fallbackId = 0;
 
@@ -24,7 +24,7 @@ export const BuggyPreloader: React.FC<BuggyPreloaderProps> = ({ onComplete }) =>
     };
 
     const tick = (now: number) => {
-      const percent = Math.min(100, Math.round(((now - startedAt) / duration) * 100));
+      const percent = Math.max(0, Math.min(100, Math.round(((now - startedAt) / duration) * 100)));
       setProgress(percent);
       if (percent < 100) frameId = window.requestAnimationFrame(tick);
       else finish();
@@ -37,7 +37,7 @@ export const BuggyPreloader: React.FC<BuggyPreloaderProps> = ({ onComplete }) =>
       setProgress(100);
       setIsExiting(true);
       onComplete();
-    }, 2000);
+    }, 1800);
 
     return () => {
       window.cancelAnimationFrame(frameId);
@@ -66,19 +66,19 @@ export const BuggyPreloader: React.FC<BuggyPreloaderProps> = ({ onComplete }) =>
       </button>
 
       <div className="relative z-10 flex w-full max-w-2xl flex-col items-center text-center">
-        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#17211D] shadow-[0_12px_30px_rgba(23,33,29,.22)] dark:bg-emerald-400">
-          <svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-            <path d="M5 19.5h22l-2.2-6.2a3 3 0 0 0-2.8-2H10a3 3 0 0 0-2.8 2L5 19.5Z" fill="#F5B849" />
-            <path d="M8 19.5h16v4H8z" fill="#10B981" />
-            <path d="M10 14h12l1.5 4H8.5z" fill="#E9F3E9" />
-            <circle cx="10" cy="24" r="2.5" fill="#F8F5EA" stroke="#17211D" strokeWidth="1.5" />
-            <circle cx="22" cy="24" r="2.5" fill="#F8F5EA" stroke="#17211D" strokeWidth="1.5" />
+        <div className="flex h-16 w-28 items-center justify-center rounded-full bg-[#111827] shadow-[0_12px_30px_rgba(23,33,29,.22)]">
+          <svg width="56" height="40" viewBox="0 0 56 40" fill="none" aria-hidden="true" className="preloader-vehicle">
+            <path d="M7 25h42l-4-10a4 4 0 0 0-3.8-2.7H17.2a4 4 0 0 0-3.8 2.7L7 25Z" stroke="#F59E0B" strokeWidth="2.3" strokeLinejoin="round" />
+            <path d="M14 25v4h28v-4M18 17h20l3 7H15l3-7Z" stroke="#FBBF24" strokeWidth="2" strokeLinejoin="round" />
+            <circle cx="17" cy="30" r="3" fill="#111827" stroke="#F59E0B" strokeWidth="2" />
+            <circle cx="39" cy="30" r="3" fill="#111827" stroke="#F59E0B" strokeWidth="2" />
+            <path d="M23 12V8h10v4" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round" />
           </svg>
         </div>
         <span className="mt-5 rounded-full border border-slate-300/70 bg-white/60 px-3 py-1 font-mono text-[9px] font-bold uppercase tracking-[.19em] text-slate-600 backdrop-blur dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
           HALDWANI • COST SHARE &amp; CAMPUS GATE PASS
         </span>
-        <h1 className="mt-6 font-display text-5xl font-extrabold leading-[.98] tracking-[-.07em] sm:text-7xl">
+        <h1 className="mt-6 font-display text-5xl font-extrabold leading-[.98] tracking-[-.07em] sm:text-7xl" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
           Going the same way?
         </h1>
         <p className="mt-4 font-display text-xl font-bold tracking-tight text-emerald-700 dark:text-emerald-300 sm:text-2xl">सीट खाली है? साथ चलो।</p>

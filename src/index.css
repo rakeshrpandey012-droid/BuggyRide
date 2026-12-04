@@ -678,9 +678,26 @@ section[id] {
   animation: preloaderDrive 1.35s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.preloader-vehicle {
+  animation: preloaderVehicle 1.2s ease-in-out infinite;
+}
+
+@keyframes preloaderVehicle {
+  0%, 100% { transform: translateX(-2px); }
+  50% { transform: translateX(2px); }
+}
+
 @keyframes preloaderDrive {
   from { transform: translate(-4px, -50%); }
   to { transform: translate(82px, -50%); }
+}
+
+.commute-route-dash {
+  animation: commuteRoute 1.4s linear infinite;
+}
+
+@keyframes commuteRoute {
+  to { stroke-dashoffset: -32; }
 }
 
 /* Hide scrollbars cleanly on horizontal mobile filter strips */

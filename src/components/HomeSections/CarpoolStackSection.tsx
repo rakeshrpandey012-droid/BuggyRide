@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion, useMotionValue, useTransform } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import { Check, RotateCcw, X } from 'lucide-react';
-import { useBuggyRide } from '../../context/BuggyRideContext';
+import { useBuggyRide } from '../../context/useBuggyRide';
 
 const CARPOOL_CARDS = [
   { id: 'c1', rider: 'Priya S.', dept: 'B.Tech CSE', from: 'Hostel A', to: 'Main Gate', time: '8:15 AM', helmet: true, seats: 1, fare: 20, gradient: 'from-emerald-500 to-teal-700' },

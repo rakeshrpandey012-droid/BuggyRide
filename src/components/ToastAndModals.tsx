@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useBuggyRide } from '../context/BuggyRideContext';
+import { useBuggyRide } from '../context/useBuggyRide';
 import { 
   CheckCircle, 
   AlertTriangle, 

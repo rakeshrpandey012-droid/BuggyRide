@@ -1,6 +1,6 @@
 import React from 'react';
 import confetti from 'canvas-confetti';
-import { useBuggyRide } from '../../context/BuggyRideContext';
+import { useBuggyRide } from '../../context/useBuggyRide';
 
 export const FinalCTASection: React.FC = () => {
   const { setActiveTab } = useBuggyRide();

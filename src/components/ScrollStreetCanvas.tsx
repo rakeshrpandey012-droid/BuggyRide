@@ -13,6 +13,7 @@ export const ScrollStreetCanvas: React.FC = () => {
     let height = 0;
     let pixelRatio = 1;
     let scrollProgress = 0;
+    let targetScrollProgress = 0;
     let dark = document.documentElement.classList.contains('dark');
 
     const resize = () => {
@@ -28,11 +29,12 @@ export const ScrollStreetCanvas: React.FC = () => {
 
     const updateScroll = () => {
       const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      scrollProgress = window.scrollY / maxScroll;
+      targetScrollProgress = window.scrollY / maxScroll;
     };
 
     const draw = (time: number) => {
       const ctx = context;
+      scrollProgress += (targetScrollProgress - scrollProgress) * 0.12;
       const horizon = height * 0.43;
       const scroll = scrollProgress * 120;
       const sky = ctx.createLinearGradient(0, 0, 0, height);
@@ -122,7 +124,10 @@ export const ScrollStreetCanvas: React.FC = () => {
         const dashH = 2 + depth * 18;
         const dashW = 1 + depth * 3;
         ctx.fillStyle = dark ? 'rgba(243, 230, 198, .6)' : 'rgba(255, 246, 224, .85)';
+        const laneSpread = width * 0.28 * depth * depth;
+        ctx.fillRect(width / 2 - laneSpread - dashW / 2, y, dashW, dashH);
         ctx.fillRect(width / 2 - dashW / 2, y, dashW, dashH);
+        ctx.fillRect(width / 2 + laneSpread - dashW / 2, y, dashW, dashH);
       }
 
       // Repeating signboards, trees and small cars imply forward travel without a 3D runtime.

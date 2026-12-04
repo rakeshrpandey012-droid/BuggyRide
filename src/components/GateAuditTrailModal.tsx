@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { History, ShieldCheck, X, Clock } from 'lucide-react';
 import type { GateAuditLog, GatePass } from '../types';
-import { useBuggyRide } from '../context/BuggyRideContext';
+import { useBuggyRide } from '../context/useBuggyRide';
 
 interface GateAuditTrailModalProps {
   pass: GatePass | null;

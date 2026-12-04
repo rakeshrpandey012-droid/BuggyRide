@@ -117,6 +117,12 @@ npx vercel
 }
 ```
 
+The canonical site URL is <https://buggy-ride-b2md.vercel.app/>. The Vercel
+rewrite serves the React app for direct visits and refreshes on `/rides`,
+`/gate-pass`, `/guard-portal`, `/live-tracker`, `/buddies`, `/profile`, and
+`/auth`; each path opens its matching view. Share links to the root URL when a
+canonical landing-page URL is needed.
+
 ### Deploy to Netlify
 1. The included `public/_redirects` file handles single-page app routing:
 ```

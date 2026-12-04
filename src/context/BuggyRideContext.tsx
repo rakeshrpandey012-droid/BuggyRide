@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import type { 
   ThemeMode, 
   Ride, 
@@ -24,12 +24,7 @@ import { dataService } from '../services/dataService';
 import { buggyRideApi, isSupabaseConfigured } from '../services/buggyRideApi';
 import { supabase } from '../lib/supabaseClient';
 import confetti from 'canvas-confetti';
-
-interface ToastMessage {
-  id: string;
-  type: 'success' | 'warning' | 'error' | 'info';
-  message: string;
-}
+import { BuggyRideContext, type ToastMessage } from './BuggyRideContextBase';
 
 const toBuddyMessages = (messages: Awaited<ReturnType<typeof buggyRideApi.fetchBuddyMessages>>, userName: string) =>
   messages.map(message => ({
@@ -42,94 +37,21 @@ const toBuddyMessages = (messages: Awaited<ReturnType<typeof buggyRideApi.fetchB
     },
   }));
 
-interface BuggyRideContextType {
-  // Theme Engine
-  themeMode: ThemeMode;
-  systemDark: boolean;
-  effectiveTheme: 'light' | 'dark';
-  setThemeMode: (mode: ThemeMode) => void;
+const TAB_PATHS: Record<string, string> = {
+  home: '/',
+  'find-rides': '/rides',
+  'gate-pass': '/gate-pass',
+  'guard-portal': '/guard-portal',
+  'live-tracker': '/live-tracker',
+  profile: '/profile',
+  'ride-buddies': '/buddies',
+  auth: '/auth',
+};
 
-  // Bilingual UI Language ('en' | 'hi')
-  language: 'en' | 'hi';
-  setLanguage: (lang: 'en' | 'hi') => void;
-
-  // Active navigation tab
-  activeTab: string;
-  setActiveTab: (tab: string) => void;
-  isCloudLive: boolean;
-  isHydrating: boolean;
-  isSupabaseConfigured: boolean;
-
-  // Campus Conditions Mode (Clear / Rain / Exam Slot)
-  campusCondition: CampusConditionMode;
-  setCampusCondition: (mode: CampusConditionMode) => void;
-
-  // User Profile & Authentication State
-  user: UserProfile;
-  currentUser: UserProfile | null;
-  isAuthenticated: boolean;
-  loginUser: (userData: Partial<UserProfile>) => void;
-  logoutUser: () => void;
-  updateUserProfile: (updates: Partial<UserProfile>) => void;
-
-  // Rides & Carpools
-  rides: Ride[];
-  activeBooking: ActiveBooking | null;
-  driverBookings: DriverBookingRecord[];
-  bookRide: (rideId: string) => boolean;
-  setActiveBooking: React.Dispatch<React.SetStateAction<ActiveBooking | null>>;
-  submitBookingUtr: (bookingId: string, utrReference: string) => Promise<void>;
-  markBookingRazorpayPaid: (bookingId: string, orderId: string, paymentId: string) => Promise<void>;
-  approveDriverPayment: (bookingId: string) => Promise<void>;
-  cancelBooking: () => void;
-  completeRide: () => void;
-  offerRide: (newRide: Omit<Ride, 'id' | 'driverName' | 'driverAvatar' | 'driverDept' | 'driverPhone' | 'rating' | 'verified' | 'availableSeats'>) => void;
-
-  // 15-Minute Gate Pass
-  gatePasses: GatePass[];
-  gateAuditLogs: GateAuditLog[];
-  activeGatePass: GatePass | null;
-  remainingDailyPasses: number;
-  createGatePass: (reason: GatePassReason, parkingZone: string, vehiclePlate: string, gateId?: string) => GatePass | null;
-  returnGatePass: (passId: string, proofPhoto?: string) => void;
-  approveGateExit: (passId: string) => void;
-  confirmGuardReturn: (passId: string) => void;
-  refreshGateAuditLogs: (passCode?: string) => Promise<GateAuditLog[]>;
-
-  // Ride Buddies & Social
-  buddies: Buddy[];
-  toggleBuddyConnection: (buddyId: string) => void;
-  sendMessageToBuddy: (buddyId: string, text: string, isQuickChip?: boolean) => void;
-
-  // SOS Emergency
-  isSosActive: boolean;
-  sosTriggeredAt: number | null;
-  triggerSos: () => void;
-  cancelSos: () => void;
-
-  // Leaderboard
-  leaderboard: LeaderboardUser[];
-
-  // Toast notifications
-  toasts: ToastMessage[];
-  addToast: (message: string, type?: 'success' | 'warning' | 'error' | 'info') => void;
-  removeToast: (id: string) => void;
-
-  // Evaluator / Viva Demo Controls
-  fastForwardGatePassTo10s: () => void;
-  simulateGateProximityDemo: () => void;
-  resetAllDemoData: () => void;
-
-  // Calculated Pulse Metrics
-  pulseMetrics: {
-    activeRides: number;
-    spareHelmetsReady: number;
-    avgGateTurnaroundMins: number;
-    totalCo2SavedKg: number;
-  };
-}
-
-const BuggyRideContext = createContext<BuggyRideContextType | undefined>(undefined);
+const getTabFromPath = (pathname: string): string => {
+  const normalizedPath = pathname.replace(/\/+$/, '') || '/';
+  return Object.entries(TAB_PATHS).find(([, path]) => path === normalizedPath)?.[0] ?? 'home';
+};
 
 export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // 1. Theme State
@@ -190,7 +112,29 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   // 2. Navigation State
-  const [activeTab, setActiveTab] = useState<string>(() => isSupabaseConfigured ? 'auth' : 'home');
+  const [activeTab, setActiveTabState] = useState<string>(() => {
+    if (typeof window !== 'undefined' && window.location.pathname !== '/') {
+      return getTabFromPath(window.location.pathname);
+    }
+    return isSupabaseConfigured ? 'auth' : 'home';
+  });
+  const setActiveTab = (tab: string) => {
+    const nextPath = TAB_PATHS[tab];
+    if (!nextPath) {
+      setActiveTabState(tab);
+      return;
+    }
+    if (typeof window !== 'undefined' && window.location.pathname !== nextPath) {
+      window.history.pushState(null, '', nextPath);
+    }
+    setActiveTabState(tab);
+  };
+
+  useEffect(() => {
+    const handlePopState = () => setActiveTabState(getTabFromPath(window.location.pathname));
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
   const [isCloudLive, setIsCloudLive] = useState(false);
   const [isHydrating, setIsHydrating] = useState(isSupabaseConfigured);
   const [hasCloudSession, setHasCloudSession] = useState(false);
@@ -1240,12 +1184,4 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       {children}
     </BuggyRideContext.Provider>
   );
-};
-
-export const useBuggyRide = () => {
-  const context = useContext(BuggyRideContext);
-  if (!context) {
-    throw new Error('useBuggyRide must be used within a BuggyRideProvider');
-  }
-  return context;
 };

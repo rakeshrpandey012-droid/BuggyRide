@@ -1,8 +1,9 @@
 import React, { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowDown, ArrowRight, Car, Clock, MapPin, Navigation, QrCode, Sparkles } from 'lucide-react';
-import { useBuggyRide } from '../../context/BuggyRideContext';
+import { ArrowDown, Clock, MapPin, Navigation, QrCode, Sparkles } from 'lucide-react';
+import { useBuggyRide } from '../../context/useBuggyRide';
+import { QuickRideSearchCard } from './QuickRideSearchCard';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -57,21 +58,15 @@ export const HeroSection: React.FC = () => {
         <div className="lg:col-span-7 space-y-6">
           <div className="hero-stagger inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-semibold backdrop-blur-md">
             <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Amrapali University &bull; Haldwani</span>
+            <span>00 — THE MORNING COMMUTE</span>
           </div>
 
           <div className="space-y-1">
-            <p className="hero-stagger text-2xl sm:text-3xl font-bold tracking-tight text-white/90" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-              🛺 Buggy Wala
-            </p>
-            <h1 className="hero-stagger text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.06]" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-              <span className="text-[#10B981] block">
-                {isHi ? 'सीट खाली है,' : 'Seat Khali Hai,'}
-              </span>
-              <span className="text-white block">
-                {isHi ? 'साथ चलो!' : 'Saath Chalo!'}
-              </span>
+            <h1 className="hero-stagger text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.02]" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+              <span className="block text-white">Going the same way?</span>
+              <span className="block text-white">Share the <span className="text-[#E11D48]">ride.</span></span>
             </h1>
+            <p className="hero-stagger pt-1 font-display text-lg font-bold text-emerald-300 sm:text-xl">सीट खाली है? साथ चलो।</p>
           </div>
 
           <p className="hero-stagger text-sm sm:text-base text-gray-300 max-w-xl leading-relaxed">
@@ -80,18 +75,9 @@ export const HeroSection: React.FC = () => {
               : "Amrapali University's smartest way to ride — live e-buggy tracking, spare-helmet carpools & 15-minute QR gate passes."}
           </p>
 
-          {/* Shimmer CTA Buttons */}
-          <div className="hero-stagger flex flex-wrap gap-3.5 pt-1">
-            <button
-              type="button"
-              onClick={() => setActiveTab('find-rides')}
-              className="btn-shimmer px-7 py-3.5 rounded-full bg-[#10B981] hover:bg-[#059669] text-white font-bold text-sm flex items-center gap-2 shadow-[0_0_30px_rgba(16,185,129,0.4)] hover:scale-105 active:scale-95 transition-all cursor-pointer"
-            >
-              <Car className="w-4 h-4" />
-              <span>🛺 {isHi ? 'सीट बुक करें' : 'Book a Seat'}</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+          <QuickRideSearchCard />
 
+          <div className="hero-stagger flex flex-wrap gap-3.5 pt-1">
             <button
               type="button"
               onClick={() => setActiveTab('gate-pass')}

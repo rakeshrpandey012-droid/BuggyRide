@@ -4,11 +4,11 @@ import { CommuteArtwork } from './CommuteSceneCards';
 import type { SceneType } from './commuteScenes';
 
 const cards: { title: string; tag: string; description: string; art: SceneType; color: string }[] = [
-  { title: 'College Gate', tag: 'CAMPUS GATE', description: 'Meet at the familiar gate, verify your pass, and get moving together.', art: 'gate', color: '#E8B665' },
-  { title: 'Quick Pillion', tag: '2-WHEELER', description: 'A short hop is better together. Spare helmet included, every time.', art: 'scooter', color: '#E98B78' },
-  { title: 'Verified Circle', tag: 'WOMEN ONLY', description: 'Find trusted ride circles built around campus communities.', art: 'route', color: '#A8C7A1' },
-  { title: 'Office & Exam Run', tag: 'WORKPLACE', description: 'Line up your commute with classmates and colleagues on the same route.', art: 'stop', color: '#8BB4CE' },
-  { title: 'Zero-Profit Split', tag: 'FUEL SHARE', description: 'Split fuel fairly. No markup, just a better way to share the road.', art: 'seats', color: '#B8A4D7' },
+  { title: 'College Gate', tag: 'CAMPUS POOL', description: 'Meet fellow students at the campus gate and head out together.', art: 'gate', color: '#E8B665' },
+  { title: 'Quick Pillion', tag: '2-WHEELER', description: 'A quick, shared trip with a spare helmet for your passenger.', art: 'scooter', color: '#E98B78' },
+  { title: 'Verified Circle', tag: 'WOMEN ONLY', description: 'Find trusted ride circles built around verified campus communities.', art: 'scooter', color: '#A8C7A1' },
+  { title: 'Office Run', tag: 'WORKPLACE', description: 'Match with colleagues on the same campus and office road.', art: 'workplace', color: '#8BB4CE' },
+  { title: 'No Profit', tag: 'FUEL SHARE', description: 'Share the cost of fuel fairly. No markup, just a better way to travel.', art: 'fuelshare', color: '#B8A4D7' },
 ];
 
 export const FannedCardDeck: React.FC = () => {
@@ -47,9 +47,10 @@ export const FannedCardDeck: React.FC = () => {
         <h2 className="mt-3 font-display text-3xl font-extrabold tracking-[-0.05em] text-slate-900 dark:text-white sm:text-5xl">
           A seat for every <span className="text-[#D6634A]">story.</span>
         </h2>
-        <p className="mt-3 text-xs font-semibold uppercase tracking-[.13em] text-slate-500 dark:text-slate-400">
-          Scroll to fan the deck · tap any card to bring it forward
-        </p>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 font-mono text-[9px] font-bold uppercase tracking-[.13em] text-slate-500 dark:text-slate-400">
+            <span>Scroll to fan the deck</span>
+            <span>Tap any card to bring forward</span>
+          </div>
       </div>
 
       <div
@@ -71,7 +72,7 @@ export const FannedCardDeck: React.FC = () => {
               className="deck-card absolute h-[260px] w-[190px] overflow-hidden rounded-[1.4rem] border border-white/70 p-2 text-left shadow-[0_22px_42px_rgba(48,38,25,.2)] transition-[transform,box-shadow] duration-700 ease-[cubic-bezier(.2,.8,.2,1)] hover:z-20 hover:scale-[1.04] hover:shadow-[0_30px_55px_rgba(48,38,25,.3)] focus-visible:z-20 sm:h-[310px] sm:w-[230px]"
               style={{
                 backgroundColor: card.color,
-                transform: `translateX(${fan ? offset * fanSpread : offset * 24}px) translateY(${fan ? Math.abs(offset) * 16 : 0}px) rotateZ(${fan ? offset * 8 : offset * 2}deg) rotateY(${fan ? offset * -5 : 0}deg)`,
+                transform: `translateX(${fan ? offset * fanSpread : offset * 24}px) translateY(${fan ? -Math.abs(offset) * 16 : 0}px) rotateZ(${fan ? offset * 8 : offset * 2}deg) rotateY(${fan ? offset * -5 : 0}deg) scale(${fan ? 1 - Math.abs(offset) * 0.025 : 0.96})`,
                 zIndex: hoveredCard === index ? 20 : index + 1,
               }}
             >
@@ -108,7 +109,7 @@ export const FannedCardDeck: React.FC = () => {
               <div className="mt-8 flex items-center gap-2">
                 <button type="button" onClick={() => setSelected((selected + cards.length - 1) % cards.length)} className="rounded-full border border-slate-300 px-4 py-2 text-xs font-bold transition hover:bg-slate-100 dark:border-white/15 dark:hover:bg-white/10">← Prev</button>
                 <button type="button" onClick={() => setSelected((selected + 1) % cards.length)} className="rounded-full bg-slate-900 px-4 py-2 text-xs font-bold text-white transition hover:bg-emerald-700 dark:bg-emerald-500 dark:text-slate-950">Next →</button>
-                <button type="button" onClick={() => setSelected(null)} className="ml-auto rounded-full px-3 py-2 text-xs font-bold text-slate-500 transition hover:text-slate-900 dark:text-slate-400 dark:hover:text-white">Close</button>
+                <button type="button" onClick={() => setSelected(null)} className="ml-auto rounded-full bg-emerald-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-emerald-500">Close</button>
               </div>
             </div>
           </div>

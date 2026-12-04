@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useBuggyRide } from '../context/BuggyRideContext';
+import { useBuggyRide } from '../context/useBuggyRide';
 import { CAMPUS_CONFIG } from '../config/campusConfig';
 import { calculateDistanceMeters } from '../utils/geoFence';
 import type { GatePassReason } from '../types';

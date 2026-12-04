@@ -4,7 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { QRCodeSVG } from 'qrcode.react';
 import { QrCode } from 'lucide-react';
 import { Tilt3DCard } from '../Tilt3DCard';
-import { useBuggyRide } from '../../context/BuggyRideContext';
+import { useBuggyRide } from '../../context/useBuggyRide';
 
 gsap.registerPlugin(ScrollTrigger);
 

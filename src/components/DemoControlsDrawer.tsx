@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useBuggyRide } from '../context/BuggyRideContext';
+import { useBuggyRide } from '../context/useBuggyRide';
 import { 
   GraduationCap, 
   FastForward, 

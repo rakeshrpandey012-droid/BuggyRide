@@ -9,12 +9,18 @@ import { CarpoolStackSection } from '../components/HomeSections/CarpoolStackSect
 import { TestimonialsMarquee } from '../components/HomeSections/TestimonialsMarquee';
 import { FinalCTASection } from '../components/HomeSections/FinalCTASection';
 import { Exploded3DShowcase } from '../components/Exploded3DShowcase';
+import { ScrollStreetCanvas } from '../components/ScrollStreetCanvas';
+import { EditorialChapters } from '../components/HomeSections/EditorialChapters';
 
 export const LandingPage: React.FC = () => {
   return (
-    <div className="space-y-12 pb-16">
+    <>
+    <ScrollStreetCanvas />
+    <div className="relative z-10 space-y-12 pb-16">
       {/* Section 2: Cinematic Hero with Scroll-Driven Buggy & 3D Device Stage */}
       <HeroSection />
+
+      <EditorialChapters />
 
       {/* Section 3: 3D Tilt Feature Cards */}
       <FeatureCardsSection />
@@ -43,5 +49,6 @@ export const LandingPage: React.FC = () => {
       {/* Section 10: Final CTA "Chalo Shuru Karte Hain" */}
       <FinalCTASection />
     </div>
+    </>
   );
 };

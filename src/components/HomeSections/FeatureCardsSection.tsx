@@ -2,7 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { Tilt3DCard } from '../Tilt3DCard';
-import { useBuggyRide } from '../../context/BuggyRideContext';
+import { useBuggyRide } from '../../context/useBuggyRide';
 
 const FEATURES = [
   {
