@@ -1,7 +1,7 @@
 # BuggyRide — Smart Campus Mobility & 15-Minute Parking Quick-Exit Platform
 ### Amrapali University • Haldwani, Uttarakhand
 
-🔗 Live Demo: [https://buggy-ride-m4rg.vercel.app/](https://buggy-ride-m4rg.vercel.app/)
+🔗 Live Demo: [https://buggy-ride-b2md.vercel.app/](https://buggy-ride-b2md.vercel.app/)
 
 > A zero-hassle, high-trust campus carpool, bike-pool, electric buggy tracker, and 15-minute geo-fenced parking quick-exit gate pass platform built for college students, staff, and gate security.
 
@@ -117,7 +117,7 @@ npx vercel
 }
 ```
 
-The canonical site URL is <https://buggy-ride-m4rg.vercel.app/>. The Vercel
+The canonical site URL is <https://buggy-ride-b2md.vercel.app/>. The Vercel
 rewrite serves the React app for direct visits and refreshes on `/rides`,
 `/gate-pass`, `/guard-portal`, `/live-tracker`, `/buddies`, `/profile`, and
 `/auth`; each path opens its matching view. Share links to the root URL when a

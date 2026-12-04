@@ -36,45 +36,51 @@ export const FeatureCardsSection: React.FC = () => {
 
   return (
     <section className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+      <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
         <div>
-          <span className="text-[11px] font-mono font-bold uppercase tracking-[0.18em] text-emerald-600 dark:text-emerald-400">
+          <span className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-600 dark:text-emerald-400">
             Campus Mobility Stack
           </span>
-          <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-[#0F172A] dark:text-[#F8FAFC] mt-1">
+          <h2 className="mt-1 font-display text-2xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC] sm:text-3xl">
             Three core modules built for Amrapali
           </h2>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
         {FEATURES.map((feat, idx) => (
           <motion.div
             key={feat.title}
-            initial={{ y: 50, opacity: 0, rotateX: 10 }}
+            initial={{ y: 40, opacity: 0, rotateX: 8 }}
             whileInView={{ y: 0, opacity: 1, rotateX: 0 }}
-            viewport={{ once: true, amount: 0.25 }}
-            transition={{ delay: idx * 0.12, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{
+              delay: idx * 0.1,
+              duration: 0.55,
+              ease: [0.22, 1, 0.36, 1],
+            }}
           >
             <Tilt3DCard
               onClick={() => setActiveTab(feat.tab)}
-              className={`h-full p-7 rounded-3xl bg-white/85 dark:bg-[#111827]/85 backdrop-blur-xl border ${feat.accent} shadow-lg hover:shadow-2xl transition-all cursor-pointer flex flex-col justify-between gap-5`}
+              className={`flex h-full cursor-pointer flex-col justify-between gap-5 rounded-3xl border bg-white/85 p-7 shadow-lg backdrop-blur-xl transition-all hover:shadow-2xl dark:bg-[#111827]/85 ${feat.accent}`}
             >
               <div className="space-y-4">
-                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-2xl ${feat.badge}`}>
+                <div
+                  className={`flex h-12 w-12 items-center justify-center rounded-2xl text-2xl ${feat.badge}`}
+                >
                   {feat.icon}
                 </div>
-                <h3 className="font-display font-bold text-xl text-[#0F172A] dark:text-white">
+                <h3 className="font-display text-xl font-bold text-[#0F172A] dark:text-white">
                   {feat.title}
                 </h3>
-                <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
+                <p className="text-xs leading-relaxed text-gray-600 dark:text-gray-300 sm:text-sm">
                   {feat.desc}
                 </p>
               </div>
 
               <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
                 <span>Explore Module</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="h-3.5 w-3.5" />
               </span>
             </Tilt3DCard>
           </motion.div>

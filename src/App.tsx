@@ -16,24 +16,52 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
 }
 
-const LandingPage = lazy(() => import('./pages/LandingPage').then(module => ({ default: module.LandingPage })));
-const FindAndOfferRides = lazy(() => import('./pages/FindAndOfferRides').then(module => ({ default: module.FindAndOfferRides })));
-const GatePassPage = lazy(() => import('./pages/GatePassPage').then(module => ({ default: module.GatePassPage })));
-const GuardPortal = lazy(() => import('./pages/GuardPortal').then(module => ({ default: module.GuardPortal })));
-const RideBuddies = lazy(() => import('./pages/RideBuddies').then(module => ({ default: module.RideBuddies })));
-const LiveTrackerSafety = lazy(() => import('./pages/LiveTrackerSafety').then(module => ({ default: module.LiveTrackerSafety })));
-const StudentProfile = lazy(() => import('./pages/StudentProfile').then(module => ({ default: module.StudentProfile })));
-const AuthPage = lazy(() => import('./pages/AuthPage').then(module => ({ default: module.AuthPage })));
+const LandingPage = lazy(() =>
+  import('./pages/LandingPage').then((module) => ({ default: module.LandingPage }))
+);
+const FindAndOfferRides = lazy(() =>
+  import('./pages/FindAndOfferRides').then((module) => ({
+    default: module.FindAndOfferRides,
+  }))
+);
+const GatePassPage = lazy(() =>
+  import('./pages/GatePassPage').then((module) => ({ default: module.GatePassPage }))
+);
+const GuardPortal = lazy(() =>
+  import('./pages/GuardPortal').then((module) => ({ default: module.GuardPortal }))
+);
+const RideBuddies = lazy(() =>
+  import('./pages/RideBuddies').then((module) => ({ default: module.RideBuddies }))
+);
+const LiveTrackerSafety = lazy(() =>
+  import('./pages/LiveTrackerSafety').then((module) => ({
+    default: module.LiveTrackerSafety,
+  }))
+);
+const StudentProfile = lazy(() =>
+  import('./pages/StudentProfile').then((module) => ({
+    default: module.StudentProfile,
+  }))
+);
+const AuthPage = lazy(() =>
+  import('./pages/AuthPage').then((module) => ({ default: module.AuthPage }))
+);
 
 export const AppContent: React.FC = () => {
   const { activeTab, isHydrating, addToast } = useBuggyRide();
   const [legalModal, setLegalModal] = useState<LegalModalType>(null);
   const demoEnabled = isDemoModeEnabled();
-  const [isOnline, setIsOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine);
-  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [isOnline, setIsOnline] = useState(
+    () => typeof navigator === 'undefined' || navigator.onLine
+  );
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(
+    null
+  );
   const [sessionCount] = useState(() => {
     try {
-      const previousCount = Number(window.localStorage.getItem('buggyride_session_count') || '0');
+      const previousCount = Number(
+        window.localStorage.getItem('buggyride_session_count') || '0'
+      );
       return Number.isFinite(previousCount) ? previousCount + 1 : 1;
     } catch {
       return 1;
@@ -41,18 +69,22 @@ export const AppContent: React.FC = () => {
   });
   const [installBannerDismissed, setInstallBannerDismissed] = useState(() => {
     try {
-      return window.localStorage.getItem('buggyride_install_banner_dismissed') === 'true';
+      return (
+        window.localStorage.getItem('buggyride_install_banner_dismissed') === 'true'
+      );
     } catch {
       return false;
     }
   });
-  const [isInstalled, setIsInstalled] = useState(() => (
-    typeof window !== 'undefined' && window.matchMedia('(display-mode: standalone)').matches
-  ));
+  const [isInstalled, setIsInstalled] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      window.matchMedia('(display-mode: standalone)').matches
+  );
   const sessionCounted = useRef(false);
   const touchStartY = useRef<number | null>(null);
 
-  // 3D Campus Preloader (shows once per session, or on Replay Intro)
+  // Campus Preloader (shows once per session, or on Replay Intro)
   const [showLoading, setShowLoading] = useState<boolean>(() => {
     try {
       return !window.sessionStorage.getItem('buggyride_intro_seen');
@@ -122,7 +154,10 @@ export const AppContent: React.FC = () => {
       if (choice.outcome === 'accepted') dismissInstallBanner();
     } catch (error) {
       console.error('Unable to open the BuggyRide install prompt.', error);
-      addToast('Use your browser menu to add BuggyRide to your home screen.', 'warning');
+      addToast(
+        'Use your browser menu to add BuggyRide to your home screen.',
+        'warning'
+      );
     }
   };
 
@@ -137,41 +172,55 @@ export const AppContent: React.FC = () => {
 
   return (
     <>
-      {/* 1. 3D Interactive Campus Preloader */}
-      {showLoading && <BuggyPreloader onComplete={handleLoadingComplete} />}
+      {/* 1. Interactive Campus Preloader */}
+      {showLoading && (
+        <BuggyPreloader
+          onComplete={handleLoadingComplete}
+        />
+      )}
 
       <div
-        className="fixed inset-x-3 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-[70] flex flex-col gap-2 pointer-events-none sm:inset-x-auto sm:right-6 sm:w-96 xl:bottom-6"
+        className="pointer-events-none fixed inset-x-3 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-[70] flex flex-col gap-2 sm:inset-x-auto sm:right-6 sm:w-96 xl:bottom-6"
         aria-live="polite"
       >
         {!isOnline && (
-          <div className="flex items-center gap-3 rounded-2xl border border-amber-400/30 bg-[#111827]/95 px-4 py-3 text-white shadow-2xl backdrop-blur-xl pointer-events-auto animate-banner-enter">
+          <div className="animate-banner-enter pointer-events-auto flex items-center gap-3 rounded-2xl border border-amber-400/30 bg-[#111827]/95 px-4 py-3 text-white shadow-2xl backdrop-blur-xl">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-400/15 text-amber-300">
               <WifiOff className="h-4 w-4" />
             </span>
             <span className="min-w-0 text-xs leading-relaxed">
-              <strong className="block text-sm text-amber-200">You&apos;re offline</strong>
+              <strong className="block text-sm text-amber-200">
+                You&apos;re offline
+              </strong>
               Your passes and ride details stay saved on this device.
             </span>
           </div>
         )}
         {sessionCount >= 2 && !installBannerDismissed && !isInstalled && (
           <div
-            className="flex items-center gap-3 rounded-2xl border border-emerald-400/30 bg-[#111827]/95 px-4 py-3 text-white shadow-2xl backdrop-blur-xl pointer-events-auto animate-banner-enter"
-            onTouchStart={event => { touchStartY.current = event.touches[0]?.clientY ?? null; }}
-            onTouchEnd={event => {
+            className="animate-banner-enter pointer-events-auto flex items-center gap-3 rounded-2xl border border-emerald-400/30 bg-[#111827]/95 px-4 py-3 text-white shadow-2xl backdrop-blur-xl"
+            onTouchStart={(event) => {
+              touchStartY.current = event.touches[0]?.clientY ?? null;
+            }}
+            onTouchEnd={(event) => {
               const startY = touchStartY.current;
               const endY = event.changedTouches[0]?.clientY;
               touchStartY.current = null;
-              if (startY !== null && endY !== undefined && endY - startY > 50) dismissInstallBanner();
+              if (startY !== null && endY !== undefined && endY - startY > 50) {
+                dismissInstallBanner();
+              }
             }}
           >
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-300">
               <Download className="h-4 w-4" />
             </span>
             <span className="min-w-0 flex-1 text-xs leading-relaxed">
-              <strong className="block text-sm text-emerald-200">Take BuggyRide with you</strong>
-              {installPrompt ? 'Add it to your home screen for instant gate passes.' : 'Use your browser menu to add it to your home screen.'}
+              <strong className="block text-sm text-emerald-200">
+                Take BuggyRide with you
+              </strong>
+              {installPrompt
+                ? 'Add it to your home screen for instant gate passes.'
+                : 'Use your browser menu to add it to your home screen.'}
             </span>
             <button
               type="button"
@@ -193,20 +242,19 @@ export const AppContent: React.FC = () => {
       </div>
 
       {/* 2. Ambient Background Mesh Gradient & Floating Orbs */}
-      <div 
-        className="fixed inset-0 pointer-events-none -z-10 overflow-hidden bg-dot-matrix"
+      <div
+        className="bg-dot-matrix pointer-events-none fixed inset-0 -z-10 overflow-hidden"
         style={{
-          background: 'radial-gradient(ellipse 80% 50% at 20% 10%, rgba(16,185,129,0.08) 0%, transparent 60%), radial-gradient(ellipse 60% 40% at 80% 90%, rgba(245,158,11,0.05) 0%, transparent 60%)',
+          background:
+            'radial-gradient(ellipse 80% 50% at 20% 10%, rgba(16,185,129,0.08) 0%, transparent 60%), radial-gradient(ellipse 60% 40% at 80% 90%, rgba(245,158,11,0.05) 0%, transparent 60%)',
         }}
       >
-        {/* Orb 1: 400px circle in Emerald */}
-        <div 
-          className="fixed top-[10%] left-[15%] w-[400px] h-[400px] rounded-full pointer-events-none filter blur-[80px] animate-orbit-1 -z-10"
+        <div
+          className="animate-orbit-1 pointer-events-none fixed left-[15%] top-[10%] -z-10 h-[400px] w-[400px] rounded-full blur-[80px]"
           style={{ backgroundColor: 'rgba(16, 185, 129, 0.06)' }}
         />
-        {/* Orb 2: 300px circle in Warm Amber */}
-        <div 
-          className="fixed bottom-[20%] right-[10%] w-[300px] h-[300px] rounded-full pointer-events-none filter blur-[80px] animate-orbit-2 -z-10"
+        <div
+          className="animate-orbit-2 pointer-events-none fixed bottom-[20%] right-[10%] -z-10 h-[300px] w-[300px] rounded-full blur-[80px]"
           style={{ backgroundColor: 'rgba(245, 158, 11, 0.04)' }}
         />
       </div>
@@ -224,16 +272,11 @@ export const AppContent: React.FC = () => {
           {demoEnabled && <DemoControlsDrawer />}
         </>
       ) : (
-        <div className="min-h-screen w-full overflow-x-clip flex flex-col bg-[#FAF7F0]/75 dark:bg-[#090D16]/80 text-[#111827] dark:text-[#F8FAFC] transition-colors duration-150">
-          
-          {/* Top Scroll Progress Bar */}
+        <div className="flex min-h-screen w-full flex-col overflow-x-clip bg-[#FAF7F0]/75 text-[#111827] transition-colors duration-150 dark:bg-[#090D16]/80 dark:text-[#F8FAFC]">
           <ScrollProgress />
-
-          {/* Sticky Global Glassmorphic Top Navbar */}
           <Navbar />
 
-          {/* Main Page Body Container with Crisp 320ms Page Enter & Mobile Bottom Clearance */}
-          <main className="flex-1 max-w-[1440px] w-full mx-auto px-3.5 sm:px-6 pt-5 sm:pt-8 pb-24 xl:pb-10">
+          <main className="mx-auto w-full max-w-[1440px] flex-1 px-3.5 pb-24 pt-5 sm:px-6 sm:pt-8 xl:pb-10">
             <Suspense fallback={<PageSkeleton />}>
               {isHydrating ? (
                 <PageSkeleton />
@@ -251,27 +294,24 @@ export const AppContent: React.FC = () => {
             </Suspense>
           </main>
 
-          {/* Mobile Glassmorphic Bottom Navigation Bar */}
           <MobileBottomNav />
-
-          {/* Global Toast Container */}
           <ToastContainer />
-
-          {/* Floating "Viva / Evaluator Demo Controls" Drawer (gated by demo flag) */}
           {demoEnabled && <DemoControlsDrawer />}
-
           <LegalSupportModal type={legalModal} onClose={() => setLegalModal(null)} />
 
-          {/* Human-built Trust Signals & Legal Footer */}
-          <footer className="border-t border-[#E2E8F0] dark:border-[#1F2937] py-6 bg-white/80 dark:bg-[#111827]/80 backdrop-blur-md mt-auto">
-            <div className="max-w-[1440px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-500 dark:text-gray-400">
+          <footer className="mt-auto border-t border-[#E2E8F0] bg-white/80 py-6 backdrop-blur-md dark:border-[#1F2937] dark:bg-[#111827]/80">
+            <div className="mx-auto flex max-w-[1440px] flex-col items-center justify-between gap-3 px-4 text-xs text-gray-500 dark:text-gray-400 sm:flex-row sm:px-6">
               <div className="flex items-center gap-2">
-                <span className="font-bold text-[#0F172A] dark:text-[#F8FAFC]">🏍️ BuggyRide v1.0.0</span>
+                <span className="font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                  🏍️ BuggyRide v1.0.0
+                </span>
                 <span>•</span>
                 <span>Amrapali University, Haldwani</span>
                 <button
                   type="button"
-                  onClick={() => window.dispatchEvent(new CustomEvent('buggyride:replay-intro'))}
+                  onClick={() =>
+                    window.dispatchEvent(new CustomEvent('buggyride:replay-intro'))
+                  }
                   className="ml-1 font-semibold text-emerald-700 hover:text-emerald-600 dark:text-emerald-400"
                 >
                   Replay Intro
@@ -279,19 +319,35 @@ export const AppContent: React.FC = () => {
               </div>
 
               <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] font-medium">
-                <button type="button" onClick={() => setLegalModal('terms')} className="hover:text-emerald-600 cursor-pointer">
+                <button
+                  type="button"
+                  onClick={() => setLegalModal('terms')}
+                  className="cursor-pointer hover:text-emerald-600"
+                >
                   Terms of Service
                 </button>
                 <span>•</span>
-                <button type="button" onClick={() => setLegalModal('privacy')} className="hover:text-emerald-600 cursor-pointer">
+                <button
+                  type="button"
+                  onClick={() => setLegalModal('privacy')}
+                  className="cursor-pointer hover:text-emerald-600"
+                >
                   Privacy Policy
                 </button>
                 <span>•</span>
-                <button type="button" onClick={() => setLegalModal('refund')} className="hover:text-emerald-600 cursor-pointer">
+                <button
+                  type="button"
+                  onClick={() => setLegalModal('refund')}
+                  className="cursor-pointer hover:text-emerald-600"
+                >
                   Cancellation &amp; Refund
                 </button>
                 <span>•</span>
-                <button type="button" onClick={() => setLegalModal('support')} className="text-emerald-600 dark:text-emerald-400 font-bold hover:underline cursor-pointer">
+                <button
+                  type="button"
+                  onClick={() => setLegalModal('support')}
+                  className="cursor-pointer font-bold text-emerald-600 hover:underline dark:text-emerald-400"
+                >
                   24/7 Safety Support
                 </button>
               </div>
@@ -305,7 +361,6 @@ export const AppContent: React.FC = () => {
               </div>
             </div>
           </footer>
-
         </div>
       )}
     </>

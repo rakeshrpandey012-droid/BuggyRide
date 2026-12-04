@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Swiper, SwiperSlide } from 'swiper/react';
@@ -9,34 +9,51 @@ import 'swiper/css/pagination';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const CAMPUS_PHOTOS = [
+interface CampusPhoto {
+  src: string;
+  fallback: string;
+  label: string;
+  tag: string;
+}
+
+const CAMPUS_PHOTOS: CampusPhoto[] = [
   {
-    src: '/photos/ride-sharing-car-hailing-mobile-app-concept-orange-vehicle-city-background-smartphone-navigation-448162230.webp',
+    src: '/photos/serene-landscape-featuring-open-gates-sunset-with-mountains-river_1294240-32057.webp',
+    fallback:
+      '/photos/stylized-gate-opens-serene-landscape-sunset_1294240-57777.webp',
     label: 'Main Gate — Amrapali University',
     tag: 'GATE 1 CORRIDOR',
   },
   {
-    src: '/photos/woman-using-taxi-app-smartphone-vector-illustration-holding-open-interface-shows-map-car-location-icons-445318165.webp',
-    label: 'Buggy Wala on duty 🛺',
+    src: '/photos/a4da87381a8e722b1e410a771ca2be27.webp',
+    fallback:
+      '/photos/generative-ai-empty-suburban-road-bus-stop-with-city-transportation-scheme-placard-inside-sign_934909-1794.webp',
+    label: 'Buggy Wala on duty',
     tag: 'LIVE TRACKING',
   },
   {
-    src: '/photos/original-58b34ddfc9c5e86c2bdb29113f979c04.webp',
+    src: '/photos/couple-riding-the-scooter-illustration-svg-download-png-5126510.webp',
+    fallback: '/photos/young-couple-on-scooter-in-rome-illustration-svg-download-png-8036338.webp',
     label: 'Chalo saath mein!',
     tag: 'SPARE HELMET POOL',
   },
   {
-    src: '/photos/original-625844c5b4ac94892166301ec6bf2057.webp',
-    label: 'Late night ride back',
+    src: '/photos/cartoon-alley-3d-animation-style-kids_720722-6795.webp',
+    fallback: '/photos/b08c19ba0c7eaebde91264f981f4d4a2.webp',
+    label: 'Evening ride back',
     tag: 'SOS PROTECTED',
   },
   {
-    src: '/photos/original-e47be4a6d5ef29f92d487809d04c13b8.webp',
-    label: 'Gate pass in 15 mins ⚡',
+    src: '/photos/generative-ai-empty-suburban-road-bus-stop-with-city-transportation-scheme-placard-inside-sign_934909-1794.webp',
+    fallback:
+      '/photos/74acfd62af31b0305c3559f8d12b0af3.webp',
+    label: 'Gate pass in 15 mins',
     tag: 'QR QUICK EXIT',
   },
   {
-    src: '/photos/2d3533255431201.Y3JvcCwxMzA5LDEwMjQsMCww.webp',
+    src: '/photos/friends-traveling-cabriolet-sea-background-with-men-women_1284-9146.webp',
+    fallback:
+      '/photos/ride-sharing-car-hailing-mobile-app-concept-orange-vehicle-city-background-smartphone-navigation-448162230.webp',
     label: 'Morning first ride',
     tag: 'HALDWANI EXPRESS',
   },
@@ -45,12 +62,30 @@ const CAMPUS_PHOTOS = [
 export const PhotoGallerySection: React.FC = () => {
   const galleryRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
+  const [imgSrcs, setImgSrcs] = useState<string[]>(() =>
+    CAMPUS_PHOTOS.map((p) => p.src)
+  );
+
+  const handleImgError = (idx: number) => {
+    setImgSrcs((prev) => {
+      if (prev[idx] === CAMPUS_PHOTOS[idx].fallback) return prev;
+      const next = [...prev];
+      next[idx] = CAMPUS_PHOTOS[idx].fallback;
+      return next;
+    });
+  };
 
   useEffect(() => {
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced || typeof window === 'undefined' || window.innerWidth < 768) return;
+    if (
+      prefersReduced ||
+      typeof window === 'undefined' ||
+      window.innerWidth < 768
+    ) {
+      return;
+    }
     if (!galleryRef.current || !trackRef.current) return;
 
     const ctx = gsap.context(() => {
@@ -74,42 +109,45 @@ export const PhotoGallerySection: React.FC = () => {
 
   return (
     <section className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+      <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
         <div>
-          <span className="text-[11px] font-mono font-bold uppercase tracking-[0.18em] text-emerald-600 dark:text-emerald-400">
+          <span className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-600 dark:text-emerald-400">
             Campus Life Gallery
           </span>
-          <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-[#0F172A] dark:text-[#F8FAFC] mt-1">
+          <h2 className="mt-1 font-display text-2xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC] sm:text-3xl">
             Rolling through Amrapali &amp; Haldwani
           </h2>
         </div>
-        <span className="text-xs font-mono text-gray-500 dark:text-gray-400 hidden md:inline">
+        <span className="hidden font-mono text-xs text-gray-500 dark:text-gray-400 md:inline">
           Scroll down to glide sideways &rarr;
         </span>
       </div>
 
       {/* Desktop: GSAP Horizontal Scroll Scrub */}
-      <div ref={galleryRef} className="hidden md:block overflow-hidden rounded-3xl">
+      <div ref={galleryRef} className="hidden overflow-hidden rounded-3xl md:block">
         <div ref={trackRef} className="flex gap-5 py-2">
-          {CAMPUS_PHOTOS.map((photo) => (
+          {CAMPUS_PHOTOS.map((photo, idx) => (
             <div
               key={photo.label}
-              className="campus-photo-panel relative w-[62vw] max-w-[680px] h-[420px] rounded-3xl overflow-hidden shrink-0 border border-[#E2E8F0] dark:border-slate-800 shadow-xl group"
+              className="campus-photo-panel group relative h-[420px] w-[62vw] max-w-[680px] shrink-0 overflow-hidden rounded-3xl border border-[#E2E8F0] bg-slate-100 shadow-xl dark:border-slate-800 dark:bg-slate-900"
             >
               <img
-                src={photo.src}
+                src={imgSrcs[idx]}
                 alt={photo.label}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                loading="eager"
+                decoding="async"
+                onError={() => handleImgError(idx)}
+                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#090D16]/90 via-[#090D16]/25 to-transparent" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#090D16]/90 via-[#090D16]/25 to-transparent" />
               <div className="absolute bottom-6 left-6 right-6 space-y-1.5">
-                <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                <span className="inline-block rounded-full border border-emerald-400/30 bg-emerald-500/20 px-2.5 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
                   {photo.tag}
                 </span>
-                <p className="font-display font-bold text-xl text-white">
+                <p className="font-display text-xl font-bold text-white">
                   {photo.label}
                 </p>
-                <div className="w-16 h-1 rounded-full bg-emerald-500 group-hover:w-32 transition-all duration-500" />
+                <div className="h-1 w-16 rounded-full bg-emerald-500 transition-all duration-500 group-hover:w-32" />
               </div>
             </div>
           ))}
@@ -117,27 +155,36 @@ export const PhotoGallerySection: React.FC = () => {
       </div>
 
       {/* Mobile: Touch-Friendly Swiper EffectCards */}
-      <div className="md:hidden px-4 py-2 overflow-hidden">
+      <div className="overflow-hidden px-4 py-2 md:hidden">
         <Swiper
           effect="cards"
           grabCursor
           autoplay={{ delay: 2800, disableOnInteraction: true }}
           pagination={{ clickable: true }}
           modules={[EffectCards, Autoplay, Pagination]}
-          className="w-full max-w-[300px] h-[360px]"
+          className="h-[360px] w-full max-w-[300px]"
         >
-          {CAMPUS_PHOTOS.map((photo) => (
+          {CAMPUS_PHOTOS.map((photo, idx) => (
             <SwiperSlide
               key={photo.label}
-              className="rounded-3xl overflow-hidden border border-white/20 shadow-2xl relative bg-[#090D16]"
+              className="relative overflow-hidden rounded-3xl border border-white/20 bg-[#090D16] shadow-2xl"
             >
-              <img src={photo.src} alt={photo.label} className="w-full h-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#090D16]/90 via-transparent to-transparent" />
+              <img
+                src={imgSrcs[idx]}
+                alt={photo.label}
+                loading="eager"
+                decoding="async"
+                onError={() => handleImgError(idx)}
+                className="h-full w-full object-cover"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#090D16]/90 via-transparent to-transparent" />
               <div className="absolute bottom-5 left-5 right-5 space-y-1">
-                <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300">
+                <span className="inline-block rounded-full bg-emerald-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
                   {photo.tag}
                 </span>
-                <p className="font-display font-bold text-base text-white">{photo.label}</p>
+                <p className="font-display text-base font-bold text-white">
+                  {photo.label}
+                </p>
               </div>
             </SwiperSlide>
           ))}

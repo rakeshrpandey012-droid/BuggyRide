@@ -8,10 +8,16 @@ const STATS = [
   { number: 15, label: 'Minutes Max Wait', suffix: ' min', icon: '⚡' },
 ];
 
-const AnimatedStatValue: React.FC<{ value: number; suffix: string }> = ({ value, suffix }) => {
-  const [count, setCount] = useState(() => (
-    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? value : 0
-  ));
+const AnimatedStatValue: React.FC<{ value: number; suffix: string }> = ({
+  value,
+  suffix,
+}) => {
+  const [count, setCount] = useState(() =>
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? value
+      : 0
+  );
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -31,7 +37,12 @@ const AnimatedStatValue: React.FC<{ value: number; suffix: string }> = ({ value,
     return () => window.cancelAnimationFrame(frame);
   }, [value]);
 
-  return <>{count.toLocaleString()}{suffix}</>;
+  return (
+    <>
+      {count.toLocaleString()}
+      {suffix}
+    </>
+  );
 };
 
 export const StatsStripSection: React.FC = () => {
@@ -40,17 +51,23 @@ export const StatsStripSection: React.FC = () => {
   return (
     <section
       ref={ref}
-      className="rounded-3xl bg-[#0A0F1E] text-white border-y border-emerald-500/30 p-6 sm:p-10 shadow-xl relative overflow-hidden"
+      className="relative overflow-hidden rounded-3xl border-y border-emerald-500/30 bg-[#0A0F1E] p-6 text-white shadow-xl sm:p-10"
     >
-      <div className="absolute inset-0 bg-gradient-to-r from-emerald-500/10 via-transparent to-amber-500/10 pointer-events-none" />
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 relative z-10 text-center">
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-emerald-500/10 via-transparent to-amber-500/10" />
+      <div className="relative z-10 grid grid-cols-2 gap-6 text-center lg:grid-cols-4">
         {STATS.map((stat) => (
           <div key={stat.label} className="space-y-1.5">
-            <span className="text-2xl block">{stat.icon}</span>
-            <div className="font-mono font-extrabold text-3xl sm:text-4xl text-[#10B981]">
-              {inView ? <AnimatedStatValue value={stat.number} suffix={stat.suffix} /> : `0${stat.suffix}`}
+            <span className="block text-2xl">{stat.icon}</span>
+            <div className="font-mono text-3xl font-extrabold text-[#10B981] sm:text-4xl">
+              {inView ? (
+                <AnimatedStatValue value={stat.number} suffix={stat.suffix} />
+              ) : (
+                `0${stat.suffix}`
+              )}
             </div>
-            <p className="text-xs sm:text-sm font-medium text-gray-300">{stat.label}</p>
+            <p className="text-xs font-medium text-gray-300 sm:text-sm">
+              {stat.label}
+            </p>
           </div>
         ))}
       </div>
