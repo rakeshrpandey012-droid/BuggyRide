@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useState, useMemo, useRef } from 'react';
 import type { 
   ThemeMode, 
   Ride, 
@@ -88,7 +88,7 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       root.classList.add('dark');
       root.setAttribute('data-theme', 'dark');
       root.style.colorScheme = 'dark';
-      themeColor?.setAttribute('content', '#0A0F1E');
+      themeColor?.setAttribute('content', '#0B101B');
     } else {
       root.classList.remove('dark');
       root.setAttribute('data-theme', 'light');
@@ -292,10 +292,13 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [activeBooking, setActiveBooking] = useState<ActiveBooking | null>(() => {
     return dataService.getItem<ActiveBooking | null>('buggyride_active_booking', null);
   });
+  const [completedBookings, setCompletedBookings] = useState<ActiveBooking[]>(() => {
+    return dataService.getItem<ActiveBooking[]>('buggyride_completed_bookings', []);
+  });
   const [driverBookings, setDriverBookings] = useState<DriverBookingRecord[]>(() => {
     return dataService.getItem<DriverBookingRecord[]>('buggyride_driver_bookings', []);
   });
-  const cancelledPendingBookings = useRef(new Set<string>());
+  const bookingInFlight = useRef(false);
 
   // 6. Gate Passes & Immutable Audit Logs
   const [gatePasses, setGatePasses] = useState<GatePass[]>(() => {
@@ -353,22 +356,37 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return INITIAL_LEADERBOARD;
   });
 
-  // 10. Toast system
+  // 10. Toast system (deduplicated & throttled)
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const toastSeqRef = useRef(0);
+  const toastCooldownRef = useRef<Map<string, number>>(new Map());
 
-  const addToast = (message: string, type: 'success' | 'warning' | 'error' | 'info' = 'info') => {
+  const removeToast = useCallback((id: string) => {
+    setToasts(prev => prev.filter(t => t.id !== id));
+  }, []);
+
+  const addToast = useCallback((message: string, type: 'success' | 'warning' | 'error' | 'info' = 'info') => {
+    const key = `${type}:${message.trim()}`;
+    const now = Date.now();
+    const lastShown = toastCooldownRef.current.get(key) ?? 0;
+    if (now - lastShown < 3000) {
+      return;
+    }
+    toastCooldownRef.current.set(key, now);
+
     toastSeqRef.current += 1;
     const id = `toast-${toastSeqRef.current}`;
-    setToasts(prev => [...prev, { id, message, type }]);
-    setTimeout(() => {
+    setToasts(prev => {
+      if (prev.some(t => t.type === type && t.message.trim() === message.trim())) {
+        return prev;
+      }
+      const trimmed = prev.length >= 3 ? prev.slice(prev.length - 2) : prev;
+      return [...trimmed, { id, message, type }];
+    });
+    window.setTimeout(() => {
       removeToast(id);
     }, 4500);
-  };
-
-  const removeToast = (id: string) => {
-    setToasts(prev => prev.filter(t => t.id !== id));
-  };
+  }, [removeToast]);
 
   useEffect(() => {
     let active = true;
@@ -386,6 +404,9 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       buggyRideApi.fetchActiveBooking()
         .then(booking => { if (active) setActiveBooking(booking); })
         .catch(reportError('booking hydration')),
+      buggyRideApi.fetchCompletedBookings()
+        .then(bookings => { if (active) setCompletedBookings(bookings); })
+        .catch(reportError('completed-booking hydration')),
       buggyRideApi.fetchBuddyMessages()
         .then(messages => {
           if (!active || messages.length === 0) return;
@@ -489,6 +510,10 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, [activeBooking]);
 
   useEffect(() => {
+    dataService.setItem('buggyride_completed_bookings', completedBookings);
+  }, [completedBookings]);
+
+  useEffect(() => {
     dataService.setItem('buggyride_gate_passes', gatePasses);
   }, [gatePasses]);
 
@@ -537,7 +562,19 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, []);
 
   // Book a Ride
-  const bookRide = (rideId: string): boolean => {
+  const bookRide = async (rideId: string): Promise<boolean> => {
+    if (bookingInFlight.current) {
+      addToast('A booking is already being processed. Please wait.', 'warning');
+      return false;
+    }
+    if (!isAuthenticated) {
+      addToast('Sign in before reserving a campus ride.', 'warning');
+      return false;
+    }
+    if (activeBooking) {
+      addToast('Complete or cancel your active booking before reserving another ride.', 'warning');
+      return false;
+    }
     const ride = rides.find(r => r.id === rideId);
     if (!ride || ride.availableSeats <= 0) {
       addToast('No seats available on this ride!', 'error');
@@ -561,92 +598,86 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       return r;
     });
 
-    const bookingCode = `BR-${Math.floor(100000 + Math.random() * 900000)}`;
-    const newBooking: ActiveBooking = {
-      bookingId: `BK-${Math.floor(1000 + Math.random() * 9000)}`,
-      bookingCode,
-      rideId: ride.id,
-      driverName: ride.driverName,
-      driverDept: ride.driverDept,
-      driverUpi: ride.driverUpi || 'buggyride@upi',
-      vehicleModel: ride.vehicleModel,
-      vehiclePlate: ride.vehiclePlate,
-      from: ride.from,
-      to: ride.to,
-      startOtp,
-      seatsBooked: 1,
-      needsHelmet,
-      priceTotal: ride.pricePerSeat,
-      paymentMethod: 'UPI_DIRECT',
-      paymentStatus: 'PENDING',
-      bookingStatus: 'RESERVED',
-      status: 'confirmed',
-      bookedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    };
-
-    const driverRecord: DriverBookingRecord = {
-      id: newBooking.bookingId,
-      bookingCode,
-      rideId: ride.id,
-      route: `${ride.from} → ${ride.to}`,
-      passengerName: user.name,
-      passengerPhone: user.phone,
-      seatsBooked: 1,
-      amountInr: ride.pricePerSeat,
-      paymentMethod: 'UPI_DIRECT',
-      paymentStatus: 'PENDING',
-      pickupOtp: startOtp,
-      bookingStatus: 'RESERVED',
-      createdAt: new Date().toISOString(),
-    };
-
+    bookingInFlight.current = true;
     setRides(updatedRides);
-    setActiveBooking(newBooking);
-    if (ride.driverName === user.name) {
-      setDriverBookings(prev => {
-        const next = [driverRecord, ...prev];
-        dataService.setItem('buggyride_driver_bookings', next);
-        return next;
-      });
-    }
-    dataService.setItem('buggyride_rides', updatedRides);
-    dataService.setItem('buggyride_active_booking', newBooking);
     dataService.broadcast({ type: 'RIDES_UPDATED', payload: updatedRides });
-    dataService.broadcast({ type: 'BOOKING_UPDATED', payload: newBooking });
-    void buggyRideApi.bookRide(rideId, user, needsHelmet)
-      .then(result => {
-        if (!result) {
-          cancelledPendingBookings.current.delete(newBooking.bookingId);
-          return;
-        }
-        if (cancelledPendingBookings.current.delete(newBooking.bookingId)) {
-          void buggyRideApi.cancelRideBooking(result.booking_id)
-            .catch(error => console.error('Cloud cancellation for a pending booking failed.', error));
-          return;
-        }
-        setActiveBooking(current => current?.rideId === rideId ? { ...current, bookingId: result.booking_id, startOtp: result.pickup_otp } : current);
-        void buggyRideApi.fetchRides().then(setRides).catch(error => console.error('Unable to refresh rides after booking.', error));
-      })
-      .catch(error => {
-        cancelledPendingBookings.current.delete(newBooking.bookingId);
-        console.error('Cloud ride booking failed.', error);
-        setRides(rides);
-        setActiveBooking(current => current?.bookingId === newBooking.bookingId ? null : current);
-        dataService.setItem('buggyride_rides', rides);
-        dataService.removeItem('buggyride_active_booking');
-        dataService.broadcast({ type: 'RIDES_UPDATED', payload: rides });
-        dataService.broadcast({ type: 'BOOKING_UPDATED', payload: null });
-        addToast('Cloud booking failed. The local seat hold was released; please retry.', 'error');
-      });
+    const bookingCode = `BR-${Math.floor(100000 + Math.random() * 900000)}`;
+    try {
+      const cloudBooking = await buggyRideApi.bookRide(rideId, user, needsHelmet);
+      const newBooking: ActiveBooking = {
+        bookingId: cloudBooking?.booking_id || `BK-${crypto.randomUUID()}`,
+        bookingCode,
+        rideId: ride.id,
+        driverName: ride.driverName,
+        driverDept: ride.driverDept,
+        driverUpi: ride.driverUpi,
+        vehicleModel: ride.vehicleModel,
+        vehiclePlate: ride.vehiclePlate,
+        from: ride.from,
+        to: ride.to,
+        startOtp: cloudBooking?.pickup_otp || startOtp,
+        seatsBooked: 1,
+        needsHelmet,
+        priceTotal: cloudBooking?.fuel_share ?? ride.pricePerSeat,
+        paymentMethod: 'UPI_DIRECT',
+        paymentStatus: 'PENDING',
+        bookingStatus: 'RESERVED',
+        status: 'confirmed',
+        bookedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      };
+      setActiveBooking(newBooking);
+      dataService.setItem('buggyride_active_booking', newBooking);
+      dataService.broadcast({ type: 'BOOKING_UPDATED', payload: newBooking });
 
-    confetti({
-      particleCount: 80,
-      spread: 60,
-      origin: { y: 0.7 }
-    });
+      if (!cloudBooking) {
+        const driverRecord: DriverBookingRecord = {
+          id: newBooking.bookingId,
+          bookingCode,
+          rideId: ride.id,
+          driverName: ride.driverName,
+          route: `${ride.from} → ${ride.to}`,
+          passengerName: user.name,
+          passengerPhone: user.phone,
+          seatsBooked: 1,
+          amountInr: ride.pricePerSeat,
+          paymentMethod: 'UPI_DIRECT',
+          paymentStatus: 'PENDING',
+          pickupOtp: startOtp,
+          bookingStatus: 'RESERVED',
+          createdAt: new Date().toISOString(),
+        };
+        setDriverBookings(prev => {
+          const next = [driverRecord, ...prev];
+          dataService.setItem('buggyride_driver_bookings', next);
+          return next;
+        });
+      } else {
+        void buggyRideApi.fetchRides()
+          .then(setRides)
+          .catch(error => console.error('Unable to refresh rides after booking.', error));
+      }
 
-    addToast(`Seat reserved! Complete UPI or Razorpay checkout to unlock your 4-digit OTP.`, 'info');
-    return true;
+      confetti({ particleCount: 80, spread: 60, origin: { y: 0.7 } });
+      addToast('Seat reserved! Complete UPI or Razorpay checkout to unlock your 4-digit OTP.', 'info');
+      return true;
+    } catch (error) {
+      console.error('Cloud ride booking failed.', error);
+      setRides(current => current.map(currentRide => {
+        if (currentRide.id !== rideId) return currentRide;
+        return {
+          ...currentRide,
+          availableSeats: Math.min(currentRide.totalSeats, currentRide.availableSeats + 1),
+          spareHelmetIncluded: currentRide.spareHelmetIncluded || needsHelmet,
+        };
+      }));
+      addToast(
+        error instanceof Error ? `Booking failed: ${error.message}` : 'Cloud booking failed. The held seat was released; please retry.',
+        'error'
+      );
+      return false;
+    } finally {
+      bookingInFlight.current = false;
+    }
   };
 
   const submitBookingUtr = async (bookingId: string, utrReference: string) => {
@@ -760,9 +791,6 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const cancelBooking = () => {
     if (!activeBooking) return;
-    if (activeBooking.bookingId.startsWith('BK-')) {
-      cancelledPendingBookings.current.add(activeBooking.bookingId);
-    }
     const updatedRides = rides.map(r => {
       if (r.id === activeBooking.rideId) {
         return {
@@ -794,6 +822,12 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         console.error('Cloud ride completion failed; keeping the local completion.', error);
         addToast('Ride completed locally, but cloud sync failed.', 'warning');
       });
+    const completedBooking: ActiveBooking = {
+      ...activeBooking,
+      status: 'completed',
+      bookingStatus: 'COMPLETED',
+    };
+    setCompletedBookings(prev => [completedBooking, ...prev.filter(b => b.bookingId !== completedBooking.bookingId)].slice(0, 20));
     setActiveBooking(null);
     dataService.removeItem('buggyride_active_booking');
     dataService.broadcast({ type: 'BOOKING_UPDATED', payload: null });
@@ -813,6 +847,7 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       driverAvatar: user.avatar,
       driverDept: user.department,
       driverPhone: user.phone,
+      driverUpi: user.upiId,
       rating: 5.0,
       availableSeats: newRideData.totalSeats,
       verified: true,
@@ -1149,6 +1184,7 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setActiveTab,
         isCloudLive: isCloudLive && hasCloudSession,
         isHydrating,
+        hasCloudSession,
         isSupabaseConfigured,
         campusCondition,
         setCampusCondition,
@@ -1160,6 +1196,7 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         updateUserProfile,
         rides,
         activeBooking,
+        completedBookings,
         driverBookings,
         bookRide,
         setActiveBooking,

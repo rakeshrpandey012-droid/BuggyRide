@@ -63,9 +63,11 @@ export const CAMPUS_CONFIG = {
   ] as CampusGate[],
   popularStops: [
     "Amrapali University Main Gate",
+    "Kaladhungi Road",
     "Lamachaur Chowk",
     "Kusumkhera Crossing",
     "Tikonia Chouraha (Central Haldwani)",
+    "Haldwani Bus Stand",
     "Haldwani Railway Station & Bus Stand",
     "Kathgodam Railway Station",
     "Mukhani Chauraha",

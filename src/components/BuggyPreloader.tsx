@@ -104,7 +104,7 @@ export const BuggyPreloader: React.FC<BuggyPreloaderProps> = ({ onComplete }) =>
 
   return (
     <div
-      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center overflow-hidden bg-[#FAF7F0] px-5 text-[#17211D] transition-all duration-300 dark:bg-[#090D16] dark:text-white ${
+      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center overflow-hidden bg-[#FAF7F0] px-5 text-[#0F172A] transition-all duration-300 dark:bg-[#090D16] dark:text-[#F8FAFC] ${
         isExiting
           ? 'pointer-events-none scale-[1.04] opacity-0'
           : 'scale-100 opacity-100'
@@ -194,7 +194,7 @@ export const BuggyPreloader: React.FC<BuggyPreloaderProps> = ({ onComplete }) =>
       <button
         type="button"
         onClick={skip}
-        className="absolute right-5 top-5 z-20 cursor-pointer rounded-full border border-slate-300/80 bg-white/85 px-4 py-2 text-[11px] font-bold text-slate-700 shadow-sm backdrop-blur transition hover:scale-105 hover:border-emerald-500 hover:text-emerald-800 dark:border-white/15 dark:bg-white/10 dark:text-slate-200 dark:hover:text-emerald-300 sm:right-8 sm:top-8"
+        className="absolute right-5 top-5 z-20 cursor-pointer rounded-full border border-slate-200/80 bg-white/90 px-4 py-2 text-[11px] font-bold text-slate-700 shadow-sm backdrop-blur-md transition hover:scale-105 hover:border-emerald-500 hover:text-emerald-700 dark:border-white/15 dark:bg-[#0B1120]/90 dark:text-slate-200 dark:hover:text-emerald-300 sm:right-8 sm:top-8"
       >
         Skip <span aria-hidden="true" className="ml-1">↗</span>
       </button>
@@ -203,7 +203,7 @@ export const BuggyPreloader: React.FC<BuggyPreloaderProps> = ({ onComplete }) =>
         className="relative z-10 flex w-full max-w-2xl flex-col items-center text-center"
         style={{ perspective: '1000px' }}
       >
-        <div className="br-badge-3d flex h-16 w-28 items-center justify-center rounded-full bg-[#111827] shadow-[0_16px_36px_rgba(15,23,42,.3)] ring-1 ring-emerald-400/30">
+        <div className="br-badge-3d flex h-16 w-28 items-center justify-center rounded-full bg-[#0B1120] shadow-[0_16px_36px_rgba(15,23,42,.35)] ring-1 ring-emerald-400/35">
           <svg width="64" height="40" viewBox="0 0 64 40" fill="none" aria-hidden="true">
             <path
               d="M10 25h44l-4-9.5a4 4 0 0 0-3.7-2.5H17.7a4 4 0 0 0-3.7 2.5L10 25Z"
@@ -218,29 +218,26 @@ export const BuggyPreloader: React.FC<BuggyPreloaderProps> = ({ onComplete }) =>
               strokeLinejoin="round"
             />
             <path d="M26 13V9.5h12V13" stroke="#10B981" strokeWidth="2" strokeLinecap="round" />
-            <circle cx="20" cy="30" r="3.4" fill="#111827" stroke="#F59E0B" strokeWidth="2" />
-            <circle cx="44" cy="30" r="3.4" fill="#111827" stroke="#F59E0B" strokeWidth="2" />
+            <circle cx="20" cy="30" r="3.4" fill="#0B1120" stroke="#F59E0B" strokeWidth="2" />
+            <circle cx="44" cy="30" r="3.4" fill="#0B1120" stroke="#F59E0B" strokeWidth="2" />
           </svg>
         </div>
 
-        <span className="mt-5 rounded-full border border-emerald-500/25 bg-white/80 px-3.5 py-1 font-mono text-[9.5px] font-bold uppercase tracking-[.19em] text-emerald-800 shadow-xs backdrop-blur dark:border-emerald-400/25 dark:bg-emerald-500/10 dark:text-emerald-300">
+        <span className="mt-5 rounded-full border border-emerald-500/25 bg-white/85 px-3.5 py-1 font-mono text-[9.5px] font-bold uppercase tracking-[.2em] text-emerald-700 shadow-xs backdrop-blur dark:border-emerald-400/25 dark:bg-emerald-500/10 dark:text-emerald-300">
           HALDWANI • COST SHARE &amp; CAMPUS GATE PASS
         </span>
 
-        <h1
-          className="mt-5 font-display text-4xl font-extrabold leading-[.98] tracking-[-.06em] sm:text-6xl"
-          style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
-        >
+        <h1 className="mt-5 font-display text-4xl font-extrabold leading-[.98] tracking-[-0.04em] sm:text-6xl">
           Going the same way?
         </h1>
 
-        <p className="mt-3 font-display text-xl font-bold tracking-tight text-emerald-700 dark:text-emerald-300 sm:text-2xl">
+        <p className="mt-3 font-display text-xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400 sm:text-2xl">
           सीट खाली है? साथ चलो।
         </p>
 
         {/* Animated Car + Commuter Bike Stage */}
         <div
-          className="mt-7 w-full max-w-xl overflow-hidden rounded-3xl border border-slate-200/90 bg-white/90 p-3 shadow-[0_22px_55px_rgba(15,23,42,.12)] backdrop-blur-md dark:border-white/10 dark:bg-[#111827]/95 dark:shadow-[0_24px_60px_rgba(0,0,0,.5)]"
+          className="story-panel mt-7 w-full max-w-xl overflow-hidden rounded-[2rem] border border-slate-200/80 bg-white/95 p-3 shadow-[0_22px_55px_rgba(15,23,42,.12)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0B1120]/95 dark:shadow-[0_24px_60px_rgba(0,0,0,.55)]"
           aria-hidden="true"
         >
           <svg viewBox="0 0 600 155" className="h-32 w-full sm:h-36" fill="none">
@@ -256,7 +253,7 @@ export const BuggyPreloader: React.FC<BuggyPreloaderProps> = ({ onComplete }) =>
               </linearGradient>
             </defs>
 
-            <rect width="600" height="155" rx="18" fill="url(#brSkyGrad)" />
+            <rect width="600" height="155" rx="22" fill="url(#brSkyGrad)" />
             <path
               d="M0 104 Q150 86 300 100 T600 94 L600 155 L0 155 Z"
               fill="#10B981"
@@ -273,7 +270,7 @@ export const BuggyPreloader: React.FC<BuggyPreloaderProps> = ({ onComplete }) =>
                 width="90"
                 height="16"
                 rx="6"
-                fill="#0F172A"
+                fill="#0B1120"
                 stroke="#10B981"
                 strokeWidth="1.5"
               />
@@ -293,7 +290,7 @@ export const BuggyPreloader: React.FC<BuggyPreloaderProps> = ({ onComplete }) =>
                   d="M41 42c-6.5 0-11.5 5-11.5 11.2 0 8.6 11.5 19.3 11.5 19.3s11.5-10.7 11.5-19.3C52.5 47 47.5 42 41 42Z"
                   fill="#F59E0B"
                 />
-                <circle cx="41" cy="53" r="4" fill="#0F172A" />
+                <circle cx="41" cy="53" r="4" fill="#0B1120" />
               </g>
             </g>
 
@@ -326,7 +323,7 @@ export const BuggyPreloader: React.FC<BuggyPreloaderProps> = ({ onComplete }) =>
                     cx="31"
                     cy="44"
                     r="8.5"
-                    fill="#0F172A"
+                    fill="#0B1120"
                     stroke="#E2E8F0"
                     strokeWidth="2.5"
                   />
@@ -337,7 +334,7 @@ export const BuggyPreloader: React.FC<BuggyPreloaderProps> = ({ onComplete }) =>
                     cx="87"
                     cy="44"
                     r="8.5"
-                    fill="#0F172A"
+                    fill="#0B1120"
                     stroke="#E2E8F0"
                     strokeWidth="2.5"
                   />
@@ -351,7 +348,7 @@ export const BuggyPreloader: React.FC<BuggyPreloaderProps> = ({ onComplete }) =>
               <g transform="translate(275, 81)">
                 <ellipse cx="34" cy="41" rx="28" ry="4" fill="#000000" fillOpacity="0.35" />
                 <circle cx="24" cy="12" r="5.5" fill="#F59E0B" />
-                <path d="M18 11.5 C18 7.5 29.5 7.5 29.5 11.5 Z" fill="#0F172A" />
+                <path d="M18 11.5 C18 7.5 29.5 7.5 29.5 11.5 Z" fill="#0B1120" />
                 <path
                   d="M23 18 L34 25 L45 22"
                   stroke="#F59E0B"
@@ -370,7 +367,7 @@ export const BuggyPreloader: React.FC<BuggyPreloaderProps> = ({ onComplete }) =>
                     cx="15"
                     cy="36"
                     r="7.5"
-                    fill="#0F172A"
+                    fill="#0B1120"
                     stroke="#F59E0B"
                     strokeWidth="2.2"
                   />
@@ -381,7 +378,7 @@ export const BuggyPreloader: React.FC<BuggyPreloaderProps> = ({ onComplete }) =>
                     cx="51"
                     cy="36"
                     r="7.5"
-                    fill="#0F172A"
+                    fill="#0B1120"
                     stroke="#F59E0B"
                     strokeWidth="2.2"
                   />
@@ -391,9 +388,9 @@ export const BuggyPreloader: React.FC<BuggyPreloaderProps> = ({ onComplete }) =>
             </g>
           </svg>
 
-          <div className="mt-1 flex items-center justify-between px-2 pb-1 font-mono text-[10px] font-bold uppercase tracking-[.14em] text-slate-500 dark:text-slate-400">
+          <div className="mt-1 flex items-center justify-between px-2.5 pb-1 font-mono text-[10px] font-bold uppercase tracking-[.14em] text-slate-500 dark:text-slate-400">
             <span>KALADHUNGI ROAD</span>
-            <span className="text-emerald-700 dark:text-emerald-300">{statusLabel}</span>
+            <span className="text-emerald-600 dark:text-emerald-400">{statusLabel}</span>
             <span>GATE 1 · HALDWANI</span>
           </div>
         </div>
@@ -401,11 +398,11 @@ export const BuggyPreloader: React.FC<BuggyPreloaderProps> = ({ onComplete }) =>
 
       <div className="absolute inset-x-5 bottom-8 z-10 mx-auto max-w-2xl sm:bottom-10">
         <div className="mb-2 flex items-center justify-between font-mono text-[10px] font-bold uppercase tracking-[.15em] text-slate-500 dark:text-slate-400">
-          <span>Ready</span>
+          <span>System Ready</span>
           <span>{progress}%</span>
         </div>
         <div
-          className="h-1.5 overflow-hidden rounded-full bg-slate-300/80 dark:bg-white/10"
+          className="h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10"
           role="progressbar"
           aria-label="Loading BuggyRide"
           aria-valuemin={0}

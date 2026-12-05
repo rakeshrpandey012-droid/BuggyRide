@@ -31,6 +31,7 @@ export interface BuggyRideContextType {
   setActiveTab: (tab: string) => void;
   isCloudLive: boolean;
   isHydrating: boolean;
+  hasCloudSession: boolean;
   isSupabaseConfigured: boolean;
   campusCondition: CampusConditionMode;
   setCampusCondition: (mode: CampusConditionMode) => void;
@@ -42,8 +43,9 @@ export interface BuggyRideContextType {
   updateUserProfile: (updates: Partial<UserProfile>) => void;
   rides: Ride[];
   activeBooking: ActiveBooking | null;
+  completedBookings: ActiveBooking[];
   driverBookings: DriverBookingRecord[];
-  bookRide: (rideId: string) => boolean;
+  bookRide: (rideId: string) => Promise<boolean>;
   setActiveBooking: Dispatch<SetStateAction<ActiveBooking | null>>;
   submitBookingUtr: (bookingId: string, utrReference: string) => Promise<void>;
   markBookingRazorpayPaid: (bookingId: string, orderId: string, paymentId: string) => Promise<void>;

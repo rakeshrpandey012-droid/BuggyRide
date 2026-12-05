@@ -49,11 +49,11 @@ textarea {
   }
 
   .dark {
-    --bg-canvas: #090D16;
-    --bg-surface: #111827;
-    --bg-elevated: #1E293B;
-    --border-subtle: #1F2937;
-    --text-primary: #F8FAFC;
+    --bg-canvas: #0B101B;
+    --bg-surface: #131B2E;
+    --bg-elevated: #1B263B;
+    --border-subtle: #273449;
+    --text-primary: #F1F5F9;
     --text-secondary: #94A3B8;
   }
 }
@@ -143,8 +143,20 @@ code,
 }
 
 /* ========================================================
-   THEME AURA & 3D MOTION HELPERS
+   THEME AURA & STORY MOTION HELPERS
    ======================================================== */
+
+.story-panel {
+  box-shadow:
+    0 24px 60px -15px rgba(15, 23, 42, 0.28),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+}
+
+.dark .story-panel {
+  box-shadow:
+    0 28px 70px -15px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.07);
+}
 
 .theme-surface-transition {
   transition:
@@ -175,8 +187,20 @@ code,
   }
 }
 
+.scene-card {
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.25s ease;
+}
+
 .scene-card:hover {
-  transform: translateY(-8px) rotateX(2.5deg) rotateY(-2deg);
+  transform: translateY(-6px);
+  box-shadow: 0 22px 44px -12px rgba(15, 23, 42, 0.38);
+}
+
+.story-chapter {
+  will-change: transform, opacity;
 }
 
 /* ========================================================
@@ -222,7 +246,7 @@ code,
 @keyframes fadeIn {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -231,7 +255,7 @@ code,
 }
 
 .animate-fade-in {
-  animation: fadeIn 0.45s ease-out forwards;
+  animation: fadeIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes progressFill {

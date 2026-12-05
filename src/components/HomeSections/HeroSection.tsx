@@ -12,6 +12,8 @@ export const HeroSection: React.FC = () => {
   const isHi = language === 'hi';
   const sectionRef = useRef<HTMLElement | null>(null);
   const buggyRef = useRef<HTMLDivElement | null>(null);
+  const passCardRef = useRef<HTMLButtonElement | null>(null);
+  const deviceRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const prefersReduced =
@@ -21,11 +23,12 @@ export const HeroSection: React.FC = () => {
 
     const ctx = gsap.context(() => {
       gsap.from('.hero-stagger', {
-        y: 36,
+        y: 32,
         opacity: 0,
-        duration: 0.75,
-        stagger: 0.12,
+        duration: 0.72,
+        stagger: 0.1,
         ease: 'power3.out',
+        clearProps: 'transform',
       });
 
       gsap.to(buggyRef.current, {
@@ -35,9 +38,36 @@ export const HeroSection: React.FC = () => {
           trigger: sectionRef.current,
           start: 'top top',
           end: 'bottom top',
-          scrub: 1.2,
+          scrub: 1.1,
         },
       });
+
+      if (passCardRef.current) {
+        gsap.to(passCardRef.current, {
+          y: -14,
+          rotation: -1.5,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: 1.4,
+          },
+        });
+      }
+
+      if (deviceRef.current) {
+        gsap.to(deviceRef.current, {
+          y: 16,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: 1.2,
+          },
+        });
+      }
     }, sectionRef);
 
     return () => ctx.revert();
@@ -46,15 +76,13 @@ export const HeroSection: React.FC = () => {
   return (
     <section
       ref={sectionRef}
-      className="hero-section relative flex min-h-[620px] flex-col justify-between overflow-hidden rounded-3xl border border-emerald-500/20 bg-[#0A0F1E] p-6 text-white shadow-[0_25px_70px_rgba(0,0,0,0.55)] sm:p-10 lg:p-14"
+      className="hero-section story-panel relative flex min-h-[620px] flex-col justify-between overflow-hidden rounded-[2rem] border border-emerald-500/20 bg-[#0A0F1E] p-6 text-white shadow-[0_25px_70px_rgba(0,0,0,0.55)] sm:p-10 lg:p-14"
     >
-      {/* Animated Moving Dot-Grid & Ambient Radial Lighting */}
       <div className="bg-hero-dot-grid pointer-events-none absolute inset-0" />
       <div className="pointer-events-none absolute -right-28 -top-28 h-96 w-96 rounded-full bg-emerald-500/20 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-28 -left-28 h-96 w-96 rounded-full bg-indigo-500/15 blur-3xl" />
 
       <div className="relative z-10 my-auto grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
-        {/* Left: Editorial Hero Headline */}
         <div className="space-y-6 lg:col-span-7">
           <div className="hero-stagger inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3.5 py-1.5 text-xs font-semibold text-emerald-300 backdrop-blur-md">
             <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
@@ -82,7 +110,9 @@ export const HeroSection: React.FC = () => {
               : "Amrapali University's smartest way to ride — live e-buggy tracking, spare-helmet carpools & 15-minute QR gate passes."}
           </p>
 
-          <QuickRideSearchCard />
+          <div className="hero-stagger">
+            <QuickRideSearchCard />
+          </div>
 
           <div className="hero-stagger flex flex-wrap gap-3.5 pt-1">
             <button
@@ -91,21 +121,20 @@ export const HeroSection: React.FC = () => {
               className="btn-shimmer flex cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-white/10 px-7 py-3.5 text-sm font-bold text-white backdrop-blur-md transition-all hover:scale-105 hover:bg-white/15 active:scale-95"
             >
               <Clock className="h-4 w-4 text-amber-400" />
-              <span>🎫 {isHi ? 'गेट पास लें' : 'Get Gate Pass'}</span>
+              <span>{isHi ? 'गेट पास लें' : 'Get Gate Pass'}</span>
             </button>
           </div>
         </div>
 
-        {/* Right: 3D Tilted Floating Device Stage */}
         <div
           className="relative flex items-center justify-center lg:col-span-5"
           style={{ perspective: '1200px' }}
         >
-          {/* Floating Live 15-Min Gate Pass Mini-Card */}
           <button
+            ref={passCardRef}
             type="button"
             onClick={() => setActiveTab('gate-pass')}
-            className="absolute -left-2 top-2 z-20 hidden w-48 cursor-pointer flex-col gap-1 rounded-2xl border border-emerald-400/35 bg-[#111827]/90 p-3 text-left shadow-[0_16px_40px_rgba(16,185,129,0.3)] backdrop-blur-xl transition-transform hover:scale-105 sm:flex"
+            className="story-float-card absolute -left-2 top-2 z-20 hidden w-48 cursor-pointer flex-col gap-1 rounded-2xl border border-emerald-400/35 bg-[#111827]/90 p-3 text-left shadow-[0_16px_40px_rgba(16,185,129,0.3)] backdrop-blur-xl transition-transform hover:scale-105 sm:flex"
           >
             <div className="flex items-center justify-between font-mono text-[10px] font-bold text-amber-300">
               <span>{activeGatePass?.id || 'GP-8492'}</span>
@@ -118,6 +147,7 @@ export const HeroSection: React.FC = () => {
           </button>
 
           <div
+            ref={deviceRef}
             style={{
               transform: 'rotateY(-12deg) rotateX(5deg)',
               transformStyle: 'preserve-3d',
@@ -183,7 +213,6 @@ export const HeroSection: React.FC = () => {
         </div>
       </div>
 
-      {/* Bottom Road Stripe + GSAP Scroll-Driven Buggy + Scroll Indicator */}
       <div className="relative mt-4 flex items-center justify-between border-t border-dashed border-emerald-500/30 pt-8">
         <div
           ref={buggyRef}

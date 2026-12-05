@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useBuggyRide } from '../context/useBuggyRide';
 import type { RecurringCommute } from '../types';
 import { Tilt3DCard } from '../components/Tilt3DCard';
@@ -13,7 +15,10 @@ import {
   CheckCircle2,
   Wallet,
   HardHat,
+  Sparkles,
 } from 'lucide-react';
+
+gsap.registerPlugin(ScrollTrigger);
 
 const DEFAULT_AVATAR =
   '/photos/woman-using-taxi-app-smartphone-vector-illustration-holding-open-interface-shows-map-car-location-icons-445318165.webp';
@@ -28,6 +33,7 @@ export const StudentProfile: React.FC = () => {
     driverBookings,
     approveDriverPayment,
   } = useBuggyRide();
+  const pageRef = useRef<HTMLDivElement | null>(null);
 
   const [recurringCommutes] = useState<RecurringCommute[]>(() => {
     try {
@@ -60,6 +66,40 @@ export const StudentProfile: React.FC = () => {
   );
   const [upiId, setUpiId] = useState<string>(user.upiId);
   const [brokenAvatars, setBrokenAvatars] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || !pageRef.current) return;
+
+    const ctx = gsap.context(() => {
+      gsap.from('.profile-hero-stagger', {
+        y: 22,
+        opacity: 0,
+        duration: 0.6,
+        stagger: 0.08,
+        ease: 'power3.out',
+        clearProps: 'transform',
+      });
+
+      gsap.from('.profile-panel-reveal', {
+        y: 26,
+        opacity: 0,
+        duration: 0.65,
+        stagger: 0.1,
+        ease: 'power2.out',
+        clearProps: 'transform',
+        scrollTrigger: {
+          trigger: pageRef.current,
+          start: 'top 88%',
+          once: true,
+        },
+      });
+    }, pageRef);
+
+    return () => ctx.revert();
+  }, []);
 
   const isPartnerVerified = Boolean(
     phone.trim() && vehiclePlate.trim() && upiId.trim()
@@ -96,7 +136,11 @@ export const StudentProfile: React.FC = () => {
       r.driverName.includes(user.name.split(' ')[0])
   );
   const externalDriverBookings = driverBookings.filter(
-    (b) => b.passengerName.trim().toLowerCase() !== user.name.trim().toLowerCase()
+    (b) =>
+      (b.driverName
+        ? b.driverName === user.name || b.driverName.includes(user.name.split(' ')[0])
+        : true) &&
+      b.passengerName.trim().toLowerCase() !== user.name.trim().toLowerCase()
   );
   const totalSeatsFilled =
     hostedRides.reduce(
@@ -117,52 +161,61 @@ export const StudentProfile: React.FC = () => {
     : user.avatar || DEFAULT_AVATAR;
 
   return (
-    <div className="space-y-8 pb-16">
-      {/* Page Title & Tab Switcher */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="font-display text-2xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC] sm:text-3xl">
-            {profileTab === 'fleet'
-              ? 'Driver / Client Earnings & Fleet Dashboard'
-              : 'Mobility Profile & Eco-Leaderboard'}
-          </h1>
-          <p className="text-xs text-gray-500 dark:text-gray-400 sm:text-sm">
-            Manage verified partner credentials, payout UPI ID, spare helmets, and
-            incoming ride payments.
-          </p>
-        </div>
+    <div ref={pageRef} className="space-y-8 pb-16">
+      {/* Editorial Story Header */}
+      <div className="story-panel relative overflow-hidden rounded-[2rem] border border-emerald-500/25 bg-[#0A0F1E] p-6 text-white shadow-[0_20px_55px_rgba(0,0,0,0.28)] sm:p-8">
+        <div className="bg-hero-dot-grid pointer-events-none absolute inset-0 opacity-60" />
+        <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-emerald-500/20 blur-3xl" />
 
-        <div className="inline-flex self-start rounded-xl border border-[#E2E8F0] bg-gray-100 p-1 dark:border-slate-700 dark:bg-gray-800">
-          <button
-            type="button"
-            onClick={() => setProfileTab('profile')}
-            className={`cursor-pointer rounded-lg px-3.5 py-2 text-xs font-bold transition-all ${
-              profileTab === 'profile'
-                ? 'bg-white text-gray-900 shadow-xs dark:bg-[#111827] dark:text-white'
-                : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'
-            }`}
-          >
-            Profile &amp; Gear
-          </button>
-          <button
-            type="button"
-            onClick={() => setProfileTab('fleet')}
-            className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-all ${
-              profileTab === 'fleet'
-                ? 'bg-white text-emerald-600 shadow-xs dark:bg-[#111827] dark:text-emerald-400'
-                : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'
-            }`}
-          >
-            <Wallet className="h-3.5 w-3.5" />
-            <span>Driver &amp; Fleet Earnings</span>
-          </button>
+        <div className="relative z-10 flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+          <div className="space-y-2.5">
+            <div className="profile-hero-stagger inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-300">
+              <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
+              <span>06 // GEAR VAULT, FLEET EARNINGS &amp; GREEN KARMA</span>
+            </div>
+            <h1 className="profile-hero-stagger font-display text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
+              {profileTab === 'fleet'
+                ? 'Driver / Client Earnings & Fleet Dashboard'
+                : 'Mobility Profile & Eco-Leaderboard'}
+            </h1>
+            <p className="profile-hero-stagger max-w-2xl text-xs leading-relaxed text-slate-300 sm:text-sm">
+              Manage verified partner credentials, payout UPI ID, spare helmets, and
+              incoming ride payments.
+            </p>
+          </div>
+
+          <div className="profile-hero-stagger inline-flex shrink-0 self-start rounded-full border border-slate-700 bg-slate-900/80 p-1 backdrop-blur-md lg:self-center">
+            <button
+              type="button"
+              onClick={() => setProfileTab('profile')}
+              className={`cursor-pointer rounded-full px-4 py-2 text-xs font-bold transition-all ${
+                profileTab === 'profile'
+                  ? 'bg-emerald-500 text-slate-950 shadow-xs'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              Profile &amp; Gear
+            </button>
+            <button
+              type="button"
+              onClick={() => setProfileTab('fleet')}
+              className={`flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition-all ${
+                profileTab === 'fleet'
+                  ? 'bg-emerald-500 text-slate-950 shadow-xs'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              <Wallet className="h-3.5 w-3.5" />
+              <span>Driver &amp; Fleet Earnings</span>
+            </button>
+          </div>
         </div>
       </div>
 
       {profileTab === 'fleet' ? (
         <div className="animate-fade-in space-y-6">
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 dark:border-[#1F2937] dark:bg-[#111827]">
+            <div className="scene-card rounded-2xl border border-[#E2E8F0] bg-white p-4 dark:border-[#1F2937] dark:bg-[#111827]">
               <span className="text-[10px] font-bold uppercase text-gray-400">
                 Rides Hosted
               </span>
@@ -170,7 +223,7 @@ export const StudentProfile: React.FC = () => {
                 {hostedRides.length}
               </p>
             </div>
-            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 dark:border-[#1F2937] dark:bg-[#111827]">
+            <div className="scene-card rounded-2xl border border-[#E2E8F0] bg-white p-4 dark:border-[#1F2937] dark:bg-[#111827]">
               <span className="text-[10px] font-bold uppercase text-gray-400">
                 Seats Filled
               </span>
@@ -178,7 +231,7 @@ export const StudentProfile: React.FC = () => {
                 {totalSeatsFilled}
               </p>
             </div>
-            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 dark:border-[#1F2937] dark:bg-[#111827]">
+            <div className="scene-card rounded-2xl border border-[#E2E8F0] bg-white p-4 dark:border-[#1F2937] dark:bg-[#111827]">
               <span className="text-[10px] font-bold uppercase text-gray-400">
                 Verified Earnings
               </span>
@@ -186,7 +239,7 @@ export const StudentProfile: React.FC = () => {
                 ₹{verifiedEarningsInr}
               </p>
             </div>
-            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 dark:border-[#1F2937] dark:bg-[#111827]">
+            <div className="scene-card rounded-2xl border border-[#E2E8F0] bg-white p-4 dark:border-[#1F2937] dark:bg-[#111827]">
               <span className="text-[10px] font-bold uppercase text-gray-400">
                 Pending Payouts
               </span>
@@ -194,7 +247,7 @@ export const StudentProfile: React.FC = () => {
                 ₹{pendingPayoutsInr}
               </p>
             </div>
-            <div className="col-span-2 rounded-2xl border border-[#E2E8F0] bg-white p-4 dark:border-[#1F2937] dark:bg-[#111827] lg:col-span-1">
+            <div className="scene-card col-span-2 rounded-2xl border border-[#E2E8F0] bg-white p-4 dark:border-[#1F2937] dark:bg-[#111827] lg:col-span-1">
               <span className="text-[10px] font-bold uppercase text-gray-400">
                 Passenger Rating
               </span>
@@ -205,7 +258,7 @@ export const StudentProfile: React.FC = () => {
             </div>
           </div>
 
-          <div className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2937] dark:bg-[#111827]">
+          <div className="scene-card space-y-4 rounded-2xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2937] dark:bg-[#111827]">
             <div className="flex items-center justify-between border-b border-gray-100 pb-2 dark:border-gray-800">
               <h2 className="flex items-center gap-2 font-display text-base font-bold text-gray-900 dark:text-white">
                 <IndianRupee className="h-4 w-4 text-emerald-600" />
@@ -286,8 +339,8 @@ export const StudentProfile: React.FC = () => {
       ) : (
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
           {/* Left Column: Verified Student Card & Helmet Gear Vault Settings */}
-          <div className="space-y-6 lg:col-span-6">
-            <Tilt3DCard className="space-y-6 rounded-2xl border border-[#E2E8F0] bg-white/95 p-6 shadow-lg backdrop-blur-md dark:border-slate-800 dark:bg-[#111827]/95">
+          <div className="profile-panel-reveal space-y-6 lg:col-span-6">
+            <Tilt3DCard className="scene-card space-y-6 rounded-2xl border border-[#E2E8F0] bg-white/95 p-6 shadow-lg backdrop-blur-md dark:border-slate-800 dark:bg-[#111827]/95">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-4">
                   <img
@@ -388,7 +441,7 @@ export const StudentProfile: React.FC = () => {
               </div>
             </Tilt3DCard>
 
-            <div className="space-y-5 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-sm dark:border-[#1F2937] dark:bg-[#111827]">
+            <div className="scene-card space-y-5 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-sm dark:border-[#1F2937] dark:bg-[#111827]">
               <div className="flex items-center justify-between border-b border-gray-100 pb-2 dark:border-gray-800">
                 <h3 className="flex items-center gap-2 font-display text-base font-bold text-gray-900 dark:text-white">
                   <Bike className="h-5 w-5 text-emerald-600" />
@@ -572,7 +625,7 @@ export const StudentProfile: React.FC = () => {
 
                 <button
                   type="submit"
-                  className="w-full cursor-pointer rounded-xl bg-emerald-600 py-3 text-xs font-bold text-white shadow-md transition-all hover:bg-emerald-700"
+                  className="btn-shimmer w-full cursor-pointer rounded-xl bg-emerald-600 py-3 text-xs font-bold text-white shadow-md transition-all hover:bg-emerald-700"
                 >
                   Save Vehicle &amp; Helmet Settings
                 </button>
@@ -580,7 +633,7 @@ export const StudentProfile: React.FC = () => {
             </div>
 
             {recurringCommutes.length > 0 && (
-              <div className="space-y-3 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-sm dark:border-[#1F2937] dark:bg-[#111827]">
+              <div className="scene-card space-y-3 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-sm dark:border-[#1F2937] dark:bg-[#111827]">
                 <h3 className="font-display text-base font-bold text-gray-900 dark:text-white">
                   Saved Recurring Daily Commutes
                 </h3>
@@ -627,8 +680,8 @@ export const StudentProfile: React.FC = () => {
           </div>
 
           {/* Right Column: Dynamic Campus Green Karma Leaderboard */}
-          <div className="space-y-6 lg:col-span-6">
-            <div className="space-y-5 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-sm dark:border-[#1F2937] dark:bg-[#111827]">
+          <div className="profile-panel-reveal space-y-6 lg:col-span-6">
+            <div className="scene-card space-y-5 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-sm dark:border-[#1F2937] dark:bg-[#111827]">
               <div className="flex items-center justify-between border-b border-gray-100 pb-2 dark:border-gray-800">
                 <div className="flex items-center gap-2">
                   <Trophy className="h-5 w-5 text-amber-500" />
@@ -676,7 +729,11 @@ export const StudentProfile: React.FC = () => {
                         </div>
 
                         <img
-                          src={brokenAvatars[lbKey] ? DEFAULT_AVATAR : lb.avatar || DEFAULT_AVATAR}
+                          src={
+                            brokenAvatars[lbKey]
+                              ? DEFAULT_AVATAR
+                              : lb.avatar || DEFAULT_AVATAR
+                          }
                           alt={lb.name}
                           onError={() =>
                             setBrokenAvatars((prev) => ({ ...prev, [lbKey]: true }))

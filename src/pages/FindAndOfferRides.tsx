@@ -1,5 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useBuggyRide } from '../context/useBuggyRide';
 import { CAMPUS_CONFIG } from '../config/campusConfig';
 import { calculateFairFuelCapInr, estimateHaldwaniDetourKm } from '../utils/geoFence';
@@ -20,11 +22,14 @@ import {
   Copy,
   HardHat,
   Lock,
+  Sparkles,
   X,
 } from 'lucide-react';
 import { Tilt3DCard } from '../components/Tilt3DCard';
 import { BookingCheckoutModal } from '../components/BookingCheckoutModal';
 import { RideRatingModal } from '../components/RideRatingModal';
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface QuickRideSearch {
   from: string;
@@ -58,13 +63,22 @@ const readQuickRideSearch = (): QuickRideSearch | null => {
 const pickupFilter = (value: string) => {
   const place = value.toLowerCase();
   if (place.includes('hostel')) return 'Hostel';
-  if (place.includes('gate') || place.includes('amrapali')) return 'Gate 1';
+  if (place.includes('gate 2') || place.includes('engineering')) return 'Engineering';
+  if (place.includes('gate') || place.includes('amrapali')) return 'Gate';
   if (place.includes('academic')) return 'Academic';
+  if (place.includes('kaladhungi')) return 'Kaladhungi';
+  if (place.includes('lamachaur')) return 'Lamachaur';
+  if (place.includes('kusumkhera')) return 'Kusumkhera';
+  if (place.includes('tikonia')) return 'Tikonia';
+  if (place.includes('railway') || place.includes('station')) return 'Railway';
+  if (place.includes('bus stand') || place.includes('isbt')) return 'ISBT';
   return 'All';
 };
 
 const dropoffFilter = (value: string) => {
   const place = value.toLowerCase();
+  if (place.includes('amrapali') || place.includes('gate')) return 'Gate';
+  if (place.includes('kaladhungi')) return 'Kaladhungi';
   if (place.includes('tikonia')) return 'Tikonia';
   if (place.includes('kathgodam') || place.includes('railway')) return 'Railway';
   if (place.includes('bus stand') || place.includes('isbt')) return 'ISBT';
@@ -84,6 +98,7 @@ export const FindAndOfferRides: React.FC = () => {
   const {
     rides,
     activeBooking,
+    completedBookings,
     bookRide,
     cancelBooking,
     completeRide,
@@ -95,6 +110,7 @@ export const FindAndOfferRides: React.FC = () => {
     addToast,
   } = useBuggyRide();
   const t = getTranslations(language);
+  const pageRef = useRef<HTMLDivElement | null>(null);
 
   const [upiSplitContext, setUpiSplitContext] = useState<{
     driverName: string;
@@ -104,6 +120,7 @@ export const FindAndOfferRides: React.FC = () => {
   } | null>(null);
   const [splitRiders, setSplitRiders] = useState<number>(2);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState<boolean>(false);
+  const [bookingRideId, setBookingRideId] = useState<string | null>(null);
   const [ratingPrompt, setRatingPrompt] = useState<{
     driverName: string;
     route: string;
@@ -127,6 +144,7 @@ export const FindAndOfferRides: React.FC = () => {
   );
   const [selectedVehicleType, setSelectedVehicleType] = useState<string>(() =>
     quickSearch?.vehicle === 'bike' ||
+    quickSearch?.vehicle === 'buggy' ||
     quickSearch?.vehicle === 'car' ||
     quickSearch?.vehicle === '4-wheeler'
       ? quickSearch.vehicle
@@ -146,7 +164,137 @@ export const FindAndOfferRides: React.FC = () => {
     user.vehicleModel || 'Royal Enfield 350'
   );
   const [newVehiclePlate, setNewVehiclePlate] = useState<string>(
-    user.vehiclePlate || `${CAMPUS_CONFIG.rtoPrefix}DX-4412` ); const [newDepartureTime, setNewDepartureTime] = useState<string>('11:00'); const [newSeats, setNewSeats] = useState<number>(1); const [newPrice, setNewPrice] = useState<number>(40); const [newSpareHelmet, setNewSpareHelmet] = useState<boolean>(user.hasExtraHelmet); const [newNotes, setNewNotes] = useState<string>('Direct ride. Extra helmet provided.');  useEffect(() => { if (!quickSearch) return; try { window.sessionStorage.removeItem('buggyride_quick_search'); } catch (error) { console.warn('Unable to clear restored quick ride search preferences.', error); } }, [quickSearch]);  const resetAllFilters = () => { setSelectedPickup('All'); setSelectedDropoff('All'); setSelectedVehicleType('All'); setSelectedDepartureBefore(''); setSpareHelmetOnly(false); setMaxDetourKm(null); setCampusCondition('clear'); };  const filteredRides = rides .filter((ride) => { if ( selectedPickup !== 'All' && !ride.from.toLowerCase().includes(selectedPickup.toLowerCase()) ) { return false; } if ( selectedDropoff !== 'All' && !ride.to.toLowerCase().includes(selectedDropoff.toLowerCase()) ) { return false; } if ( selectedVehicleType !== 'All' && (selectedVehicleType === '4-wheeler' ? ride.vehicleType === 'bike' : ride.vehicleType !== selectedVehicleType) ) { return false; } if (selectedDepartureBefore) { const departure = departureMinutes(ride.departureTime); const [hour, minute] = selectedDepartureBefore.split(':').map(Number); if ( departure !== null && !Number.isNaN(hour) && !Number.isNaN(minute) && departure > hour * 60 + minute ) { return false; } } if (spareHelmetOnly && !ride.spareHelmetIncluded) { return false; } if ( maxDetourKm !== null && estimateHaldwaniDetourKm(ride.from, ride.to) > maxDetourKm ) { return false; } if ( campusCondition === 'exam' && !ride.isExamPunctual && (departureMinutes(ride.departureTime) ?? 9999) > 8 * 60 + 30 ) { return false; } return true; }) .sort((a, b) => { if (campusCondition === 'rain') { const aCovered = a.vehicleType !== 'bike'; const bCovered = b.vehicleType !== 'bike'; if (aCovered && !bCovered) return -1; if (!aCovered && bCovered) return 1; } return 0; });  const handleOfferRideSubmit = (e: React.FormEvent) => { e.preventDefault(); const [rawHour, rawMinute] = newDepartureTime.split(':').map(Number); const hour = Number.isNaN(rawHour) ? 11 : rawHour; const minute = Number.isNaN(rawMinute) ? 0 : rawMinute; const departureTime = `${String(hour % 12 || 12).padStart(2, '0')}:${String( minute ).padStart(2, '0')}${hour >= 12 ? 'PM' : 'AM'}`;
+    user.vehiclePlate || `${CAMPUS_CONFIG.rtoPrefix}DX-4412`
+  );
+  const [newDepartureTime, setNewDepartureTime] = useState<string>('11:00');
+  const [newSeats, setNewSeats] = useState<number>(1);
+  const [newPrice, setNewPrice] = useState<number>(40);
+  const [newSpareHelmet, setNewSpareHelmet] = useState<boolean>(user.hasExtraHelmet);
+  const [newNotes, setNewNotes] = useState<string>('Direct ride. Extra helmet provided.');
+
+  useEffect(() => {
+    if (!quickSearch) return;
+    try {
+      window.sessionStorage.removeItem('buggyride_quick_search');
+    } catch (error) {
+      console.warn('Unable to clear restored quick ride search preferences.', error);
+    }
+  }, [quickSearch]);
+
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || !pageRef.current) return;
+
+    const ctx = gsap.context(() => {
+      gsap.from('.rides-hero-stagger', {
+        y: 22,
+        opacity: 0,
+        duration: 0.6,
+        stagger: 0.08,
+        ease: 'power3.out',
+        clearProps: 'transform',
+      });
+
+      gsap.from('.rides-panel-reveal', {
+        y: 28,
+        opacity: 0,
+        duration: 0.65,
+        stagger: 0.1,
+        ease: 'power2.out',
+        clearProps: 'transform',
+        scrollTrigger: {
+          trigger: pageRef.current,
+          start: 'top 88%',
+          once: true,
+        },
+      });
+    }, pageRef);
+
+    return () => ctx.revert();
+  }, []);
+
+  const resetAllFilters = () => {
+    setSelectedPickup('All');
+    setSelectedDropoff('All');
+    setSelectedVehicleType('All');
+    setSelectedDepartureBefore('');
+    setSpareHelmetOnly(false);
+    setMaxDetourKm(null);
+    setCampusCondition('clear');
+  };
+
+  const filteredRides = rides
+    .filter((ride) => {
+      if (
+        selectedPickup !== 'All' &&
+        !ride.from.toLowerCase().includes(selectedPickup.toLowerCase())
+      ) {
+        return false;
+      }
+      if (
+        selectedDropoff !== 'All' &&
+        !ride.to.toLowerCase().includes(selectedDropoff.toLowerCase())
+      ) {
+        return false;
+      }
+      if (
+        selectedVehicleType !== 'All' &&
+        (selectedVehicleType === '4-wheeler'
+          ? ride.vehicleType === 'bike'
+          : ride.vehicleType !== selectedVehicleType)
+      ) {
+        return false;
+      }
+      if (selectedDepartureBefore) {
+        const departure = departureMinutes(ride.departureTime);
+        const [hour, minute] = selectedDepartureBefore.split(':').map(Number);
+        if (
+          departure !== null &&
+          !Number.isNaN(hour) &&
+          !Number.isNaN(minute) &&
+          departure > hour * 60 + minute
+        ) {
+          return false;
+        }
+      }
+      if (spareHelmetOnly && !ride.spareHelmetIncluded) {
+        return false;
+      }
+      if (
+        maxDetourKm !== null &&
+        estimateHaldwaniDetourKm(ride.from, ride.to) > maxDetourKm
+      ) {
+        return false;
+      }
+      if (
+        campusCondition === 'exam' &&
+        !ride.isExamPunctual &&
+        (departureMinutes(ride.departureTime) ?? 9999) > 8 * 60 + 30
+      ) {
+        return false;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      if (campusCondition === 'rain') {
+        const aCovered = a.vehicleType !== 'bike';
+        const bCovered = b.vehicleType !== 'bike';
+        if (aCovered && !bCovered) return -1;
+        if (!aCovered && bCovered) return 1;
+      }
+      return 0;
+    });
+
+  const handleOfferRideSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const [rawHour, rawMinute] = newDepartureTime.split(':').map(Number);
+    const hour = Number.isNaN(rawHour) ? 11 : rawHour;
+    const minute = Number.isNaN(rawMinute) ? 0 : rawMinute;
+    const departureTime = `${String(hour % 12 || 12).padStart(2, '0')}:${String(
+      minute
+    ).padStart(2, '0')}${hour >= 12 ? 'PM' : 'AM'}`;
     const fairCap = calculateFairFuelCapInr(newVehicleType, 8, Number(newSeats));
     const cappedPrice = Math.min(Number(newPrice), fairCap);
     offerRide({
@@ -183,7 +331,9 @@ export const FindAndOfferRides: React.FC = () => {
         };
         window.localStorage.setItem(
           'buggyride_recurring_commutes',
-          JSON.stringify([nextEntry, ...(Array.isArray(existing) ? existing : [])].slice(0, 6))
+          JSON.stringify(
+            [nextEntry, ...(Array.isArray(existing) ? existing : [])].slice(0, 6)
+          )
         );
       } catch {
         // Ignore storage errors
@@ -199,59 +349,68 @@ export const FindAndOfferRides: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 pb-16">
-      {/* Page Header */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="font-display text-2xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC] sm:text-3xl">
-            {t.pages.ridesTitle}
-          </h1>
-          <p className="text-xs text-gray-500 dark:text-gray-400 sm:text-sm">
-            {t.pages.ridesSubtitle}
-          </p>
-          {quickSearch && (
-            <p className="mt-2 inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/5 px-3 py-1.5 text-[10px] font-semibold text-emerald-800 dark:text-emerald-300">
-              <MapPin className="h-3 w-3" />
-              Quick search: {quickSearch.from || 'Any pickup'} →{' '}
-              {quickSearch.to || 'Any destination'}
-              {quickSearch.leaveBy && ` · before ${quickSearch.leaveBy}`}
+    <div ref={pageRef} className="space-y-6 pb-16">
+      {/* Editorial Story Header Matching Home Screen */}
+      <div className="story-panel relative overflow-hidden rounded-[2rem] border border-emerald-500/20 bg-[#0A0F1E] p-6 text-white shadow-[0_20px_55px_rgba(0,0,0,0.28)] sm:p-8">
+        <div className="bg-hero-dot-grid pointer-events-none absolute inset-0 opacity-60" />
+        <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-emerald-500/20 blur-3xl" />
+
+        <div className="relative z-10 flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+          <div className="space-y-2.5">
+            <div className="rides-hero-stagger inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-300">
+              <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
+              <span>01 // LIVE RIDE BOARD &amp; FUEL SPLIT</span>
+            </div>
+            <h1 className="rides-hero-stagger font-display text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
+              {t.pages.ridesTitle}
+            </h1>
+            <p className="rides-hero-stagger max-w-2xl text-xs leading-relaxed text-slate-300 sm:text-sm">
+              {t.pages.ridesSubtitle}
             </p>
-          )}
-        </div>
+            {quickSearch && (
+              <p className="rides-hero-stagger inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1.5 text-[11px] font-semibold text-emerald-200">
+                <MapPin className="h-3.5 w-3.5 text-emerald-400" />
+                Quick search: {quickSearch.from || 'Any pickup'} →{' '}
+                {quickSearch.to || 'Any destination'}
+                {quickSearch.leaveBy && ` · before ${quickSearch.leaveBy}`}
+              </p>
+            )}
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setSplitRiders(2);
-              setUpiSplitContext({
-                driverName: activeBooking?.driverName || user.name,
-                route: activeBooking
-                  ? `${activeBooking.from} →${activeBooking.to}`
-                  : 'Amrapali Gate 1 → Haldwani City',
-                farePerPerson: activeBooking?.priceTotal || 35,
-                seatsTotal: 2,
-              });
-            }}
-            className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-4 py-2.5 text-xs font-bold text-amber-800 transition-all hover:bg-amber-500/25 dark:text-amber-300 sm:text-sm"
-          >
-            <IndianRupee className="h-4 w-4" />
-            <span>{t.pages.upiSplitQr}</span>
-          </button>
+          <div className="rides-hero-stagger flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setSplitRiders(2);
+                setUpiSplitContext({
+                  driverName: activeBooking?.driverName || user.name,
+                  route: activeBooking
+                    ? `${activeBooking.from} → ${activeBooking.to}`
+                    : 'Amrapali Gate 1 → Haldwani City',
+                  farePerPerson: activeBooking?.priceTotal || 35,
+                  seatsTotal: 2,
+                });
+              }}
+              className="btn-shimmer flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/15 px-4 py-2.5 text-xs font-bold text-amber-200 backdrop-blur-md transition-all hover:scale-[1.02] hover:bg-amber-500/25 active:scale-95 sm:text-sm"
+            >
+              <IndianRupee className="h-4 w-4 text-amber-300" />
+              <span>{t.pages.upiSplitQr}</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setIsOfferModalOpen(true)}
-            className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-emerald-600/20 transition-all hover:bg-emerald-700 sm:text-sm"
-          >
-            <PlusCircle className="h-4 w-4" />
-            <span>{t.pages.offerRide}</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setIsOfferModalOpen(true)}
+              className="btn-shimmer flex cursor-pointer items-center justify-center gap-2 rounded-full bg-emerald-500 px-5 py-2.5 text-xs font-extrabold text-slate-950 shadow-lg shadow-emerald-500/25 transition-all hover:scale-[1.02] hover:bg-emerald-400 active:scale-95 sm:text-sm"
+            >
+              <PlusCircle className="h-4 w-4" />
+              <span>{t.pages.offerRide}</span>
+            </button>
+          </div>
         </div>
       </div>
 
       {/* Weather-Aware & Exam-Slot Smart Campus Conditions Bar */}
-      <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[#E2E8F0] border-t-white/80 bg-white/90 p-4 shadow-xs backdrop-blur-md dark:border-slate-800 dark:border-t-white/10 dark:bg-[#111827]/90 md:flex-row md:items-center">
+      <div className="rides-panel-reveal scene-card flex flex-col justify-between gap-3 rounded-2xl border border-[#E2E8F0] border-t-white/80 bg-white/90 p-4 shadow-xs backdrop-blur-md dark:border-slate-800 dark:border-t-white/10 dark:bg-[#111827]/90 md:flex-row md:items-center">
         <div className="flex shrink-0 items-center gap-2 text-xs font-bold text-gray-700 dark:text-gray-300">
           <span className="h-2.5 w-2.5 animate-ping rounded-full bg-emerald-500" />
           <span>Campus Commute Mode:</span>
@@ -339,7 +498,7 @@ export const FindAndOfferRides: React.FC = () => {
         {/* Left Column */}
         <div className="space-y-6 lg:col-span-8">
           {/* Filter Bar */}
-          <div className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-xs dark:border-[#1F2937] dark:bg-[#111827] sm:p-5">
+          <div className="rides-panel-reveal space-y-4 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-xs dark:border-[#1F2937] dark:bg-[#111827] sm:p-5">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
               <Filter className="h-3.5 w-3.5" />
               <span>Filter Campus Commutes</span>
@@ -356,11 +515,17 @@ export const FindAndOfferRides: React.FC = () => {
                   className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-2.5 text-xs text-gray-900 focus:ring-2 focus:ring-emerald-500 dark:border-[#334155] dark:bg-[#1F2937] dark:text-white"
                 >
                   <option value="All">All Pickup Points</option>
-                  <option value="Gate 1">Main Gate 1 (Subhash Nagar)</option>
-                  <option value="Gate 2">Gate 2 Engineering Block</option>
+                  <option value="Gate">Amrapali University Main Gate</option>
+                  <option value="Engineering">Gate 2 Engineering Block</option>
                   <option value="Hostel">Hostel Block C (Gate 3)</option>
                   <option value="GH">Girls Hostel 2 (GH-2)</option>
                   <option value="Academic">Main Academic Block 4</option>
+                  <option value="Kaladhungi">Kaladhungi Road</option>
+                  <option value="Lamachaur">Lamachaur Chowk</option>
+                  <option value="Kusumkhera">Kusumkhera Crossing</option>
+                  <option value="Tikonia">Tikonia Chouraha</option>
+                  <option value="Railway">Haldwani Railway Station</option>
+                  <option value="ISBT">Haldwani Bus Stand</option>
                 </select>
               </div>
 
@@ -388,6 +553,8 @@ export const FindAndOfferRides: React.FC = () => {
                   <option value="All">All Drop-offs</option>
                   <option value="Tikonia">Tikonia Chouraha (Central Haldwani)</option>
                   <option value="Railway">Kathgodam / Haldwani Railway Station</option>
+                  <option value="Gate">Amrapali University Main Gate</option>
+                  <option value="Kaladhungi">Kaladhungi Road</option>
                   <option value="Kusumkhera">Kusumkhera Crossing</option>
                   <option value="Lamachaur">Lamachaur Chowk</option>
                   <option value="ISBT">Haldwani Bus Stand</option>
@@ -503,7 +670,7 @@ export const FindAndOfferRides: React.FC = () => {
                     className="stagger-item"
                     style={{ '--stagger': index } as React.CSSProperties}
                   >
-                    <Tilt3DCard className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs transition-all duration-200 hover:border-emerald-500/40 hover:shadow-[0_12px_32px_rgba(16,185,129,0.18)] dark:border-[#1F2937] dark:bg-[#111827]">
+                    <Tilt3DCard className="scene-card space-y-4 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs transition-all duration-200 hover:border-emerald-500/40 hover:shadow-[0_12px_32px_rgba(16,185,129,0.18)] dark:border-[#1F2937] dark:bg-[#111827]">
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-3">
                           <img
@@ -596,7 +763,29 @@ export const FindAndOfferRides: React.FC = () => {
 
                       <div className="flex items-center justify-between text-xs">
                         <span className="italic text-gray-500 dark:text-gray-400">
-                          &ldquo;{ride.notes || `${ride.vehicleModel}`}&rdquo; </span> <span className="flex items-center gap-1 font-semibold text-gray-700 dark:text-gray-300"> <Clock className="h-3.5 w-3.5 text-gray-400" /> Departs:{' '} {ride.departureTime} </span> </div>  <div className="flex items-center justify-between border-t border-gray-100 pt-2 dark:border-gray-800"> <div className="flex items-center gap-2"> <span className="text-xs font-medium text-gray-500"> Seats: </span> <div className="flex items-center gap-1"> {Array.from({ length: ride.totalSeats }).map((_, idx) => { const isAvailable = idx < ride.availableSeats; return ( <span key={idx} title={isAvailable ? 'Available Seat' : 'Occupied'} className={`h-3 w-3 rounded-full ${
+                          &ldquo;{ride.notes || `${ride.vehicleModel}`}&rdquo;
+                        </span>
+                        <span className="flex items-center gap-1 font-semibold text-gray-700 dark:text-gray-300">
+                          <Clock className="h-3.5 w-3.5 text-gray-400" /> Departs:{' '}
+                          {ride.departureTime}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between border-t border-gray-100 pt-2 dark:border-gray-800">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-medium text-gray-500">
+                            Seats:
+                          </span>
+                          <div className="flex items-center gap-1">
+                            {Array.from({ length: ride.totalSeats }).map((_, idx) => {
+                              const isAvailable = idx < ride.availableSeats;
+                              return (
+                                <span
+                                  key={idx}
+                                  title={
+                                    isAvailable ? 'Available Seat' : 'Occupied'
+                                  }
+                                  className={`h-3 w-3 rounded-full ${
                                     isAvailable
                                       ? 'bg-emerald-500 ring-2 ring-emerald-500/20'
                                       : 'bg-gray-300 dark:bg-gray-700'
@@ -627,10 +816,15 @@ export const FindAndOfferRides: React.FC = () => {
                           ) : (
                             <button
                               type="button"
-                              disabled={isFull}
-                              onClick={() => {
-                                if (bookRide(ride.id)) {
-                                  setIsCheckoutOpen(true);
+                              disabled={isFull || bookingRideId !== null}
+                              onClick={async () => {
+                                setBookingRideId(ride.id);
+                                try {
+                                  if (await bookRide(ride.id)) {
+                                    setIsCheckoutOpen(true);
+                                  }
+                                } finally {
+                                  setBookingRideId(null);
                                 }
                               }}
                               className={`cursor-pointer rounded-xl px-4 py-2 text-xs font-bold transition-all ${
@@ -639,7 +833,11 @@ export const FindAndOfferRides: React.FC = () => {
                                   : 'bg-emerald-600 text-white shadow-sm hover:bg-emerald-700 hover:shadow active:scale-95'
                               }`}
                             >
-                              {isFull ? 'Ride Full' : 'Book Seat'}
+                              {isFull
+                                ? 'Ride Full'
+                                : bookingRideId === ride.id
+                                  ? 'Reserving…'
+                                  : 'Book Seat'}
                             </button>
                           )}
                         </div>
@@ -654,7 +852,7 @@ export const FindAndOfferRides: React.FC = () => {
 
         {/* Right Column: Pinned Active Ride Pass Card */}
         <div className="sticky top-24 space-y-4 lg:col-span-4">
-          <div className="space-y-5 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-lg dark:border-[#1F2937] dark:bg-[#111827]">
+          <div className="scene-card space-y-5 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-lg dark:border-[#1F2937] dark:bg-[#111827]">
             <div className="flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
               <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                 Active Ride Pass
@@ -681,7 +879,8 @@ export const FindAndOfferRides: React.FC = () => {
                       {activeBooking.startOtp}
                     </div>
                     <p className="text-[11px] text-gray-500 dark:text-gray-400">
-                      Share this 4-digit OTP with {activeBooking.driverName} before starting.
+                      Share this 4-digit OTP with {activeBooking.driverName} before
+                      starting.
                     </p>
                   </div>
                 ) : (
@@ -690,7 +889,7 @@ export const FindAndOfferRides: React.FC = () => {
                       <Lock className="h-3.5 w-3.5" />
                       Start OTP Locked Until Payment Verified
                     </span>
-                    <div className="font-mono text-3xl font-extrabold tracking-widest text-amber-700/70 select-none dark:text-amber-300/70">
+                    <div className="select-none font-mono text-3xl font-extrabold tracking-widest text-amber-700/70 dark:text-amber-300/70">
                       • • • •
                     </div>
                     <p className="text-[11px] text-amber-800/80 dark:text-amber-200/80">
@@ -761,7 +960,7 @@ export const FindAndOfferRides: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsCheckoutOpen(true)}
-                  className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-emerald-700"
+                  className="btn-shimmer flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-emerald-700"
                 >
                   <IndianRupee className="h-3.5 w-3.5" />
                   <span>
@@ -779,7 +978,7 @@ export const FindAndOfferRides: React.FC = () => {
                     setSplitRiders(2);
                     setUpiSplitContext({
                       driverName: activeBooking.driverName,
-                      route: `${activeBooking.from} →${activeBooking.to}`,
+                      route: `${activeBooking.from} → ${activeBooking.to}`,
                       farePerPerson: activeBooking.priceTotal,
                       seatsTotal: 2,
                     });
@@ -799,6 +998,36 @@ export const FindAndOfferRides: React.FC = () => {
               </div>
             )}
           </div>
+
+          {completedBookings.length > 0 && (
+            <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-[#131B2E]">
+              <div className="flex items-center justify-between">
+                <h3 className="font-display text-sm font-bold text-slate-900 dark:text-slate-100">
+                  Recent completed rides
+                </h3>
+                <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
+                  {completedBookings.length}
+                </span>
+              </div>
+              <ul className="space-y-2">
+                {completedBookings.slice(0, 3).map(booking => (
+                  <li key={booking.bookingId} className="flex items-start justify-between gap-3 text-xs">
+                    <span className="min-w-0">
+                      <span className="block truncate font-semibold text-slate-800 dark:text-slate-200">
+                        {booking.from} → {booking.to}
+                      </span>
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                        {booking.driverName} · {booking.bookedAt}
+                      </span>
+                    </span>
+                    <span className="shrink-0 font-mono font-bold text-slate-700 dark:text-slate-300">
+                      ₹{booking.priceTotal}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <div className="space-y-1 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-300">
             <p className="flex items-center gap-1.5 font-bold">
@@ -828,337 +1057,366 @@ export const FindAndOfferRides: React.FC = () => {
       />
 
       {/* UPI Fuel Cost Splitter QR Modal */}
-      {upiSplitContext && typeof document !== 'undefined' && createPortal((() => {
-        const totalPoolFare = upiSplitContext.farePerPerson * Math.max(1, upiSplitContext.seatsTotal);
-        const perRiderShare = Math.max(10, Math.round(totalPoolFare / Math.max(1, splitRiders)));
-        const upiUri = `upi://pay?pa=${encodeURIComponent(user.upiId || 'buggyride@upi')}&pn=${encodeURIComponent(upiSplitContext.driverName)}&am=${perRiderShare}&cu=INR&tn=${encodeURIComponent('BuggyRide Campus Fuel Split')}`;
-        return (
+      {upiSplitContext &&
+        typeof document !== 'undefined' &&
+        createPortal((() => {
+          const totalPoolFare =
+            upiSplitContext.farePerPerson * Math.max(1, upiSplitContext.seatsTotal);
+          const perRiderShare = Math.max(
+            10,
+            Math.round(totalPoolFare / Math.max(1, splitRiders))
+          );
+          const upiUri = `upi://pay?pa=${encodeURIComponent(user.upiId || 'buggyride@upi')}&pn=${encodeURIComponent(upiSplitContext.driverName)}&am=${perRiderShare}&cu=INR&tn=${encodeURIComponent('BuggyRide Campus Fuel Split')}`;
+          return (
+            <div
+              role="dialog"
+              aria-modal="true"
+              className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-4 backdrop-blur-sm animate-fade-in"
+            >
+              <div className="relative my-auto w-full max-w-md space-y-4 rounded-2xl border border-[#E2E8F0] bg-white/95 p-6 shadow-2xl backdrop-blur-xl animate-modal-in dark:border-slate-800 dark:bg-[#111827]/95">
+                <div className="flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-xl bg-emerald-100 p-2 text-emerald-600 dark:bg-emerald-950/60">
+                      <IndianRupee className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <h3 className="font-display text-base font-bold text-gray-900 dark:text-white">
+                        UPI Fuel Cost Splitter
+                      </h3>
+                      <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                        {upiSplitContext.route}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setUpiSplitContext(null)}
+                    className="cursor-pointer text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+
+                <div className="flex flex-col items-center justify-center space-y-3 rounded-2xl border border-gray-200 bg-gray-50 p-4 dark:border-gray-800 dark:bg-gray-900/80">
+                  <div className="rounded-2xl border border-gray-200 bg-white p-3.5 shadow-sm">
+                    <QRCodeSVG
+                      value={upiUri}
+                      size={168}
+                      level="M"
+                      bgColor="#FFFFFF"
+                      fgColor="#0F172A"
+                    />
+                  </div>
+                  <div className="text-center">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                      Fair Split Per Rider
+                    </span>
+                    <span className="font-mono text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
+                      ₹{perRiderShare}
+                    </span>
+                    <span className="mt-0.5 block font-mono text-[11px] text-gray-500">
+                      Pay to {user.upiId || 'buggyride@upi'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs dark:border-emerald-800/50 dark:bg-emerald-950/30">
+                  <span className="font-semibold text-gray-700 dark:text-gray-200">
+                    Co-Riders Splitting Cost:
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {[2, 3, 4].map((count) => (
+                      <button
+                        key={count}
+                        type="button"
+                        onClick={() => setSplitRiders(count)}
+                        className={`cursor-pointer rounded-lg px-2.5 py-1 font-mono font-bold transition-colors ${
+                          splitRiders === count
+                            ? 'bg-emerald-600 text-white'
+                            : 'border border-gray-200 bg-white text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300'
+                        }`}
+                      >
+                        {count}x
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(
+                        user.upiId || 'buggyride@upi'
+                      );
+                      addToast(
+                        `Copied UPI ID (${user.upiId || 'buggyride@upi'})`,
+                        'success'
+                      );
+                    }}
+                    className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-gray-200 px-3 py-2.5 text-xs font-bold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    <span>Copy UPI ID</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setUpiSplitContext(null)}
+                    className="flex-1 cursor-pointer rounded-xl bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white hover:bg-emerald-700"
+                  >
+                    Done
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })(), document.body)}
+
+      {/* Offer a Ride Modal (Centered portal dialog) */}
+      {isOfferModalOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
           <div
             role="dialog"
             aria-modal="true"
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto bg-black/60 backdrop-blur-sm animate-fade-in"
+            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-4 backdrop-blur-sm animate-fade-in"
           >
-            <div className="bg-white/95 dark:bg-[#111827]/95 backdrop-blur-xl border border-[#E2E8F0] dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl relative animate-modal-in space-y-4 my-auto">
-              <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800">
-                <div className="flex items-center gap-2">
-                  <span className="p-2 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600">
-                    <IndianRupee className="w-4 h-4" />
-                  </span>
+            <div className="relative my-auto max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#E2E8F0] bg-white/95 p-6 shadow-2xl backdrop-blur-xl animate-modal-in dark:border-slate-800 dark:bg-[#111827]/95">
+              <div className="mb-4 flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
+                <h3 className="font-display text-lg font-bold text-gray-900 dark:text-white">
+                  Offer a Campus Ride
+                </h3>
+                <button
+                  onClick={() => setIsOfferModalOpen(false)}
+                  className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleOfferRideSubmit} className="space-y-4 text-xs">
+                <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <h3 className="font-display font-bold text-base text-gray-900 dark:text-white">
-                      UPI Fuel Cost Splitter
-                    </h3>
-                    <p className="text-[11px] text-gray-500 dark:text-gray-400">
-                      {upiSplitContext.route}
-                    </p>
+                    <label className="mb-1 block font-semibold text-gray-700 dark:text-gray-300">
+                      Pickup Point
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      list="ride-post-stops"
+                      value={newFrom}
+                      onChange={(e) => setNewFrom(e.target.value)}
+                      className="w-full rounded-xl border border-gray-300 bg-gray-50 p-2.5 text-gray-900 focus:ring-2 focus:ring-emerald-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block font-semibold text-gray-700 dark:text-gray-300">
+                      Destination
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      list="ride-post-stops"
+                      value={newTo}
+                      onChange={(e) => setNewTo(e.target.value)}
+                      className="w-full rounded-xl border border-gray-300 bg-gray-50 p-2.5 text-gray-900 focus:ring-2 focus:ring-emerald-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                    />
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setUpiSplitContext(null)}
-                  className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
+                <datalist id="ride-post-stops">
+                  {CAMPUS_CONFIG.popularStops.map(stop => <option key={stop} value={stop} />)}
+                </datalist>
 
-              <div className="flex flex-col items-center justify-center p-4 rounded-2xl bg-gray-50 dark:bg-gray-900/80 border border-gray-200 dark:border-gray-800 space-y-3">
-                <div className="bg-white p-3.5 rounded-2xl shadow-sm border border-gray-200">
-                  <QRCodeSVG
-                    value={upiUri}
-                    size={168}
-                    level="M"
-                    bgColor="#FFFFFF"
-                    fgColor="#0F172A"
-                  />
-                </div>
-                <div className="text-center">
-                  <span className="text-[10px] uppercase font-bold tracking-wider text-gray-400 block">
-                    Fair Split Per Rider
-                  </span>
-                  <span className="font-mono text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
-                    ₹{perRiderShare}
-                  </span>
-                  <span className="block text-[11px] font-mono text-gray-500 mt-0.5">
-                    Pay to {user.upiId || 'buggyride@upi'}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between gap-3 text-xs p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/50">
-                <span className="font-semibold text-gray-700 dark:text-gray-200">
-                  Co-Riders Splitting Cost:
-                </span>
-                <div className="flex items-center gap-1.5">
-                  {[2, 3, 4].map(count => (
-                    <button
-                      key={count}
-                      type="button"
-                      onClick={() => setSplitRiders(count)}
-                      className={`px-2.5 py-1 rounded-lg font-mono font-bold transition-colors cursor-pointer ${
-                        splitRiders === count
-                          ? 'bg-emerald-600 text-white'
-                          : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700'
-                      }`}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div>
+                    <label className="mb-1 block font-semibold text-gray-700 dark:text-gray-300">
+                      Vehicle Type
+                    </label>
+                    <select
+                      value={newVehicleType}
+                      onChange={(e) =>
+                        setNewVehicleType(e.target.value as VehicleType)
+                      }
+                      className="w-full rounded-xl border border-gray-300 bg-gray-50 p-2.5 text-gray-900 focus:ring-2 focus:ring-emerald-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
                     >
-                      {count}x
-                    </button>
-                  ))}
+                      <option value="bike">Bike / Scooter</option>
+                      <option value="car">Car / Sedan</option>
+                      <option value="buggy">Campus E-Buggy</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block font-semibold text-gray-700 dark:text-gray-300">
+                      Seats Offered
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="6"
+                      required
+                      value={newSeats}
+                      onChange={(e) => setNewSeats(Number(e.target.value))}
+                      className="w-full rounded-xl border border-gray-300 bg-gray-50 p-2.5 text-gray-900 focus:ring-2 focus:ring-emerald-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block font-semibold text-gray-700 dark:text-gray-300">
+                      UPI Split (₹){' '}
+                      <span className="font-mono text-[10px] text-emerald-600 dark:text-emerald-400">
+                        Max ₹
+                        {calculateFairFuelCapInr(
+                          newVehicleType,
+                          8,
+                          Number(newSeats)
+                        )}
+                      </span>
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="200"
+                      required
+                      value={newPrice}
+                      onChange={(e) => setNewPrice(Number(e.target.value))}
+                      className="w-full rounded-xl border border-gray-300 bg-gray-50 p-2.5 text-gray-900 focus:ring-2 focus:ring-emerald-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                    />
+                  </div>
                 </div>
-              </div>
 
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    void navigator.clipboard?.writeText(user.upiId || 'buggyride@upi');
-                    addToast(`Copied UPI ID (${user.upiId || 'buggyride@upi'})`, 'success');
-                  }}
-                  className="flex-1 py-2.5 px-3 rounded-xl border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer"
-                >
-                  <Copy className="w-3.5 h-3.5" />
-                  <span>Copy UPI ID</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setUpiSplitContext(null)}
-                  className="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs cursor-pointer"
-                >
-                  Done
-                </button>
-              </div>
-            </div>
-          </div>
-        );
-      })(), document.body)}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="mb-1 block font-semibold text-gray-700 dark:text-gray-300">
+                      Vehicle Model
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newVehicleModel}
+                      onChange={(e) => setNewVehicleModel(e.target.value)}
+                      className="w-full rounded-xl border border-gray-300 bg-gray-50 p-2.5 text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                    />
+                  </div>
 
-      {/* Offer a Ride Modal (Centered portal dialog) */}
-      {isOfferModalOpen && typeof document !== 'undefined' && createPortal(
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto bg-black/60 backdrop-blur-sm animate-fade-in"
-        >
-          <div className="bg-white/95 dark:bg-[#111827]/95 backdrop-blur-xl border border-[#E2E8F0] dark:border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative animate-modal-in max-h-[90vh] overflow-y-auto my-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800 mb-4">
-              <h3 className="font-display font-bold text-lg text-gray-900 dark:text-white">
-                Offer a Campus Ride
-              </h3>
-              <button
-                onClick={() => setIsOfferModalOpen(false)}
-                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-gray-700 dark:text-gray-300">
+                      Vehicle Plate No.
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newVehiclePlate}
+                      onChange={(e) => setNewVehiclePlate(e.target.value)}
+                      className="w-full rounded-xl border border-gray-300 bg-gray-50 p-2.5 font-mono uppercase text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                    />
+                  </div>
+                </div>
 
-            <form onSubmit={handleOfferRideSubmit} className="space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                    Pickup Point
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block font-semibold text-gray-700 dark:text-gray-300">
+                      Departure Time
+                    </label>
+                    <input
+                      type="time"
+                      required
+                      value={newDepartureTime}
+                      onChange={(e) => setNewDepartureTime(e.target.value)}
+                      className="w-full rounded-xl border border-gray-300 bg-gray-50 p-2.5 font-mono text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-gray-700 dark:text-gray-300">
+                      Ride Notes
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={120}
+                      value={newNotes}
+                      onChange={(e) => setNewNotes(e.target.value)}
+                      placeholder="Pickup details or route notes"
+                      className="w-full rounded-xl border border-gray-300 bg-gray-50 p-2.5 text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 dark:border-indigo-800/50 dark:bg-indigo-950/30">
+                  <label className="flex cursor-pointer items-center justify-between gap-2">
+                    <span className="font-semibold text-indigo-900 dark:text-indigo-200">
+                      Repeat Schedule (Daily Commute)
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={repeatSchedule}
+                      onChange={(e) => setRepeatSchedule(e.target.checked)}
+                      className="h-4 w-4 rounded text-indigo-600 focus:ring-indigo-500"
+                    />
                   </label>
-                  <input
-                    type="text"
-                    required
-                    value={newFrom}
-                    onChange={e => setNewFrom(e.target.value)}
-                    className="w-full rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 p-2.5 text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
-                  />
+                  {repeatSchedule && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => {
+                        const active = repeatDays.includes(day);
+                        return (
+                          <button
+                            key={day}
+                            type="button"
+                            onClick={() =>
+                              setRepeatDays((prev) =>
+                                prev.includes(day)
+                                  ? prev.filter((d) => d !== day)
+                                  : [...prev, day]
+                              )
+                            }
+                            className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                              active
+                                ? 'bg-indigo-600 text-white'
+                                : 'bg-white text-gray-600 dark:bg-gray-800 dark:text-gray-300'
+                            }`}
+                          >
+                            {day}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
-                <div>
-                  <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                    Destination
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={newTo}
-                    onChange={e => setNewTo(e.target.value)}
-                    className="w-full rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 p-2.5 text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div>
-                  <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                    Vehicle Type
-                  </label>
-                  <select
-                    value={newVehicleType}
-                    onChange={e => setNewVehicleType(e.target.value as VehicleType)}
-                    className="w-full rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 p-2.5 text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
-                  >
-                    <option value="bike">Bike / Scooter</option>
-                    <option value="car">Car / Sedan</option>
-                    <option value="buggy">Campus E-Buggy</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                    Seats Offered
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="6"
-                    required
-                    value={newSeats}
-                    onChange={e => setNewSeats(Number(e.target.value))}
-                    className="w-full rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 p-2.5 text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                    UPI Split (₹) <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400">Max ₹{calculateFairFuelCapInr(newVehicleType, 8, Number(newSeats))}</span>
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    max="200"
-                    required
-                    value={newPrice}
-                    onChange={e => setNewPrice(Number(e.target.value))}
-                    className="w-full rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 p-2.5 text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                    Vehicle Model
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={newVehicleModel}
-                    onChange={e => setNewVehicleModel(e.target.value)}
-                    className="w-full rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 p-2.5 text-gray-900 dark:text-white"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                    Vehicle Plate No.
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={newVehiclePlate}
-                    onChange={e => setNewVehiclePlate(e.target.value)}
-                    className="w-full rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 p-2.5 text-gray-900 dark:text-white font-mono uppercase"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                    Departure Time
-                  </label>
-                  <input
-                    type="time"
-                    required
-                    value={newDepartureTime}
-                    onChange={e => setNewDepartureTime(e.target.value)}
-                    className="w-full rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 p-2.5 text-gray-900 dark:text-white font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                    Ride Notes
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={120}
-                    value={newNotes}
-                    onChange={e => setNewNotes(e.target.value)}
-                    placeholder="Pickup details or route notes"
-                    className="w-full rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 p-2.5 text-gray-900 dark:text-white"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 dark:border-indigo-800/50 dark:bg-indigo-950/30">
-                <label className="flex cursor-pointer items-center justify-between gap-2">
-                  <span className="font-semibold text-indigo-900 dark:text-indigo-200">
-                    Repeat Schedule (Daily Commute)
-                  </span>
+                <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-800/50 dark:bg-emerald-950/30">
                   <input
                     type="checkbox"
-                    checked={repeatSchedule}
-                    onChange={(e) => setRepeatSchedule(e.target.checked)}
-                    className="h-4 w-4 rounded text-indigo-600 focus:ring-indigo-500"
+                    checked={newSpareHelmet}
+                    onChange={(e) => setNewSpareHelmet(e.target.checked)}
+                    className="h-4 w-4 rounded text-emerald-600 focus:ring-emerald-500"
                   />
+                  <span className="flex items-center gap-1.5 font-semibold text-emerald-900 dark:text-emerald-300">
+                    <HardHat className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                    <span>
+                      I am providing a certified spare helmet for the pillion / co-rider
+                    </span>
+                  </span>
                 </label>
-                {repeatSchedule && (
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => {
-                      const active = repeatDays.includes(day);
-                      return (
-                        <button
-                          key={day}
-                          type="button"
-                          onClick={() =>
-                            setRepeatDays((prev) =>
-                              prev.includes(day)
-                                ? prev.filter((d) => d !== day)
-                                : [...prev, day]
-                            )
-                          }
-                          className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
-                            active
-                              ? 'bg-indigo-600 text-white'
-                              : 'bg-white text-gray-600 dark:bg-gray-800 dark:text-gray-300'
-                          }`}
-                        >
-                          {day}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
 
-              <label className="flex items-center gap-2 p-3 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/50 rounded-xl cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={newSpareHelmet}
-                  onChange={e => setNewSpareHelmet(e.target.checked)}
-                  className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
-                />
-                <span className="flex items-center gap-1.5 font-semibold text-emerald-900 dark:text-emerald-300">
-                  <HardHat className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                  <span>I am providing a certified spare helmet for the pillion / co-rider</span>
-                </span>
-              </label>
-
-              <div className="flex gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsOfferModalOpen(false)}
-                  className="flex-1 py-3 px-4 rounded-xl border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 font-semibold cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer"
-                >
-                  Publish Ride
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>,
-        document.body
-      )}
-
+                <div className="flex gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsOfferModalOpen(false)}
+                    className="flex-1 cursor-pointer rounded-xl border border-gray-300 px-4 py-3 font-semibold text-gray-700 dark:border-gray-700 dark:text-gray-300"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="flex-1 cursor-pointer rounded-xl bg-emerald-600 px-4 py-3 font-bold text-white hover:bg-emerald-700"
+                  >
+                    Publish Ride
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

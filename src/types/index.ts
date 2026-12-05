@@ -77,6 +77,7 @@ export interface DriverBookingRecord {
   id: string;
   bookingCode: string;
   rideId: string;
+  driverName?: string;
   route: string;
   passengerName: string;
   passengerPhone?: string;

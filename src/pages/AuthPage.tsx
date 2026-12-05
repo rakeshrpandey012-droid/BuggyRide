@@ -16,6 +16,7 @@ import {
   KeyRound,
   RotateCcw,
   Bike,
+  Sparkles,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -25,6 +26,11 @@ import { isDemoModeEnabled } from '../utils/demoMode';
 
 const DEFAULT_AVATAR =
   '/photos/woman-using-taxi-app-smartphone-vector-illustration-holding-open-interface-shows-map-car-location-icons-445318165.webp';
+
+const getGoogleOAuthError = (message: string) =>
+  /unsupported provider|provider.{0,30}(?:not enabled|disabled)/i.test(message)
+    ? 'Google sign-in is disabled in Supabase. Enable Google under Authentication → Providers → Google, then configure the Google OAuth client ID and secret.'
+    : message;
 
 export const AuthPage: React.FC = () => {
   const {
@@ -49,6 +55,11 @@ export const AuthPage: React.FC = () => {
   const [signInPassword, setSignInPassword] = useState('');
   const [showSignInPassword, setShowSignInPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [oauthNotice, setOauthNotice] = useState<string | null>(null);
+  const isLocalHost =
+    typeof window !== 'undefined' &&
+    ['localhost', '127.0.0.1'].includes(window.location.hostname);
+  const allowDemoFallback = showDemoControls || !isSupabaseConfigured || isLocalHost || Boolean(oauthNotice);
 
   const [signUpName, setSignUpName] = useState('');
   const [signUpRoll, setSignUpRoll] = useState('');
@@ -368,25 +379,65 @@ export const AuthPage: React.FC = () => {
 
   const handleGoogleSignIn = async () => {
     if (!supabase || !isSupabaseConfigured) {
-      addToast('Google sign-in requires configured Supabase OAuth.', 'warning');
+      setOauthNotice(
+        'Google Workspace OAuth is not configured in this environment. Use Email/Magic Link or Instant Demo Login below.'
+      );
+      addToast('Google sign-in requires configured Supabase OAuth. Use Instant Demo Login below.', 'warning');
       return;
     }
 
     setIsSubmitting(true);
+    setOauthNotice(null);
     try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: window.location.origin },
-      });
-      if (error) {
-        addToast(error.message, 'error');
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
+      const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
+
+      if (supabaseUrl && supabaseAnonKey) {
+        const settingsRes = await fetch(`${supabaseUrl}/auth/v1/settings`, {
+          headers: { apikey: supabaseAnonKey },
+        });
+        if (settingsRes.ok) {
+          const settings = (await settingsRes.json()) as {
+            external?: Record<string, boolean>;
+          };
+          if (!settings.external?.google) {
+            setOauthNotice(
+              'Google OAuth provider is currently disabled in Supabase (Authentication → Providers → Google). Use Email/Password, Magic Link, or Instant Demo Login below.'
+            );
+            addToast(
+              'Google OAuth is disabled in Supabase. Use Email or Instant Demo Login below.',
+              'warning'
+            );
+            return;
+          }
+        }
       }
+
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin,
+          skipBrowserRedirect: true,
+        },
+      });
+      if (error || !data?.url) {
+        const msg = getGoogleOAuthError(
+          error?.message || 'Google OAuth provider is not enabled in Supabase.'
+        );
+        setOauthNotice(
+          `${msg} Use Email/Password, Magic Link, or Instant Demo Login below.`
+        );
+        addToast(msg, 'warning');
+        return;
+      }
+      window.location.assign(data.url);
     } catch (error) {
       console.error('Google sign-in request failed.', error);
-      addToast(
-        error instanceof Error ? error.message : 'Google sign-in is unavailable.',
-        'error'
+      const msg = getGoogleOAuthError(
+        error instanceof Error ? error.message : 'Google sign-in is unavailable.'
       );
+      setOauthNotice(`${msg} Use Email/Magic Link or Instant Demo Login below.`);
+      addToast(msg, 'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -471,15 +522,13 @@ export const AuthPage: React.FC = () => {
   };
 
   const handleDemoStudentLogin = () => {
-    if (!showDemoControls || isSupabaseConfigured) {
-      addToast('Demo access is disabled. Sign in through the configured campus account.', 'error');
-      return;
-    }
     setSignInIdentifier('21041042');
+    setSignInPassword('demo#campus');
     setAuthRole('commuter');
     loginUser({
       name: 'Aarav Sharma',
       roll: '21041042',
+      role: 'commuter',
       department: 'B.Tech CSE - Final Year',
       email: 'aarav.sharma@amrapali.ac.in',
       avatar: DEFAULT_AVATAR,
@@ -488,17 +537,36 @@ export const AuthPage: React.FC = () => {
     setActiveTab('find-rides');
   };
 
+  const handleDemoDriverLogin = () => {
+    setSignInIdentifier('21041088');
+    setSignInPassword('demo#driver');
+    setAuthRole('driver');
+    loginUser({
+      name: 'Rohan Mehra (Partner)',
+      roll: '21041088',
+      role: 'driver',
+      department: 'B.Tech CSE - Verified Rider',
+      email: 'rohan.mehra@amrapali.ac.in',
+      vehicleModel: 'Honda Activa 6G',
+      vehiclePlate: 'UK-04-BR-4421',
+      upiId: 'rohan.mehra@okicici',
+      spareHelmetsCount: 1,
+      hasExtraHelmet: true,
+      isVerified: true,
+      avatar: DEFAULT_AVATAR,
+    });
+    addToast('Demo Driver Rohan Mehra signed in.', 'success');
+    setActiveTab('find-rides');
+  };
+
   const handleDemoGuardLogin = () => {
-    if (!showDemoControls || isSupabaseConfigured) {
-      addToast('Demo access is disabled. Sign in through the configured campus account.', 'error');
-      return;
-    }
     setSignInIdentifier('GUARD-GATE1');
     setSignInPassword('warden#sec');
     setAuthRole('guard');
     loginUser({
       name: 'Officer GD-09',
       roll: 'GUARD-GATE1',
+      role: 'guard',
       department: 'Gate 1 Security Warden',
       email: 'security.gate1@amrapali.ac.in',
       avatar: DEFAULT_AVATAR,
@@ -508,15 +576,15 @@ export const AuthPage: React.FC = () => {
   };
 
   return (
-    <div className="relative flex min-h-screen w-full flex-col overflow-x-hidden bg-[#F8FAFC] text-[#0F172A] transition-colors duration-150 dark:bg-[#090D16] dark:text-[#F8FAFC]">
+    <div className="relative flex min-h-screen w-full flex-col overflow-x-hidden bg-[#FAF7F0] text-[#0F172A] transition-colors duration-150 dark:bg-[#090D16] dark:text-[#F8FAFC]">
       {/* Floating Top Bar */}
       <div className="z-20 mx-auto flex w-full max-w-[1440px] items-center justify-between px-4 py-4 lg:px-8">
         <button
           type="button"
           onClick={() => setActiveTab('home')}
-          className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 shadow-xs transition-all hover:border-emerald-500 dark:border-[#1F2937] dark:bg-[#111827] dark:text-gray-300"
+          className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-slate-200/80 bg-white/90 px-3.5 py-1.5 text-xs font-bold text-slate-700 shadow-xs backdrop-blur-md transition-all hover:border-emerald-500 dark:border-white/10 dark:bg-[#111827]/90 dark:text-slate-200"
         >
-          <ArrowLeft className="h-4 w-4 text-emerald-600" />
+          <ArrowLeft className="h-4 w-4 text-emerald-500" />
           <span>Back to Home</span>
         </button>
 
@@ -524,7 +592,7 @@ export const AuthPage: React.FC = () => {
         <div
           role="group"
           aria-label="Theme switcher"
-          className="inline-flex items-center gap-0.5 rounded-full border border-[#E2E8F0] bg-[#F1F5F9] p-1 shadow-xs dark:border-[#1F2937] dark:bg-[#111827]"
+          className="inline-flex items-center gap-0.5 rounded-full border border-slate-200/80 bg-white/90 p-1 shadow-xs backdrop-blur-md dark:border-white/10 dark:bg-[#111827]/90"
         >
           <button
             type="button"
@@ -532,8 +600,8 @@ export const AuthPage: React.FC = () => {
             title="Theme: Light"
             className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-all ${
               themeMode === 'light'
-                ? 'bg-white text-amber-500 shadow-xs'
-                : 'text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+                ? 'bg-slate-900 text-amber-400 shadow-xs'
+                : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
             }`}
           >
             <Sun className="h-4 w-4" />
@@ -545,7 +613,7 @@ export const AuthPage: React.FC = () => {
             className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-all ${
               themeMode === 'dark'
                 ? 'bg-[#1E293B] text-indigo-400 shadow-xs'
-                : 'text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+                : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
             }`}
           >
             <Moon className="h-4 w-4" />
@@ -556,8 +624,8 @@ export const AuthPage: React.FC = () => {
             title={`Theme: System (Auto: ${systemDark ? 'Dark' : 'Light'})`}
             className={`relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-all ${
               themeMode === 'system'
-                ? 'bg-white text-emerald-500 shadow-xs ring-1 ring-emerald-500/30 dark:bg-[#1E293B]'
-                : 'text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+                ? 'bg-slate-900 text-emerald-400 shadow-xs ring-1 ring-emerald-500/30 dark:bg-[#1E293B]'
+                : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
             }`}
           >
             <Monitor className="h-4 w-4" />
@@ -571,67 +639,74 @@ export const AuthPage: React.FC = () => {
 
       {/* Main Full-Viewport Split-Screen Grid */}
       <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col items-center justify-center gap-8 px-4 pb-24 lg:flex-row lg:gap-12 lg:px-8 lg:pb-12">
-        {/* Left Showcase Panel */}
-        <div className="bg-dot-matrix relative hidden min-h-[640px] w-full flex-col justify-between overflow-hidden rounded-3xl border border-[#1E293B] bg-[#0F172A] p-8 shadow-2xl lg:flex lg:w-[48%] xl:p-10">
-          <div className="pointer-events-none absolute right-0 top-0 -mr-16 -mt-16 h-80 w-80 rounded-full bg-emerald-500/15 blur-3xl" />
-          <div className="pointer-events-none absolute bottom-0 left-0 -mb-16 -ml-16 h-80 w-80 rounded-full bg-amber-500/10 blur-3xl" />
+        {/* Left Editorial Showcase Panel */}
+        <div className="story-panel relative hidden min-h-[650px] w-full flex-col justify-between overflow-hidden rounded-[2rem] border border-white/10 bg-[#0B1120] p-8 shadow-2xl lg:flex lg:w-[48%] xl:p-10">
+          <div className="pointer-events-none absolute -right-20 -top-20 h-80 w-80 rounded-full bg-emerald-500/20 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-20 -left-20 h-80 w-80 rounded-full bg-amber-500/15 blur-3xl" />
 
           <div className="relative z-10 space-y-6">
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#334155] bg-[#1E293B] shadow-xs">
-                <svg
-                  width="22"
-                  height="22"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M12 2C8.69 2 6 4.69 6 8C6 12.5 12 19 12 19C12 19 18 12.5 18 8C18 4.69 15.31 2 12 2Z"
-                    stroke="#10B981"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <circle cx="12" cy="8" r="2.2" fill="#10B981" />
-                  <circle
-                    cx="8"
-                    cy="20"
-                    r="1.8"
-                    stroke="#FFFFFF"
-                    strokeWidth="1.6"
-                  />
-                  <circle
-                    cx="16"
-                    cy="20"
-                    r="1.8"
-                    stroke="#FFFFFF"
-                    strokeWidth="1.6"
-                  />
-                </svg>
-              </span>
-              <div>
-                <span className="block font-display text-xl font-extrabold leading-none tracking-tight text-white">
-                  Buggy<span className="text-[#10B981]">Ride</span>
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-400/30 bg-white/5 shadow-xs">
+                  <svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M12 2C8.69 2 6 4.69 6 8C6 12.5 12 19 12 19C12 19 18 12.5 18 8C18 4.69 15.31 2 12 2Z"
+                      stroke="#10B981"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <circle cx="12" cy="8" r="2.2" fill="#10B981" />
+                    <circle
+                      cx="8"
+                      cy="20"
+                      r="1.8"
+                      stroke="#FFFFFF"
+                      strokeWidth="1.6"
+                    />
+                    <circle
+                      cx="16"
+                      cy="20"
+                      r="1.8"
+                      stroke="#FFFFFF"
+                      strokeWidth="1.6"
+                    />
+                  </svg>
                 </span>
-                <span className="text-[10px] font-medium tracking-wide text-gray-400">
-                  Campus Mobility Platform
-                </span>
+                <div>
+                  <span className="block font-display text-xl font-extrabold leading-none tracking-tight text-white">
+                    Buggy<span className="text-[#10B981]">Ride</span>
+                  </span>
+                  <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+                    Campus Mobility Network
+                  </span>
+                </div>
               </div>
+
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-300">
+                <Sparkles className="h-3 w-3" /> 00 • GATEWAY
+              </span>
             </div>
 
-            <div className="space-y-2">
-              <h1 className="font-display text-2xl font-extrabold leading-snug text-white xl:text-3xl">
-                Verified Campus Rides &amp; Instant 15-Min Gate Passes.
+            <div className="space-y-3">
+              <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight text-white xl:text-4xl">
+                Verified Campus Rides &amp;{' '}
+                <span className="text-emerald-400">15-Min Gate Passes.</span>
               </h1>
-              <p className="max-w-md text-xs leading-relaxed text-gray-300 xl:text-sm">
+              <p className="max-w-md text-xs leading-relaxed text-slate-300 xl:text-sm">
                 Strictly restricted to verified university students, department
                 faculty, and campus gate security patrol.
               </p>
             </div>
 
             <div className="space-y-3 pt-2">
-              <div className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/5 p-3.5 backdrop-blur-md transition-colors hover:bg-white/10">
+              <div className="flex items-start gap-3.5 rounded-2xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-md transition-colors hover:bg-white/[0.08]">
                 <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400">
                   <Bike className="h-5 w-5" />
                 </div>
@@ -639,14 +714,14 @@ export const AuthPage: React.FC = () => {
                   <h3 className="text-xs font-bold text-white">
                     Spare-Helmet Bike &amp; Buggy Pooling
                   </h3>
-                  <p className="text-[11px] leading-normal text-gray-400">
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-slate-300">
                     Travel between campus gates and city center with guaranteed DOT/ISI
                     spare helmets and ₹30–₹60 fair UPI splits.
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/5 p-3.5 backdrop-blur-md transition-colors hover:bg-white/10">
+              <div className="flex items-start gap-3.5 rounded-2xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-md transition-colors hover:bg-white/[0.08]">
                 <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/20 text-amber-400">
                   <Clock className="h-5 w-5" />
                 </div>
@@ -654,52 +729,51 @@ export const AuthPage: React.FC = () => {
                   <h3 className="text-xs font-bold text-white">
                     15-Min Parking Quick-Exit Pass
                   </h3>
-                  <p className="text-[11px] leading-normal text-gray-400">
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-slate-300">
                     Left your helmet on your bike? Step out to outer lots with a live
                     ticking QR pass scanned instantly at Gate 1.
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/5 p-3.5 backdrop-blur-md transition-colors hover:bg-white/10">
-                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/20 text-indigo-400">
+              <div className="flex items-start gap-3.5 rounded-2xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-md transition-colors hover:bg-white/[0.08]">
+                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-500/20 text-sky-400">
                   <ShieldCheck className="h-5 w-5" />
                 </div>
                 <div>
                   <h3 className="text-xs font-bold text-white">
                     Live Route Tracker &amp; Gate Guard Sync
                   </h3>
-                  <p className="text-[11px] leading-normal text-gray-400">
-                    Multi-tab real-time sync via BroadcastChannel keeps security wardens
-                    aware of student perimeter movements.
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-slate-300">
+                    Real-time perimeter telemetry keeps security wardens aware of
+                    student movements along Kaladhungi Road.
                   </p>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="relative z-10 flex items-center justify-between border-t border-white/10 pt-6 text-[11px] font-medium text-gray-400">
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> AES-256 OTP
-              Encrypted
+          <div className="relative z-10 flex items-center justify-between border-t border-white/10 pt-6 font-mono text-[11px] font-medium text-slate-400">
+            <span className="flex items-center gap-1.5 text-emerald-300">
+              <CheckCircle2 className="h-3.5 w-3.5" /> AES-256 OTP ENCRYPTED
             </span>
-            <span>University Protocol v2.4</span>
+            <span>PROTOCOL v2.4</span>
           </div>
         </div>
 
         {/* Right Authentication Panel */}
         <div className="flex w-full items-center justify-center lg:w-[52%]">
-          <div className="w-full max-w-[460px] space-y-6 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-xl dark:border-[#1F2937] dark:bg-[#111827] sm:p-8">
+          <div className="w-full max-w-[470px] space-y-6 rounded-[2rem] border border-slate-200/80 bg-white/95 p-6 shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-[#111827]/95 sm:p-8">
             <div className="space-y-3">
               {authMode !== 'otp' && (
-                <div className="flex rounded-xl border border-[#E2E8F0] bg-[#F1F5F9] p-1 dark:border-[#1F2937] dark:bg-[#090D16]">
+                <div className="flex rounded-2xl border border-slate-200/80 bg-[#FAF7F0] p-1 dark:border-white/10 dark:bg-[#090D16]">
                   <button
                     type="button"
                     onClick={() => setAuthMode('signin')}
-                    className={`flex-1 cursor-pointer rounded-lg py-2 text-xs font-bold transition-all ${
+                    className={`flex-1 cursor-pointer rounded-xl py-2.5 text-xs font-bold transition-all ${
                       authMode === 'signin'
-                        ? 'bg-white text-[#0F172A] shadow-xs dark:bg-[#1E293B] dark:text-[#F8FAFC]'
-                        : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'
+                        ? 'bg-white text-[#0F172A] shadow-sm dark:bg-[#1E293B] dark:text-[#F8FAFC]'
+                        : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                     }`}
                   >
                     Sign In
@@ -707,10 +781,10 @@ export const AuthPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setAuthMode('signup')}
-                    className={`flex-1 cursor-pointer rounded-lg py-2 text-xs font-bold transition-all ${
+                    className={`flex-1 cursor-pointer rounded-xl py-2.5 text-xs font-bold transition-all ${
                       authMode === 'signup'
-                        ? 'bg-white text-[#0F172A] shadow-xs dark:bg-[#1E293B] dark:text-[#F8FAFC]'
-                        : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'
+                        ? 'bg-white text-[#0F172A] shadow-sm dark:bg-[#1E293B] dark:text-[#F8FAFC]'
+                        : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                     }`}
                   >
                     Create Account
@@ -719,18 +793,18 @@ export const AuthPage: React.FC = () => {
               )}
 
               {authMode !== 'otp' && (
-                <div className="flex items-center justify-between px-1 text-xs">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">
-                    Login Portal:
+                <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Portal:
                   </span>
-                  <div className="inline-flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-lg bg-gray-100 p-0.5 text-[11px] dark:bg-gray-800">
+                  <div className="inline-flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 text-[11px] dark:bg-[#090D16]">
                     <button
                       type="button"
                       onClick={() => setAuthRole('commuter')}
-                      className={`shrink-0 whitespace-nowrap cursor-pointer rounded-md px-2.5 py-1 font-semibold transition-all ${
+                      className={`shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-2.5 py-1 font-semibold transition-all ${
                         authRole === 'commuter'
-                          ? 'bg-white text-emerald-600 shadow-xs dark:bg-gray-900 dark:text-emerald-400'
-                          : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'
+                          ? 'bg-white text-emerald-600 shadow-xs dark:bg-[#1E293B] dark:text-emerald-400'
+                          : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
                       Commuter / Student
@@ -738,10 +812,10 @@ export const AuthPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setAuthRole('driver')}
-                      className={`shrink-0 whitespace-nowrap cursor-pointer rounded-md px-2.5 py-1 font-semibold transition-all ${
+                      className={`shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-2.5 py-1 font-semibold transition-all ${
                         authRole === 'driver'
-                          ? 'bg-white text-indigo-600 shadow-xs dark:bg-gray-900 dark:text-indigo-400'
-                          : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'
+                          ? 'bg-white text-indigo-600 shadow-xs dark:bg-[#1E293B] dark:text-indigo-400'
+                          : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
                       Driver / Partner
@@ -749,10 +823,10 @@ export const AuthPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setAuthRole('guard')}
-                      className={`shrink-0 whitespace-nowrap cursor-pointer rounded-md px-2.5 py-1 font-semibold transition-all ${
+                      className={`shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-2.5 py-1 font-semibold transition-all ${
                         authRole === 'guard'
-                          ? 'bg-white text-amber-600 shadow-xs dark:bg-gray-900 dark:text-amber-400'
-                          : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'
+                          ? 'bg-white text-amber-600 shadow-xs dark:bg-[#1E293B] dark:text-amber-400'
+                          : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
                       Gate Security
@@ -765,7 +839,7 @@ export const AuthPage: React.FC = () => {
             {authMode === 'signin' && (
               <form onSubmit={handleSignInSubmit} className="space-y-4 text-xs">
                 <div>
-                  <label className="mb-1.5 block font-bold text-gray-700 dark:text-gray-300">
+                  <label className="mb-1.5 block font-bold text-slate-700 dark:text-slate-300">
                     {isSupabaseConfigured
                       ? 'Supabase Auth Email'
                       : authRole === 'guard'
@@ -773,7 +847,7 @@ export const AuthPage: React.FC = () => {
                         : 'College Email or Roll Number'}
                   </label>
                   <div className="relative">
-                    <User className="absolute left-3.5 top-3.5 h-4 w-4 text-gray-400" />
+                    <User className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
                     <input
                       type="text"
                       required
@@ -786,7 +860,7 @@ export const AuthPage: React.FC = () => {
                             ? 'e.g. GUARD-GATE1'
                             : 'e.g. 21BCSE042 or aarav@campus.edu.in'
                       }
-                      className="h-11 w-full rounded-xl border border-[#E2E8F0] bg-gray-50 pl-10 pr-3.5 font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:border-[#1F2937] dark:bg-gray-800/80 dark:text-white"
+                      className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3.5 font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:border-white/10 dark:bg-[#090D16] dark:text-white"
                     />
                   </div>
                 </div>
@@ -794,7 +868,7 @@ export const AuthPage: React.FC = () => {
                 {!useMagicLink && (
                   <div>
                     <div className="mb-1.5 flex items-center justify-between">
-                      <label className="font-bold text-gray-700 dark:text-gray-300">
+                      <label className="font-bold text-slate-700 dark:text-slate-300">
                         Password
                       </label>
                       <button
@@ -807,19 +881,19 @@ export const AuthPage: React.FC = () => {
                       </button>
                     </div>
                     <div className="relative">
-                      <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-gray-400" />
+                      <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
                       <input
                         type={showSignInPassword ? 'text' : 'password'}
                         required={!useMagicLink}
                         value={signInPassword}
                         onChange={(e) => setSignInPassword(e.target.value)}
                         placeholder="••••••••••••"
-                        className="h-11 w-full rounded-xl border border-[#E2E8F0] bg-gray-50 pl-10 pr-10 font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:border-[#1F2937] dark:bg-gray-800/80 dark:text-white"
+                        className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-10 font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:border-white/10 dark:bg-[#090D16] dark:text-white"
                       />
                       <button
                         type="button"
                         onClick={() => setShowSignInPassword(!showSignInPassword)}
-                        className="absolute right-3.5 top-3.5 cursor-pointer text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                        className="absolute right-3.5 top-3.5 cursor-pointer text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                       >
                         {showSignInPassword ? (
                           <EyeOff className="h-4 w-4" />
@@ -848,7 +922,7 @@ export const AuthPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="active:scale-98 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 text-xs font-bold text-white shadow-md shadow-emerald-600/20 transition-all hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-70 sm:text-sm"
+                  className="btn-shimmer active:scale-98 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-500 text-xs font-extrabold text-slate-950 shadow-lg shadow-emerald-500/20 transition-all hover:bg-emerald-400 disabled:cursor-wait disabled:opacity-70 sm:text-sm"
                 >
                   <span>{isSubmitting ? 'Signing in…' : 'Sign In to BuggyRide →'}</span>
                 </button>
@@ -857,7 +931,7 @@ export const AuthPage: React.FC = () => {
                   type="button"
                   onClick={handleGoogleSignIn}
                   disabled={isSubmitting}
-                  className="flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-[#E2E8F0] text-xs font-semibold text-gray-700 transition-colors hover:bg-gray-50 disabled:cursor-wait disabled:opacity-70 dark:border-[#1F2937] dark:text-gray-300 dark:hover:bg-gray-800"
+                  className="flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-wait disabled:opacity-70 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
                 >
                   <svg className="h-4 w-4" viewBox="0 0 24 24">
                     <path
@@ -880,25 +954,39 @@ export const AuthPage: React.FC = () => {
                   <span>Continue with University Google Workspace (.edu)</span>
                 </button>
 
-                {showDemoControls && !isSupabaseConfigured && (
-                  <div className="space-y-2 border-t border-gray-100 pt-3 dark:border-gray-800">
-                    <span className="block text-center text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                      Quick 1-Click Demo Evaluation
+                {oauthNotice && (
+                  <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 text-[11px] leading-relaxed text-amber-800 dark:text-amber-200">
+                    <p className="font-bold">Google OAuth Setup Required</p>
+                    <p className="mt-1 opacity-90">{oauthNotice}</p>
+                  </div>
+                )}
+
+                {allowDemoFallback && (
+                  <div className="space-y-2 border-t border-slate-200/70 pt-3 dark:border-white/10">
+                    <span className="block text-center font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      Instant Demo Access (No OAuth Needed)
                     </span>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-3 gap-2">
                       <button
                         type="button"
                         onClick={handleDemoStudentLogin}
-                        className="cursor-pointer rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-center text-[11px] font-bold text-emerald-800 transition-colors hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                        className="cursor-pointer rounded-xl border border-emerald-200 bg-emerald-50 p-2 text-center text-[11px] font-bold text-emerald-800 transition-colors hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
                       >
-                        Demo Student Login
+                        Student
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleDemoDriverLogin}
+                        className="cursor-pointer rounded-xl border border-sky-200 bg-sky-50 p-2 text-center text-[11px] font-bold text-sky-800 transition-colors hover:bg-sky-100 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-300"
+                      >
+                        Driver
                       </button>
                       <button
                         type="button"
                         onClick={handleDemoGuardLogin}
-                        className="cursor-pointer rounded-lg border border-amber-200 bg-amber-50 p-2 text-center text-[11px] font-bold text-amber-800 transition-colors hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+                        className="cursor-pointer rounded-xl border border-amber-200 bg-amber-50 p-2 text-center text-[11px] font-bold text-amber-800 transition-colors hover:bg-amber-100 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
                       >
-                        Demo Gate Guard Login
+                        Guard
                       </button>
                     </div>
                   </div>
@@ -910,7 +998,7 @@ export const AuthPage: React.FC = () => {
               <form onSubmit={handleSignUpSubmit} className="space-y-3.5 text-xs">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block font-bold text-gray-700 dark:text-gray-300">
+                    <label className="mb-1 block font-bold text-slate-700 dark:text-slate-300">
                       Full Name
                     </label>
                     <input
@@ -919,16 +1007,16 @@ export const AuthPage: React.FC = () => {
                       value={signUpName}
                       onChange={(e) => setSignUpName(e.target.value)}
                       placeholder="e.g. Aarav Sharma"
-                      className="h-10 w-full rounded-xl border border-[#E2E8F0] bg-gray-50 px-3 font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:border-[#1F2937] dark:bg-gray-800/80 dark:text-white"
+                      className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:border-white/10 dark:bg-[#090D16] dark:text-white"
                     />
                   </div>
 
                   <div>
                     <div className="mb-1 flex items-center justify-between">
-                      <label className="block font-bold text-gray-700 dark:text-gray-300">
+                      <label className="block font-bold text-slate-700 dark:text-slate-300">
                         University Roll No.
                       </label>
-                      <span className="text-[10px] text-gray-400">
+                      <span className="text-[10px] text-slate-400">
                         {CAMPUS_CONFIG.rollNumberHint}
                       </span>
                     </div>
@@ -938,14 +1026,14 @@ export const AuthPage: React.FC = () => {
                       value={signUpRoll}
                       onChange={(e) => setSignUpRoll(e.target.value)}
                       placeholder="21151042"
-                      className="h-10 w-full rounded-xl border border-[#E2E8F0] bg-gray-50 px-3 font-mono font-bold uppercase text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:border-[#1F2937] dark:bg-gray-800/80 dark:text-white"
+                      className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 font-mono font-bold uppercase text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:border-white/10 dark:bg-[#090D16] dark:text-white"
                     />
                   </div>
                 </div>
 
                 <div>
                   <div className="mb-1 flex items-center justify-between">
-                    <label className="font-bold text-gray-700 dark:text-gray-300">
+                    <label className="font-bold text-slate-700 dark:text-slate-300">
                       Official College Email
                     </label>
                     {isCampusEmail && (
@@ -956,27 +1044,27 @@ export const AuthPage: React.FC = () => {
                     )}
                   </div>
                   <div className="relative">
-                    <Mail className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                    <Mail className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
                     <input
                       type="email"
                       required
                       value={signUpEmail}
                       onChange={(e) => setSignUpEmail(e.target.value)}
                       placeholder="student@campus.edu.in"
-                      className="h-10 w-full rounded-xl border border-[#E2E8F0] bg-gray-50 pl-9 pr-3 font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:border-[#1F2937] dark:bg-gray-800/80 dark:text-white"
+                      className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:border-white/10 dark:bg-[#090D16] dark:text-white"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block font-bold text-gray-700 dark:text-gray-300">
+                    <label className="mb-1 block font-bold text-slate-700 dark:text-slate-300">
                       Department &amp; Year
                     </label>
                     <select
                       value={signUpDept}
                       onChange={(e) => setSignUpDept(e.target.value)}
-                      className="h-10 w-full rounded-xl border border-[#E2E8F0] bg-gray-50 px-2.5 font-medium text-gray-900 focus:ring-2 focus:ring-emerald-500 dark:border-[#1F2937] dark:bg-gray-800/80 dark:text-white"
+                      className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 font-medium text-slate-900 focus:ring-2 focus:ring-emerald-500 dark:border-white/10 dark:bg-[#090D16] dark:text-white"
                     >
                       <option value="B.Tech CSE • Final Year">
                         B.Tech CSE • Final Year
@@ -995,7 +1083,7 @@ export const AuthPage: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="mb-1 block font-bold text-gray-700 dark:text-gray-300">
+                    <label className="mb-1 block font-bold text-slate-700 dark:text-slate-300">
                       Mobile Number
                     </label>
                     <input
@@ -1004,29 +1092,29 @@ export const AuthPage: React.FC = () => {
                       value={signUpPhone}
                       onChange={(e) => setSignUpPhone(e.target.value)}
                       placeholder="+91 98765 43210"
-                      className="h-10 w-full rounded-xl border border-[#E2E8F0] bg-gray-50 px-3 font-mono text-gray-900 dark:border-[#1F2937] dark:bg-gray-800/80 dark:text-white"
+                      className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 font-mono text-slate-900 dark:border-white/10 dark:bg-[#090D16] dark:text-white"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="mb-1 block font-bold text-gray-700 dark:text-gray-300">
+                  <label className="mb-1 block font-bold text-slate-700 dark:text-slate-300">
                     Create Password
                   </label>
                   <div className="relative">
-                    <Lock className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                    <Lock className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
                     <input
                       type={showSignUpPassword ? 'text' : 'password'}
                       required
                       value={signUpPassword}
                       onChange={(e) => setSignUpPassword(e.target.value)}
                       placeholder="Minimum 8 characters..."
-                      className="h-10 w-full rounded-xl border border-[#E2E8F0] bg-gray-50 pl-9 pr-10 font-medium text-gray-900 focus:ring-2 focus:ring-emerald-500 dark:border-[#1F2937] dark:bg-gray-800/80 dark:text-white"
+                      className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-10 font-medium text-slate-900 focus:ring-2 focus:ring-emerald-500 dark:border-white/10 dark:bg-[#090D16] dark:text-white"
                     />
                     <button
                       type="button"
                       onClick={() => setShowSignUpPassword(!showSignUpPassword)}
-                      className="absolute right-3 top-3 cursor-pointer text-gray-400 hover:text-gray-600"
+                      className="absolute right-3 top-3 cursor-pointer text-slate-400 hover:text-slate-600"
                     >
                       {showSignUpPassword ? (
                         <EyeOff className="h-4 w-4" />
@@ -1047,14 +1135,14 @@ export const AuthPage: React.FC = () => {
                               : passwordStrength >= 2
                                 ? 'bg-amber-500'
                                 : 'bg-red-500'
-                            : 'bg-gray-200 dark:bg-gray-700'
+                            : 'bg-slate-200 dark:bg-slate-800'
                         }`}
                       />
                     ))}
                   </div>
                 </div>
 
-                <div className="space-y-2.5 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5 dark:border-emerald-800/60 dark:bg-emerald-950/20">
+                <div className="space-y-2.5 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-3.5">
                   <label className="flex cursor-pointer select-none items-start gap-2.5">
                     <input
                       type="checkbox"
@@ -1063,10 +1151,10 @@ export const AuthPage: React.FC = () => {
                       className="mt-0.5 h-4 w-4 rounded text-emerald-600 focus:ring-emerald-500"
                     />
                     <div className="space-y-0.5">
-                      <span className="block font-bold text-gray-900 dark:text-gray-100">
+                      <span className="block font-bold text-slate-900 dark:text-slate-100">
                         I own a Bike/Car and carry a spare helmet
                       </span>
-                      <span className="block text-[11px] text-gray-500 dark:text-gray-400">
+                      <span className="block text-[11px] text-slate-500 dark:text-slate-400">
                         Enables your account to offer rides with the &ldquo;Spare
                         Helmet Included&rdquo; badge.
                       </span>
@@ -1075,7 +1163,7 @@ export const AuthPage: React.FC = () => {
 
                   {hasVehicleAndHelmet && (
                     <div className="animate-in fade-in pt-1">
-                      <label className="mb-1 block text-[11px] font-bold text-gray-700 dark:text-gray-300">
+                      <label className="mb-1 block text-[11px] font-bold text-slate-700 dark:text-slate-300">
                         Vehicle Plate Number (e.g. UK-04-DX-4412)
                       </label>
                       <input
@@ -1084,7 +1172,7 @@ export const AuthPage: React.FC = () => {
                         value={vehiclePlate}
                         onChange={(e) => setVehiclePlate(e.target.value)}
                         placeholder="UK-04-XX-0000"
-                        className="h-9 w-full rounded-lg border border-emerald-300 bg-white px-3 font-mono font-bold uppercase text-gray-900 dark:border-emerald-700 dark:bg-gray-900 dark:text-white"
+                        className="h-9 w-full rounded-xl border border-emerald-400/50 bg-white px-3 font-mono font-bold uppercase text-slate-900 dark:border-emerald-500/40 dark:bg-[#090D16] dark:text-white"
                       />
                     </div>
                   )}
@@ -1093,7 +1181,7 @@ export const AuthPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="active:scale-98 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 text-xs font-bold text-white shadow-md shadow-emerald-600/20 transition-all hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-70 sm:text-sm"
+                  className="btn-shimmer active:scale-98 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-500 text-xs font-extrabold text-slate-950 shadow-lg shadow-emerald-500/20 transition-all hover:bg-emerald-400 disabled:cursor-wait disabled:opacity-70 sm:text-sm"
                 >
                   <span>
                     {isSubmitting
@@ -1109,17 +1197,17 @@ export const AuthPage: React.FC = () => {
                 onSubmit={handleVerifyOtp}
                 className="space-y-5 text-center text-xs"
               >
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600 shadow-inner dark:bg-emerald-950/60">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/15 text-emerald-500 shadow-inner">
                   <KeyRound className="h-6 w-6" />
                 </div>
 
                 <div className="space-y-1">
-                  <h3 className="font-display text-lg font-extrabold text-gray-900 dark:text-white">
+                  <h3 className="font-display text-lg font-extrabold text-slate-900 dark:text-white">
                     Verify Campus Identity
                   </h3>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Enter the 6-digit verification code sent to <br />
-                    <strong className="text-gray-900 dark:text-white">
+                    <strong className="text-slate-900 dark:text-white">
                       {signUpEmail}
                     </strong>
                   </p>
@@ -1141,12 +1229,12 @@ export const AuthPage: React.FC = () => {
                       value={val}
                       onChange={(e) => handleOtpChange(idx, e.target.value)}
                       onKeyDown={(e) => handleOtpKeyDown(idx, e)}
-                      className="h-12 w-11 rounded-xl border-2 border-[#CBD5E1] bg-gray-50 text-center font-mono text-xl font-extrabold text-[#0F172A] transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-[#F8FAFC] sm:h-14 sm:w-12 sm:text-2xl"
+                      className="h-12 w-11 rounded-xl border-2 border-slate-200 bg-slate-50 text-center font-mono text-xl font-extrabold text-[#0F172A] transition-all focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-white/10 dark:bg-[#090D16] dark:text-[#F8FAFC] sm:h-14 sm:w-12 sm:text-2xl"
                     />
                   ))}
                 </div>
 
-                <div className="flex items-center justify-between text-xs text-gray-500">
+                <div className="flex items-center justify-between text-xs text-slate-500">
                   <button
                     type="button"
                     onClick={() => setAuthMode('signup')}
@@ -1181,7 +1269,7 @@ export const AuthPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isOtpSubmitting}
-                  className="active:scale-98 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 text-xs font-bold text-white shadow-md shadow-emerald-600/20 transition-all hover:bg-emerald-700 sm:text-sm"
+                  className="btn-shimmer active:scale-98 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-500 text-xs font-extrabold text-slate-950 shadow-lg shadow-emerald-500/20 transition-all hover:bg-emerald-400 sm:text-sm"
                 >
                   {isOtpSubmitting
                     ? 'Verifying Identity...'

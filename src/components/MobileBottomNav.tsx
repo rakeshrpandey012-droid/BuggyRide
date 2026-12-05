@@ -8,19 +8,19 @@ export const MobileBottomNav: React.FC = () => {
   const t = getTranslations(language);
 
   const items = [
-    { id: 'find-rides', label: t.nav.rides, icon: Car },
-    { id: 'gate-pass', label: t.nav.gatePass, icon: Clock, badge: !!activeGatePass },
-    { id: 'guard-portal', label: t.nav.guardPortal.split(' ')[0], icon: ShieldCheck },
-    { id: 'ride-buddies', label: t.nav.buddies, icon: Users },
-    { id: 'live-tracker', label: t.nav.liveMap, icon: Navigation, alert: isSosActive },
-    { id: 'profile', label: t.nav.profile.split(' ')[0], icon: User },
-    { id: 'auth', label: t.nav.auth, icon: LogIn },
+    { id: 'find-rides', chapter: '01', label: t.nav.rides, icon: Car },
+    { id: 'gate-pass', chapter: '02', label: t.nav.gatePass, icon: Clock, badge: !!activeGatePass },
+    { id: 'ride-buddies', chapter: '03', label: t.nav.buddies, icon: Users },
+    { id: 'live-tracker', chapter: '04', label: t.nav.liveMap, icon: Navigation, alert: isSosActive },
+    { id: 'guard-portal', chapter: '05', label: t.nav.guardPortal.split(' ')[0], icon: ShieldCheck },
+    { id: 'profile', chapter: '06', label: t.nav.profile.split(' ')[0], icon: User },
+    { id: 'auth', chapter: '00', label: t.nav.auth, icon: LogIn },
   ];
 
   return (
     <nav
       aria-label="Mobile Bottom Navigation"
-      className="fixed bottom-0 inset-x-0 z-40 lg:hidden bg-white/90 dark:bg-[#111827]/95 backdrop-blur-lg border-t border-[#E2E8F0] dark:border-slate-800 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(0,0,0,0.08)]"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-[#FAF7F0]/90 px-2 pb-[max(0.45rem,env(safe-area-inset-bottom))] pt-1.5 shadow-[0_-10px_30px_rgba(15,23,42,0.08)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0B1120]/95 lg:hidden"
     >
       <div className="mx-auto grid max-w-xl grid-cols-7 gap-0.5">
         {items.map((item) => {
@@ -31,22 +31,24 @@ export const MobileBottomNav: React.FC = () => {
               key={item.id}
               type="button"
               onClick={() => setActiveTab(item.id)}
-              className={`relative flex min-w-0 flex-col items-center justify-center rounded-xl py-1.5 transition-all active:scale-95 cursor-pointer ${
+              className={`relative flex min-w-0 cursor-pointer flex-col items-center justify-center rounded-xl py-1.5 transition-all active:scale-95 ${
                 isActive
-                  ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-50/80 dark:bg-emerald-950/50'
-                  : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+                  ? 'bg-emerald-500/15 text-emerald-700 ring-1 ring-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300'
+                  : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
               }`}
             >
               <div className="relative">
                 <Icon className={`h-4 w-4 sm:h-5 sm:w-5 ${isActive ? 'stroke-[2.4]' : 'stroke-[1.9]'}`} />
                 {item.badge && (
-                  <span className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-amber-500 animate-ping" />
+                  <span className="absolute -right-1 -top-0.5 h-2 w-2 animate-ping rounded-full bg-amber-500" />
                 )}
                 {item.alert && (
-                  <span className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-red-500 animate-ping" />
+                  <span className="absolute -right-1 -top-0.5 h-2 w-2 animate-ping rounded-full bg-red-500" />
                 )}
               </div>
-              <span className="mt-0.5 text-[8px] font-bold leading-none sm:text-[10px]">{item.label}</span>
+              <span className="mt-0.5 truncate text-[8px] font-bold leading-none sm:text-[10px]">
+                {item.label}
+              </span>
             </button>
           );
         })}

@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useBuggyRide } from '../context/useBuggyRide';
 import { CAMPUS_CONFIG } from '../config/campusConfig';
 import { calculateDistanceMeters } from '../utils/geoFence';
@@ -15,11 +17,14 @@ import {
   CheckCircle2,
   Camera,
   AlertTriangle,
+  ShieldCheck,
 } from 'lucide-react';
 
 import { HaldwaniCampusMap } from '../components/HaldwaniCampusMap';
 import { Tilt3DCard } from '../components/Tilt3DCard';
 import { GateAuditTrailModal } from '../components/GateAuditTrailModal';
+
+gsap.registerPlugin(ScrollTrigger);
 
 export const GatePassPage: React.FC = () => {
   const {
@@ -31,6 +36,7 @@ export const GatePassPage: React.FC = () => {
     user,
     addToast,
   } = useBuggyRide();
+  const pageRef = useRef<HTMLDivElement | null>(null);
 
   const [selectedGateId, setSelectedGateId] = useState<string>('GATE-1');
   const [reason, setReason] = useState<GatePassReason>('Forgot Helmet on Bike');
@@ -54,6 +60,40 @@ export const GatePassPage: React.FC = () => {
     }
     return 900;
   });
+
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || !pageRef.current) return;
+
+    const ctx = gsap.context(() => {
+      gsap.from('.gate-hero-stagger', {
+        y: 22,
+        opacity: 0,
+        duration: 0.6,
+        stagger: 0.08,
+        ease: 'power3.out',
+        clearProps: 'transform',
+      });
+
+      gsap.from('.gate-panel-reveal', {
+        y: 26,
+        opacity: 0,
+        duration: 0.65,
+        stagger: 0.1,
+        ease: 'power2.out',
+        clearProps: 'transform',
+        scrollTrigger: {
+          trigger: pageRef.current,
+          start: 'top 88%',
+          once: true,
+        },
+      });
+    }, pageRef);
+
+    return () => ctx.revert();
+  }, []);
 
   useEffect(() => {
     if (!activeGatePass) return;
@@ -232,62 +272,66 @@ export const GatePassPage: React.FC = () => {
     : '';
 
   return (
-    <div className="space-y-10 pb-16">
-      {/* Title & University Co-Branding */}
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-display text-2xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC] sm:text-3xl">
+    <div ref={pageRef} className="space-y-8 pb-16">
+      {/* Editorial Story Header */}
+      <div className="story-panel relative overflow-hidden rounded-[2rem] border border-amber-500/25 bg-[#0A0F1E] p-6 text-white shadow-[0_20px_55px_rgba(0,0,0,0.28)] sm:p-8">
+        <div className="bg-hero-dot-grid pointer-events-none absolute inset-0 opacity-60" />
+        <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-amber-500/20 blur-3xl" />
+
+        <div className="relative z-10 flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+          <div className="space-y-2.5">
+            <div className="gate-hero-stagger inline-flex flex-wrap items-center gap-2 rounded-full border border-amber-400/30 bg-amber-500/15 px-3.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-amber-300">
+              <ShieldCheck className="h-3.5 w-3.5 text-amber-400" />
+              <span>03 // 15-MIN OPTICAL GATE QUICK-EXIT</span>
+              <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-emerald-300">
+                {CAMPUS_CONFIG.universityShortName}
+              </span>
+            </div>
+            <h1 className="gate-hero-stagger font-display text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
               15-Minute Parking &amp; Helmet Quick-Exit Pass
             </h1>
-            <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-              {CAMPUS_CONFIG.universityShortName}
-            </span>
+            <p className="gate-hero-stagger max-w-2xl text-xs leading-relaxed text-slate-300 sm:text-sm">
+              Forgot your helmet on your bike? Step out to{' '}
+              {CAMPUS_CONFIG.universityShortName} outer parking bays with an optical QR
+              pass.
+            </p>
           </div>
-          <p className="text-xs text-gray-500 dark:text-gray-400 sm:text-sm">
-            Forgot your helmet on your bike? Step out to{' '}
-            {CAMPUS_CONFIG.universityShortName} outer parking bays with an optical QR pass.
-          </p>
-        </div>
 
-        {/* Daily Quota Pill */}
-        <div className="min-w-52 space-y-1.5 rounded-xl border border-slate-200 bg-white/80 px-3 py-2 dark:border-slate-800 dark:bg-slate-900/80">
-          <div className="flex items-center justify-between gap-3 text-[11px]">
-            <span className="font-semibold text-slate-600 dark:text-slate-300">
-              Daily pass quota
-            </span>
-            <span
-              className={`font-mono font-bold ${
-                remainingDailyPasses > 0
-                  ? 'text-emerald-700 dark:text-emerald-400'
-                  : 'text-red-600 dark:text-red-400'
-              }`}
-            >
-              {remainingDailyPasses} / {CAMPUS_CONFIG.dailyGatePassQuota} left
-            </span>
-          </div>
-          <div
-            className="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
-            role="progressbar"
-            aria-label="Daily gate pass quota used"
-            aria-valuemin={0}
-            aria-valuemax={CAMPUS_CONFIG.dailyGatePassQuota}
-            aria-valuenow={
-              CAMPUS_CONFIG.dailyGatePassQuota - remainingDailyPasses
-            }
-          >
+          {/* Daily Quota Pill */}
+          <div className="gate-hero-stagger min-w-56 shrink-0 space-y-1.5 rounded-2xl border border-amber-400/30 bg-slate-900/80 px-4 py-3 backdrop-blur-md">
+            <div className="flex items-center justify-between gap-3 text-[11px]">
+              <span className="font-semibold text-slate-300">Daily pass quota</span>
+              <span
+                className={`font-mono font-bold ${
+                  remainingDailyPasses > 0 ? 'text-emerald-400' : 'text-red-400'
+                }`}
+              >
+                {remainingDailyPasses} / {CAMPUS_CONFIG.dailyGatePassQuota} left
+              </span>
+            </div>
             <div
-              className={`h-full rounded-full transition-[width] duration-300 ${
-                remainingDailyPasses > 0 ? 'bg-emerald-500' : 'bg-red-500'
-              }`}
-              style={{
-                width: `${
-                  ((CAMPUS_CONFIG.dailyGatePassQuota - remainingDailyPasses) /
-                    CAMPUS_CONFIG.dailyGatePassQuota) *
-                  100
-                }%`,
-              }}
-            />
+              className="h-1.5 overflow-hidden rounded-full bg-slate-800"
+              role="progressbar"
+              aria-label="Daily gate pass quota used"
+              aria-valuemin={0}
+              aria-valuemax={CAMPUS_CONFIG.dailyGatePassQuota}
+              aria-valuenow={
+                CAMPUS_CONFIG.dailyGatePassQuota - remainingDailyPasses
+              }
+            >
+              <div
+                className={`h-full rounded-full transition-[width] duration-300 ${
+                  remainingDailyPasses > 0 ? 'bg-emerald-500' : 'bg-red-500'
+                }`}
+                style={{
+                  width: `${
+                    ((CAMPUS_CONFIG.dailyGatePassQuota - remainingDailyPasses) /
+                      CAMPUS_CONFIG.dailyGatePassQuota) *
+                    100
+                  }%`,
+                }}
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -295,8 +339,8 @@ export const GatePassPage: React.FC = () => {
       {/* Main Two-Panel Layout */}
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
         {/* Left Panel: Pass Generator Form */}
-        <div className="space-y-6 lg:col-span-6">
-          <div className="space-y-6 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-sm dark:border-[#1F2937] dark:bg-[#111827]">
+        <div className="gate-panel-reveal space-y-6 lg:col-span-6">
+          <div className="scene-card space-y-6 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-sm dark:border-[#1F2937] dark:bg-[#111827]">
             <div className="flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
               <h2 className="flex items-center gap-2 font-display text-lg font-bold text-gray-900 dark:text-white">
                 <Clock className="h-5 w-5 text-amber-500" />
@@ -450,7 +494,7 @@ export const GatePassPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={!!activeGatePass || remainingDailyPasses <= 0}
-                className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-bold shadow-md transition-all ${
+                className={`btn-shimmer flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-bold shadow-md transition-all ${
                   activeGatePass || remainingDailyPasses <= 0
                     ? 'cursor-not-allowed bg-gray-300 text-gray-500 dark:bg-gray-800'
                     : 'bg-amber-500 text-slate-900 shadow-amber-500/20 hover:bg-amber-600 active:scale-98'
@@ -470,8 +514,8 @@ export const GatePassPage: React.FC = () => {
         </div>
 
         {/* Right Panel: Interactive 3D Boarding-Pass Digital Gate Pass */}
-        <div className="space-y-6 lg:col-span-6">
-          <Tilt3DCard className="relative space-y-5 overflow-hidden rounded-2xl border-2 border-amber-500/30 bg-white/95 p-6 shadow-xl backdrop-blur-md dark:border-amber-500/20 dark:bg-[#111827]/95">
+        <div className="gate-panel-reveal space-y-6 lg:col-span-6">
+          <Tilt3DCard className="scene-card relative space-y-5 overflow-hidden rounded-2xl border-2 border-amber-500/30 bg-white/95 p-6 shadow-xl backdrop-blur-md dark:border-amber-500/20 dark:bg-[#111827]/95">
             <div className="flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
               <div>
                 <span className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
@@ -717,7 +761,7 @@ export const GatePassPage: React.FC = () => {
       </div>
 
       {/* Bottom: Gate Pass History Table */}
-      <div className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-sm dark:border-[#1F2937] dark:bg-[#111827]">
+      <div className="gate-panel-reveal scene-card space-y-4 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-sm dark:border-[#1F2937] dark:bg-[#111827]">
         <div className="flex items-center justify-between border-b border-gray-100 pb-2 dark:border-gray-800">
           <div className="flex items-center gap-2">
             <History className="h-5 w-5 text-gray-500" />

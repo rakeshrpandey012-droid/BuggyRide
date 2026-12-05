@@ -88,6 +88,14 @@ editor. Authentication requires configured Supabase credentials; local demo
 controls are available only when `VITE_ENABLE_DEMO_MODE=true` or `?demo=true` is
 explicitly enabled. Never put a service-role key in the browser app.
 
+Google sign-in requires enabling Google under Supabase Authentication →
+Providers, entering the Google OAuth client ID/secret, and adding the Supabase
+callback URL (`https://<project-ref>.supabase.co/auth/v1/callback`) to the
+Google OAuth client's authorized redirect URIs. Add the deployed site and local
+development URL to Supabase's allowed redirect URLs. If Google is disabled,
+the sign-in page explains the setup and keeps email/password, magic-link, and
+local demo access available.
+
 The schema enables RLS and limits student/guard data to authenticated campus
 accounts. Provision each Supabase Auth user's `profiles` row with `id` equal to
 that Auth user's UUID; assign `guard` or `admin` roles only from a trusted
@@ -104,11 +112,18 @@ valid Auth session and profile. The connection pill reflects the Realtime
 channel state, and existing local state remains available if the cloud is
 unavailable.
 
+Set `VITE_GOOGLE_MAPS_API_KEY` to use Google Maps JavaScript; enable the Maps
+JavaScript API, attach billing, and restrict the key to the deployed site
+referrers. Without this optional key the tracker uses CARTO/OpenStreetMap tiles
+with visible attribution.
+
 Razorpay checkout requires the `create-razorpay-order` and
 `verify-razorpay-payment` Supabase Edge Functions. Deploy both functions and
 configure `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `SUPABASE_ANON_KEY`, and
 `SUPABASE_SERVICE_ROLE_KEY` as server-side function secrets. The service-role
 key and Razorpay secret must never be added to Vercel or any `VITE_*` variable.
+Use Razorpay test credentials before switching to live keys. If deploying
+`razorpay-webhook`, also configure `RAZORPAY_WEBHOOK_SECRET`.
 
 ---
 
@@ -123,6 +138,7 @@ npx vercel
 output directory to `dist`. Add these Production environment variables:
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_ANON_KEY`
+   - `VITE_GOOGLE_MAPS_API_KEY` (optional; uses the fallback map when omitted)
    - `VITE_RAZORPAY_KEY_ID` (if Razorpay checkout is enabled)
    - `VITE_ENABLE_DEMO_MODE=false`
 3. Deploy the payment functions from the repository root after setting their

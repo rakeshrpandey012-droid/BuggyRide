@@ -80,12 +80,12 @@ export const PageSkeleton: React.FC<PageSkeletonProps> = ({
 
       {/* Hero / Map / Stage Skeleton */}
       <div
-        className={`br-skel-enter w-full rounded-3xl border border-slate-200/80 bg-white/75 p-5 shadow-sm backdrop-blur-sm dark:border-white/10 dark:bg-[#111827]/75 sm:p-6 ${
+        className={`br-skel-enter w-full rounded-[2rem] border border-slate-200/80 bg-white/80 p-5 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-[#0B1120]/85 sm:p-6 ${
           variant === 'map' ? 'h-72 sm:h-80' : 'h-52 sm:h-60'
         }`}
         style={{ animationDelay: '60ms' }}
       >
-        <div className="flex h-full flex-col justify-between rounded-2xl border border-slate-200/60 bg-slate-50/70 p-4 dark:border-white/5 dark:bg-slate-950/40">
+        <div className="flex h-full flex-col justify-between rounded-2xl border border-slate-200/60 bg-[#FAF7F0]/80 p-4 dark:border-white/5 dark:bg-[#090D16]/70">
           <div className="flex items-center justify-between">
             <div className="br-shimmer-box h-6 w-40 rounded-lg" />
             <div className="br-shimmer-box h-6 w-24 rounded-full" />
@@ -104,7 +104,7 @@ export const PageSkeleton: React.FC<PageSkeletonProps> = ({
         {Array.from({ length: cardCount }).map((_, index) => (
           <div
             key={index}
-            className="br-skel-enter flex min-h-48 flex-col justify-between rounded-2xl border border-slate-200/80 bg-white/80 p-5 shadow-xs backdrop-blur-sm dark:border-white/10 dark:bg-[#111827]/80"
+            className="br-skel-enter flex min-h-48 flex-col justify-between rounded-[2rem] border border-slate-200/80 bg-white/85 p-5 shadow-xs backdrop-blur-xl dark:border-white/10 dark:bg-[#111827]/85"
             style={{ animationDelay: `${110 + index * 55}ms` }}
           >
             <div className="flex items-center justify-between">

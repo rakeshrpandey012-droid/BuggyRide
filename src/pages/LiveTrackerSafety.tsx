@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useBuggyRide } from '../context/useBuggyRide';
 import { CAMPUS_CONFIG } from '../config/campusConfig';
 import { getTranslations } from '../utils/i18n';
@@ -17,15 +19,19 @@ import {
   Sparkles,
   Clock,
   MapPin,
+  Radio,
 } from 'lucide-react';
 import { SosEmergencyModal } from '../components/ToastAndModals';
 import { HaldwaniCampusMap } from '../components/HaldwaniCampusMap';
+
+gsap.registerPlugin(ScrollTrigger);
 
 export const LiveTrackerSafety: React.FC = () => {
   const { isSosActive, language, activeBooking, user, addToast } = useBuggyRide();
   const t = getTranslations(language);
   const demoEnabled = isDemoModeEnabled();
   const activeRideId = activeBooking?.rideId || 'live-campus-corridor';
+  const pageRef = useRef<HTMLDivElement | null>(null);
 
   const [isSosModalOpen, setIsSosModalOpen] = useState<boolean>(false);
 
@@ -51,6 +57,40 @@ export const LiveTrackerSafety: React.FC = () => {
   );
 
   useEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || !pageRef.current) return;
+
+    const ctx = gsap.context(() => {
+      gsap.from('.tracker-hero-stagger', {
+        y: 22,
+        opacity: 0,
+        duration: 0.6,
+        stagger: 0.08,
+        ease: 'power3.out',
+        clearProps: 'transform',
+      });
+
+      gsap.from('.tracker-panel-reveal', {
+        y: 26,
+        opacity: 0,
+        duration: 0.65,
+        stagger: 0.1,
+        ease: 'power2.out',
+        clearProps: 'transform',
+        scrollTrigger: {
+          trigger: pageRef.current,
+          start: 'top 88%',
+          once: true,
+        },
+      });
+    }, pageRef);
+
+    return () => ctx.revert();
+  }, []);
+
+  useEffect(() => {
     if (!isGpsLive) return;
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       return;
@@ -59,8 +99,10 @@ export const LiveTrackerSafety: React.FC = () => {
     const watchId = navigator.geolocation.watchPosition(
       (pos) => {
         const { latitude, longitude, heading, speed } = pos.coords;
-        const safeHeading = typeof heading === 'number' && !Number.isNaN(heading) ? heading : 0;
-        const safeSpeed = typeof speed === 'number' && !Number.isNaN(speed) ? speed : 0;
+        const safeHeading =
+          typeof heading === 'number' && !Number.isNaN(heading) ? heading : 0;
+        const safeSpeed =
+          typeof speed === 'number' && !Number.isNaN(speed) ? speed : 0;
 
         setLivePosition({ lat: latitude, lng: longitude, heading: safeHeading });
 
@@ -70,7 +112,10 @@ export const LiveTrackerSafety: React.FC = () => {
         setDistanceRemainingKm(remKm);
         setEtaMinutes(Math.max(1, Math.round(remKm * 2.2)));
         setTripProgress(
-          Math.min(100, Math.max(5, Math.round((1 - remKm / Math.max(1, distanceKm)) * 100)))
+          Math.min(
+            100,
+            Math.max(5, Math.round((1 - remKm / Math.max(1, distanceKm)) * 100))
+          )
         );
 
         const nowMs = Date.now();
@@ -165,39 +210,48 @@ export const LiveTrackerSafety: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-8 pb-16">
-      {/* Page Title */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="font-display text-2xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC] sm:text-3xl">
-            {t.pages.liveTrackerTitle}
-          </h1>
-          <p className="text-xs text-gray-500 dark:text-gray-400 sm:text-sm">
-            Real-time route telemetry, AI gate congestion forecasts, and automatic fair
-            UPI fuel splits.
-          </p>
-        </div>
+    <div ref={pageRef} className="space-y-6 pb-16">
+      {/* Editorial Story Header */}
+      <div className="story-panel relative overflow-hidden rounded-[2rem] border border-cyan-500/25 bg-[#0A0F1E] p-6 text-white shadow-[0_20px_55px_rgba(0,0,0,0.28)] sm:p-8">
+        <div className="bg-hero-dot-grid pointer-events-none absolute inset-0 opacity-60" />
+        <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-cyan-500/20 blur-3xl" />
 
-        <button
-          type="button"
-          onClick={() => setIsSosModalOpen(true)}
-          className={`btn-haptic relative flex cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold shadow-lg transition-all sm:text-sm ${
-            isSosActive
-              ? 'animate-pulse bg-red-600 text-white shadow-red-600/40'
-              : 'bg-red-500 text-white shadow-red-500/20 hover:bg-red-600'
-          }`}
-        >
-          <span className="relative flex h-2.5 w-2.5">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />
-            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-white" />
-          </span>
-          <ShieldAlert className="h-4 w-4 text-white" />
-          <span>{isSosActive ? 'SOS ALERT ACTIVE (VIEW)' : '1-Tap Campus SOS'}</span>
-        </button>
+        <div className="relative z-10 flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+          <div className="space-y-2.5">
+            <div className="tracker-hero-stagger inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-500/15 px-3.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-cyan-300">
+              <Radio className="h-3.5 w-3.5 text-cyan-400" />
+              <span>04 // LIVE CORRIDOR TELEMETRY &amp; SOS</span>
+            </div>
+            <h1 className="tracker-hero-stagger font-display text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
+              {t.pages.liveTrackerTitle}
+            </h1>
+            <p className="tracker-hero-stagger max-w-2xl text-xs leading-relaxed text-slate-300 sm:text-sm">
+              Real-time route telemetry, AI gate congestion forecasts, and automatic fair
+              UPI fuel splits.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setIsSosModalOpen(true)}
+            className={`tracker-hero-stagger btn-haptic relative flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full px-5 py-3 text-xs font-extrabold shadow-lg transition-all hover:scale-[1.02] active:scale-95 sm:text-sm ${
+              isSosActive
+                ? 'animate-pulse bg-red-600 text-white shadow-red-600/40'
+                : 'bg-red-500 text-white shadow-red-500/25 hover:bg-red-600'
+            }`}
+          >
+            <span className="relative flex h-2.5 w-2.5">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />
+              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-white" />
+            </span>
+            <ShieldAlert className="h-4 w-4 text-white" />
+            <span>{isSosActive ? 'SOS ALERT ACTIVE (VIEW)' : '1-Tap Campus SOS'}</span>
+          </button>
+        </div>
       </div>
 
       {/* Live Trip Simulation Strip */}
-      <section className="grid grid-cols-1 gap-4 rounded-2xl border border-slate-200/80 border-t-white/90 bg-white/90 p-5 shadow-sm backdrop-blur-md dark:border-slate-800 dark:border-t-white/10 dark:bg-[#111827]/90 lg:grid-cols-[1fr_auto] lg:items-center">
+      <section className="tracker-panel-reveal scene-card grid grid-cols-1 gap-4 rounded-2xl border border-slate-200/80 border-t-white/90 bg-white/90 p-5 shadow-sm backdrop-blur-md dark:border-slate-800 dark:border-t-white/10 dark:bg-[#111827]/90 lg:grid-cols-[1fr_auto] lg:items-center">
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -255,7 +309,10 @@ export const LiveTrackerSafety: React.FC = () => {
             type="button"
             onClick={() => {
               setIsSimulating(false);
-              if (!isGpsLive && (typeof navigator === 'undefined' || !navigator.geolocation)) {
+              if (
+                !isGpsLive &&
+                (typeof navigator === 'undefined' || !navigator.geolocation)
+              ) {
                 addToast('Geolocation is not supported in this browser.', 'warning');
                 return;
               }
@@ -298,7 +355,7 @@ export const LiveTrackerSafety: React.FC = () => {
       </section>
 
       {/* AI Peak-Hour Congestion & Routes Predictor */}
-      <div className="space-y-5 rounded-2xl border border-[#E2E8F0] border-t-white/80 bg-white/90 p-5 shadow-sm backdrop-blur-md dark:border-slate-800 dark:border-t-white/10 dark:bg-[#111827]/90 sm:p-6">
+      <div className="tracker-panel-reveal scene-card space-y-5 rounded-2xl border border-[#E2E8F0] border-t-white/80 bg-white/90 p-5 shadow-sm backdrop-blur-md dark:border-slate-800 dark:border-t-white/10 dark:bg-[#111827]/90 sm:p-6">
         <div className="flex flex-col justify-between gap-3 border-b border-gray-100 pb-3 dark:border-gray-800 sm:flex-row sm:items-center">
           <div className="flex items-center gap-2">
             <span className="rounded-xl bg-purple-100 p-2 text-purple-600 dark:bg-purple-950/60">
@@ -427,8 +484,8 @@ export const LiveTrackerSafety: React.FC = () => {
 
       {/* Main Two-Column Layout */}
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-        <div className="space-y-6 lg:col-span-7">
-          <div className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm dark:border-[#1F2937] dark:bg-[#111827]">
+        <div className="tracker-panel-reveal space-y-6 lg:col-span-7">
+          <div className="scene-card space-y-4 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm dark:border-[#1F2937] dark:bg-[#111827]">
             <div className="flex items-center justify-between border-b border-gray-100 pb-2 dark:border-gray-800">
               <div className="flex items-center gap-2">
                 <Navigation className="h-5 w-5 text-emerald-600" />
@@ -451,8 +508,8 @@ export const LiveTrackerSafety: React.FC = () => {
           </div>
         </div>
 
-        <div className="space-y-6 lg:col-span-5">
-          <div className="space-y-5 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-sm dark:border-[#1F2937] dark:bg-[#111827]">
+        <div className="tracker-panel-reveal space-y-6 lg:col-span-5">
+          <div className="scene-card space-y-5 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-sm dark:border-[#1F2937] dark:bg-[#111827]">
             <div className="flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
               <div className="flex items-center gap-2">
                 <Fuel className="h-5 w-5 text-emerald-600" />

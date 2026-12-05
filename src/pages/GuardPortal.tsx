@@ -1,8 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useBuggyRide } from '../context/useBuggyRide';
 import { CAMPUS_CONFIG } from '../config/campusConfig';
 import type { GatePass } from '../types';
 import { GateAuditTrailModal } from '../components/GateAuditTrailModal';
+import { isDemoModeEnabled } from '../utils/demoMode';
 import {
   Camera,
   Search,
@@ -18,26 +21,74 @@ import {
   Lock,
 } from 'lucide-react';
 
+gsap.registerPlugin(ScrollTrigger);
+
 export const GuardPortal: React.FC = () => {
   const {
     user,
     isAuthenticated,
     setActiveTab,
+    loginUser,
     gatePasses,
     approveGateExit,
     confirmGuardReturn,
     isCloudLive,
+    isSupabaseConfigured,
     addToast,
   } = useBuggyRide();
+  const pageRef = useRef<HTMLDivElement | null>(null);
+  const authToastShownRef = useRef(false);
 
   const isGuardAuthorized =
     isAuthenticated && (user.role === 'guard' || user.role === 'admin');
+  const isLocalHost =
+    typeof window !== 'undefined' &&
+    ['localhost', '127.0.0.1'].includes(window.location.hostname);
+  const canUseDemoGuard = isDemoModeEnabled() || !isSupabaseConfigured || isLocalHost;
 
   useEffect(() => {
-    if (!isGuardAuthorized) {
+    if (!isGuardAuthorized && !authToastShownRef.current) {
+      authToastShownRef.current = true;
       addToast('Gate Security authentication required to access Guard Portal.', 'warning');
+    } else if (isGuardAuthorized) {
+      authToastShownRef.current = false;
     }
   }, [isGuardAuthorized, addToast]);
+
+  useEffect(() => {
+    if (!isGuardAuthorized) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || !pageRef.current) return;
+
+    const ctx = gsap.context(() => {
+      gsap.from('.guard-hero-stagger', {
+        y: 22,
+        opacity: 0,
+        duration: 0.6,
+        stagger: 0.08,
+        ease: 'power3.out',
+        clearProps: 'transform',
+      });
+
+      gsap.from('.guard-panel-reveal', {
+        y: 26,
+        opacity: 0,
+        duration: 0.65,
+        stagger: 0.1,
+        ease: 'power2.out',
+        clearProps: 'transform',
+        scrollTrigger: {
+          trigger: pageRef.current,
+          start: 'top 88%',
+          once: true,
+        },
+      });
+    }, pageRef);
+
+    return () => ctx.revert();
+  }, [isGuardAuthorized]);
 
   const [lookupQuery, setLookupQuery] = useState<string>('');
   const [scannedPassId, setScannedPassId] = useState<string | null>(null);
@@ -114,7 +165,25 @@ export const GuardPortal: React.FC = () => {
           personnel (<code className="font-mono">role: guard</code> or{' '}
           <code className="font-mono">admin</code>).
         </p>
-        <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
+        <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:justify-center">
+          {canUseDemoGuard && (
+            <button
+              type="button"
+              onClick={() => {
+                loginUser({
+                  name: 'Officer GD-09',
+                  roll: 'GUARD-GATE1',
+                  role: 'guard',
+                  department: 'Gate 1 Security Warden',
+                  email: 'security.gate1@amrapali.ac.in',
+                });
+                addToast('Switched to Demo Guard Access (Officer GD-09).', 'success');
+              }}
+              className="cursor-pointer rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-500"
+            >
+              Switch to Demo Guard Access
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setActiveTab('auth')}
@@ -125,7 +194,7 @@ export const GuardPortal: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('home')}
-            className="cursor-pointer rounded-xl border border-gray-200 px-5 py-2.5 text-xs font-bold text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+            className="cursor-pointer rounded-xl border border-slate-200 px-5 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             Back to Home
           </button>
@@ -135,91 +204,93 @@ export const GuardPortal: React.FC = () => {
   }
 
   return (
-    <div className="space-y-8 pb-16">
-      {/* Tactical Guard Header */}
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#1E293B] bg-[#0F172A] p-6 text-white shadow-xl md:flex-row md:items-center">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="relative flex h-2.5 w-2.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
-              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-500" />
-            </span>
-            <span className="rounded border border-red-800/60 bg-red-950/60 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-red-400">
-              LIVE CAMPUS GATE QUEUE
-            </span>
-            <span className="font-mono text-xs font-bold uppercase tracking-widest text-emerald-400">
-              - Tactical Gate Monitor
-            </span>
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold ${
-                isCloudLive
-                  ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300'
-                  : 'border-amber-400/40 bg-amber-500/15 text-amber-200'
-              }`}
-            >
+    <div ref={pageRef} className="space-y-8 pb-16">
+      {/* Tactical Guard Story Header */}
+      <div className="story-panel relative overflow-hidden rounded-[2rem] border border-red-500/25 bg-[#0A0F1E] p-6 text-white shadow-[0_20px_55px_rgba(0,0,0,0.3)] sm:p-8">
+        <div className="bg-hero-dot-grid pointer-events-none absolute inset-0 opacity-60" />
+        <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-red-500/15 blur-3xl" />
+
+        <div className="relative z-10 flex flex-col justify-between gap-5 md:flex-row md:items-center">
+          <div className="space-y-2">
+            <div className="guard-hero-stagger flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-2 rounded-full border border-red-500/35 bg-red-950/70 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-red-300">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-red-500" />
+                </span>
+                <span>05 // TACTICAL GATE MONITOR</span>
+              </span>
               <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  isCloudLive ? 'animate-ping bg-emerald-400' : 'bg-amber-400'
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] font-bold ${
+                  isCloudLive
+                    ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300'
+                    : 'border-amber-400/40 bg-amber-500/15 text-amber-200'
                 }`}
-              />
-              {isCloudLive ? (
-                <Cloud className="h-3 w-3" />
-              ) : (
-                <HardDrive className="h-3 w-3" />
-              )}
-              {isCloudLive ? 'Cloud DB Live' : 'Offline Fallback'}
-            </span>
-          </div>
-          <h1 className="font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-            {CAMPUS_CONFIG.universityShortName} Gate Security Guard Portal
-          </h1>
-          <p className="text-xs text-gray-400">
-            Station: Main Gate 1 Barrier &bull; Guard ID: GD-09 (Head Warden Staff)
-            &bull; Institutional Anti-Abuse Mode
-          </p>
-        </div>
-
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
-          <div
-            className="stagger-item rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-right"
-            style={{ '--stagger': 0 } as React.CSSProperties}
-          >
-            <span className="block text-[10px] font-semibold uppercase text-gray-400">
-              Active Outside
-            </span>
-            <span className="font-mono text-lg font-bold tabular-nums text-amber-400 transition-all sm:text-xl">
-              {activeExits.length}
-            </span>
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    isCloudLive ? 'animate-ping bg-emerald-400' : 'bg-amber-400'
+                  }`}
+                />
+                {isCloudLive ? (
+                  <Cloud className="h-3 w-3" />
+                ) : (
+                  <HardDrive className="h-3 w-3" />
+                )}
+                {isCloudLive ? 'Cloud DB Live' : 'Offline Fallback'}
+              </span>
+            </div>
+            <h1 className="guard-hero-stagger font-display text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
+              {CAMPUS_CONFIG.universityShortName} Gate Security Guard Portal
+            </h1>
+            <p className="guard-hero-stagger text-xs text-slate-300 sm:text-sm">
+              Station: Main Gate 1 Barrier &bull; Guard ID: GD-09 (Head Warden Staff)
+              &bull; Institutional Anti-Abuse Mode
+            </p>
           </div>
 
-          <div
-            className="stagger-item rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-right"
-            style={{ '--stagger': 1 } as React.CSSProperties}
-          >
-            <span className="block text-[10px] font-semibold uppercase text-gray-400">
-              Returned
-            </span>
-            <span className="font-mono text-lg font-bold tabular-nums text-emerald-400 transition-all sm:text-xl">
-              {completedLogs.length}
-            </span>
-          </div>
-
-          <div
-            className="stagger-item rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-right"
-            style={{ '--stagger': 2 } as React.CSSProperties}
-          >
-            <span className="block text-[10px] font-semibold uppercase text-gray-400">
-              Overdue
-            </span>
-            <span
-              className={`font-mono text-lg font-bold tabular-nums sm:text-xl ${
-                overduePasses.length > 0 || escalatedPasses.length > 0
-                  ? 'animate-pulse text-red-400'
-                  : 'text-emerald-400'
-              }`}
+          <div className="guard-hero-stagger grid grid-cols-3 gap-2 sm:gap-3">
+            <div
+              className="stagger-item rounded-2xl border border-slate-700/80 bg-slate-900/80 px-3.5 py-2.5 text-right backdrop-blur-md"
+              style={{ '--stagger': 0 } as React.CSSProperties}
             >
-              {overduePasses.length}
-            </span>
+              <span className="block text-[10px] font-semibold uppercase text-gray-400">
+                Active Outside
+              </span>
+              <span className="font-mono text-lg font-bold tabular-nums text-amber-400 transition-all sm:text-xl">
+                {activeExits.length}
+              </span>
+            </div>
+
+            <div
+              className="stagger-item rounded-2xl border border-slate-700/80 bg-slate-900/80 px-3.5 py-2.5 text-right backdrop-blur-md"
+              style={{ '--stagger': 1 } as React.CSSProperties}
+            >
+              <span className="block text-[10px] font-semibold uppercase text-gray-400">
+                Returned
+              </span>
+              <span className="font-mono text-lg font-bold tabular-nums text-emerald-400 transition-all sm:text-xl">
+                {completedLogs.length}
+              </span>
+            </div>
+
+            <div
+              className="stagger-item rounded-2xl border border-slate-700/80 bg-slate-900/80 px-3.5 py-2.5 text-right backdrop-blur-md"
+              style={{ '--stagger': 2 } as React.CSSProperties}
+            >
+              <span className="block text-[10px] font-semibold uppercase text-gray-400">
+                Overdue
+              </span>
+              <span
+                className={`font-mono text-lg font-bold tabular-nums sm:text-xl ${
+                  overduePasses.length > 0 || escalatedPasses.length > 0
+                    ? 'animate-pulse text-red-400'
+                    : 'text-emerald-400'
+                }`}
+              >
+                {overduePasses.length}
+              </span>
+            </div>
           </div>
         </div>
       </div>
@@ -247,8 +318,8 @@ export const GuardPortal: React.FC = () => {
       {/* Main Grid */}
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
         {/* Left Column: Scanner Simulator & Lookup */}
-        <div className="space-y-6 lg:col-span-5">
-          <div className="space-y-5 rounded-2xl border border-[#E2E8F0] border-t-white/80 bg-white/90 p-6 shadow-sm backdrop-blur-md dark:border-slate-800 dark:border-t-white/10 dark:bg-[#111827]/90">
+        <div className="guard-panel-reveal space-y-6 lg:col-span-5">
+          <div className="scene-card space-y-5 rounded-2xl border border-[#E2E8F0] border-t-white/80 bg-white/90 p-6 shadow-sm backdrop-blur-md dark:border-slate-800 dark:border-t-white/10 dark:bg-[#111827]/90">
             <div className="flex items-center justify-between border-b border-gray-100 pb-2 dark:border-gray-800">
               <h2 className="flex items-center gap-2 font-display text-base font-bold text-gray-900 dark:text-white">
                 <Camera className="h-5 w-5 text-emerald-600" />
@@ -401,8 +472,8 @@ export const GuardPortal: React.FC = () => {
         </div>
 
         {/* Right Column: Live Monitor & Completed Logs */}
-        <div className="space-y-6 lg:col-span-7">
-          <div className="space-y-5 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-sm dark:border-[#1F2937] dark:bg-[#111827]">
+        <div className="guard-panel-reveal space-y-6 lg:col-span-7">
+          <div className="scene-card space-y-5 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-sm dark:border-[#1F2937] dark:bg-[#111827]">
             <div className="flex items-center justify-between border-b border-gray-100 pb-2 dark:border-gray-800">
               <div>
                 <h2 className="flex items-center gap-2 font-display text-base font-bold text-gray-900 dark:text-white">
@@ -545,7 +616,7 @@ export const GuardPortal: React.FC = () => {
             )}
           </div>
 
-          <div className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-sm dark:border-[#1F2937] dark:bg-[#111827]">
+          <div className="scene-card space-y-4 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-sm dark:border-[#1F2937] dark:bg-[#111827]">
             <h3 className="flex items-center gap-2 font-display text-base font-bold text-gray-900 dark:text-white">
               <FileCheck2 className="h-4 w-4 text-emerald-600" />
               Completed Guard Exit Logs (Today)

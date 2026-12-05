@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useBuggyRide } from '../context/useBuggyRide';
 import { CAMPUS_CONFIG } from '../config/campusConfig';
 import {
@@ -11,13 +13,17 @@ import {
   Sparkles,
   Info,
   HardHat,
+  Users,
 } from 'lucide-react';
+
+gsap.registerPlugin(ScrollTrigger);
 
 const DEFAULT_AVATAR =
   '/photos/woman-using-taxi-app-smartphone-vector-illustration-holding-open-interface-shows-map-car-location-icons-445318165.webp';
 
 export const RideBuddies: React.FC = () => {
   const { buddies, toggleBuddyConnection, sendMessageToBuddy } = useBuggyRide();
+  const pageRef = useRef<HTMLDivElement | null>(null);
 
   const [activeSubTab, setActiveSubTab] = useState<'circle' | 'discover'>('circle');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -31,8 +37,45 @@ export const RideBuddies: React.FC = () => {
 
   const [messageText, setMessageText] = useState<string>('');
 
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || !pageRef.current) return;
+
+    const ctx = gsap.context(() => {
+      gsap.from('.buddies-hero-stagger', {
+        y: 22,
+        opacity: 0,
+        duration: 0.6,
+        stagger: 0.08,
+        ease: 'power3.out',
+        clearProps: 'transform',
+      });
+
+      gsap.from('.buddies-panel-reveal', {
+        y: 26,
+        opacity: 0,
+        duration: 0.65,
+        stagger: 0.1,
+        ease: 'power2.out',
+        clearProps: 'transform',
+        scrollTrigger: {
+          trigger: pageRef.current,
+          start: 'top 88%',
+          once: true,
+        },
+      });
+    }, pageRef);
+
+    return () => ctx.revert();
+  }, []);
+
   const selectedBuddy =
     buddies.find((b) => b.id === selectedBuddyId) || buddies[0] || null;
+
+  const connectedCount = buddies.filter((b) => b.isConnected).length;
+  const discoverCount = buddies.filter((b) => !b.isConnected).length;
 
   const filteredBuddies = buddies.filter((b) => {
     const q = searchQuery.toLowerCase();
@@ -76,27 +119,52 @@ export const RideBuddies: React.FC = () => {
     brokenAvatars[id] ? DEFAULT_AVATAR : avatar || DEFAULT_AVATAR;
 
   return (
-    <div className="space-y-8 pb-16">
-      {/* Page Header */}
-      <div>
-        <h1 className="font-display text-2xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC] sm:text-3xl">
-          Campus Ride Buddies &amp; AI Messenger
-        </h1>
-        <p className="text-xs text-gray-500 dark:text-gray-400 sm:text-sm">
-          Connect with trusted {CAMPUS_CONFIG.universityShortName} peers heading along
-          your route. Powered by transparent weighted AI Commute Compatibility.
-        </p>
+    <div ref={pageRef} className="space-y-6 pb-16">
+      {/* Editorial Story Header */}
+      <div className="story-panel relative overflow-hidden rounded-[2rem] border border-purple-500/25 bg-[#0A0F1E] p-6 text-white shadow-[0_20px_55px_rgba(0,0,0,0.28)] sm:p-8">
+        <div className="bg-hero-dot-grid pointer-events-none absolute inset-0 opacity-60" />
+        <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-purple-500/20 blur-3xl" />
+
+        <div className="relative z-10 flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+          <div className="space-y-2.5">
+            <div className="buddies-hero-stagger inline-flex items-center gap-2 rounded-full border border-purple-400/30 bg-purple-500/15 px-3.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-purple-300">
+              <Sparkles className="h-3.5 w-3.5 text-purple-400" />
+              <span>02 // AI COMMUTE CIRCLE &amp; PEER MESSENGER</span>
+            </div>
+            <h1 className="buddies-hero-stagger font-display text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
+              Campus Ride Buddies &amp; AI Messenger
+            </h1>
+            <p className="buddies-hero-stagger max-w-2xl text-xs leading-relaxed text-slate-300 sm:text-sm">
+              Connect with trusted {CAMPUS_CONFIG.universityShortName} peers heading along
+              your route. Powered by transparent weighted AI Commute Compatibility.
+            </p>
+          </div>
+
+          <div className="buddies-hero-stagger flex shrink-0 flex-wrap items-center gap-2.5">
+            <div className="flex items-center gap-2 rounded-2xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-2.5 backdrop-blur-md">
+              <Users className="h-4 w-4 text-emerald-400" />
+              <div>
+                <span className="block font-mono text-[10px] uppercase tracking-wider text-emerald-300/80">
+                  Trusted Circle
+                </span>
+                <span className="font-mono text-sm font-extrabold text-white">
+                  {connectedCount} Connected · {discoverCount} Nearby
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Main Split-View Layout */}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
         {/* Left Column: Buddies Directory & Tabs */}
         <div
-          className={`space-y-4 lg:col-span-5 ${
+          className={`buddies-panel-reveal space-y-4 lg:col-span-5 ${
             mobilePane === 'chat' ? 'hidden lg:block' : 'block'
           }`}
         >
-          <div className="space-y-4 rounded-2xl border border-[#E2E8F0] border-t-white/80 bg-white/90 p-4 shadow-sm backdrop-blur-md dark:border-slate-800 dark:border-t-white/10 dark:bg-[#111827]/90 sm:p-5">
+          <div className="scene-card space-y-4 rounded-2xl border border-[#E2E8F0] border-t-white/80 bg-white/90 p-4 shadow-sm backdrop-blur-md dark:border-slate-800 dark:border-t-white/10 dark:bg-[#111827]/90 sm:p-5">
             {/* Tab Switcher */}
             <div className="flex rounded-xl bg-gray-100 p-1 dark:bg-gray-800">
               <button
@@ -108,7 +176,7 @@ export const RideBuddies: React.FC = () => {
                     : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'
                 }`}
               >
-                My Ride Circle ({buddies.filter((b) => b.isConnected).length})
+                My Ride Circle ({connectedCount})
               </button>
               <button
                 type="button"
@@ -119,7 +187,7 @@ export const RideBuddies: React.FC = () => {
                     : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'
                 }`}
               >
-                Discover Peers ({buddies.filter((b) => !b.isConnected).length})
+                Discover Peers ({discoverCount})
               </button>
             </div>
 
@@ -167,7 +235,10 @@ export const RideBuddies: React.FC = () => {
                               src={getAvatarSrc(buddy.id, buddy.avatar)}
                               alt={buddy.name}
                               onError={() =>
-                                setBrokenAvatars((prev) => ({ ...prev, [buddy.id]: true }))
+                                setBrokenAvatars((prev) => ({
+                                  ...prev,
+                                  [buddy.id]: true,
+                                }))
                               }
                               className="h-10 w-10 rounded-full border border-emerald-500 object-cover"
                             />
@@ -289,11 +360,11 @@ export const RideBuddies: React.FC = () => {
 
         {/* Right Column: Split-View Campus Messenger */}
         <div
-          className={`space-y-4 lg:col-span-7 ${
+          className={`buddies-panel-reveal space-y-4 lg:col-span-7 ${
             mobilePane === 'list' ? 'hidden lg:block' : 'block'
           }`}
         >
-          <div className="flex h-[540px] flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] border-t-white/80 bg-white/90 shadow-lg backdrop-blur-md dark:border-slate-800 dark:border-t-white/10 dark:bg-[#111827]/90 sm:h-[600px]">
+          <div className="scene-card flex h-[540px] flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] border-t-white/80 bg-white/90 shadow-lg backdrop-blur-md dark:border-slate-800 dark:border-t-white/10 dark:bg-[#111827]/90 sm:h-[600px]">
             {selectedBuddy ? (
               <>
                 {/* Chat Header */}

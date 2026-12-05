@@ -1,15 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { LocateFixed, MapPin, Search } from 'lucide-react';
+import { ArrowLeftRight, LocateFixed, MapPin, Search } from 'lucide-react';
 import { useBuggyRide } from '../../context/useBuggyRide';
 import { searchHaldwaniPlaces, type PlaceSuggestion } from '../../services/mapService';
-
-const POPULAR_STOPS = [
-  'Amrapali University',
-  'MBPG College, Haldwani',
-  'Graphic Era, Haldwani',
-  'Haldwani Bus Stand',
-  'Kathgodam Station',
-];
+import { CAMPUS_CONFIG } from '../../config/campusConfig';
 
 export const QuickRideSearchCard: React.FC = () => {
   const { setActiveTab, addToast } = useBuggyRide();
@@ -63,12 +56,12 @@ export const QuickRideSearchCard: React.FC = () => {
 
   return (
     <form onSubmit={findRides} className="hero-stagger space-y-4 rounded-2xl border border-white/15 bg-[#111827]/90 p-4 shadow-xl backdrop-blur-xl sm:p-5">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="relative grid gap-3 sm:grid-cols-2">
         <div className="relative min-w-0 text-left">
           <span className="mb-1.5 block font-mono text-[9px] font-bold tracking-[.16em] text-amber-300">FROM</span>
           <span className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2">
             <MapPin className="h-4 w-4 shrink-0 text-emerald-300" />
-            <input value={from} onChange={event => setFrom(event.target.value)} placeholder="Pickup point" className="min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-slate-400" />
+            <input list="quick-ride-stops" value={from} onChange={event => setFrom(event.target.value)} placeholder="Pickup point" className="min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-slate-400" />
           </span>
           {fromSuggestions.length > 0 && (
             <div className="absolute left-0 right-0 top-[62px] z-30 max-h-40 overflow-y-auto rounded-xl border border-white/15 bg-[#0F172A] p-1 shadow-xl">
@@ -91,11 +84,23 @@ export const QuickRideSearchCard: React.FC = () => {
             <LocateFixed className="h-3 w-3" /> Use live GPS
           </button>
         </div>
+        <button
+          type="button"
+          aria-label="Swap pickup and destination"
+          onClick={() => {
+            setFrom(to);
+            setTo(from);
+          }}
+          className="justify-self-end -mt-2 inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold text-emerald-300 transition hover:bg-white/10 sm:absolute sm:left-1/2 sm:top-1/2 sm:z-20 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:mt-0"
+        >
+          <ArrowLeftRight className="h-3 w-3" />
+          Swap
+        </button>
         <div className="relative min-w-0 text-left">
           <span className="mb-1.5 block font-mono text-[9px] font-bold tracking-[.16em] text-amber-300">TO</span>
           <span className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2">
             <MapPin className="h-4 w-4 shrink-0 text-rose-300" />
-            <input value={to} onChange={event => setTo(event.target.value)} placeholder="Destination" className="min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-slate-400" />
+            <input list="quick-ride-stops" value={to} onChange={event => setTo(event.target.value)} placeholder="Destination" className="min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-slate-400" />
           </span>
           {toSuggestions.length > 0 && (
             <div className="absolute left-0 right-0 top-[62px] z-30 max-h-40 overflow-y-auto rounded-xl border border-white/15 bg-[#0F172A] p-1 shadow-xl">
@@ -114,6 +119,9 @@ export const QuickRideSearchCard: React.FC = () => {
               ))}
             </div>
           )}
+          <datalist id="quick-ride-stops">
+            {CAMPUS_CONFIG.popularStops.map(stop => <option key={stop} value={stop} />)}
+          </datalist>
         </div>
       </div>
 
@@ -130,7 +138,7 @@ export const QuickRideSearchCard: React.FC = () => {
       <div className="space-y-2 text-left">
         <p className="font-mono text-[9px] font-bold tracking-[.16em] text-slate-400">POPULAR STOPS</p>
         <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1">
-          {POPULAR_STOPS.map(stop => (
+          {CAMPUS_CONFIG.popularStops.map(stop => (
             <button key={stop} type="button" onClick={() => (from ? setTo(stop) : setFrom(stop))} className="shrink-0 rounded-full border border-white/10 bg-white/5 px-2.5 py-1.5 text-[9px] font-semibold text-slate-200 transition hover:border-emerald-300/50 hover:bg-emerald-300/10">
               {stop}
             </button>
@@ -142,6 +150,7 @@ export const QuickRideSearchCard: React.FC = () => {
         {[
           { id: 'All', label: 'All rides' },
           { id: 'bike', label: '2-Wheeler' },
+          { id: 'buggy', label: 'E-Buggy / Auto' },
           { id: '4-wheeler', label: '4-Wheeler' },
         ].map(option => (
           <button key={option.id} type="button" aria-pressed={vehicle === option.id} onClick={() => setVehicle(option.id)} className={`rounded-full border px-3 py-1.5 text-[10px] font-bold transition ${vehicle === option.id ? 'border-amber-300 bg-amber-300 text-slate-950' : 'border-white/15 bg-white/5 text-slate-300 hover:bg-white/10'}`}>

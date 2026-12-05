@@ -9,7 +9,7 @@ import { DemoControlsDrawer } from './components/DemoControlsDrawer';
 import { PageSkeleton } from './components/PageSkeleton';
 import { LegalSupportModal, type LegalModalType } from './components/LegalSupportModals';
 import { isDemoModeEnabled } from './utils/demoMode';
-import { Download, WifiOff, X } from 'lucide-react';
+import { Download, ShieldCheck, Sparkles, WifiOff, X } from 'lucide-react';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -84,7 +84,6 @@ export const AppContent: React.FC = () => {
   const sessionCounted = useRef(false);
   const touchStartY = useRef<number | null>(null);
 
-  // Campus Preloader (shows once per session, or on Replay Intro)
   const [showLoading, setShowLoading] = useState<boolean>(() => {
     try {
       return !window.sessionStorage.getItem('buggyride_intro_seen');
@@ -172,15 +171,15 @@ export const AppContent: React.FC = () => {
 
   return (
     <>
-      {/* 1. Interactive Campus Preloader */}
       {showLoading && <BuggyPreloader onComplete={handleLoadingComplete} />}
 
+      {/* Offline & PWA Install Floating Cards */}
       <div
-        className="pointer-events-none fixed inset-x-3 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-[70] flex flex-col gap-2 sm:inset-x-auto sm:right-6 sm:w-96 xl:bottom-6"
+        className="pointer-events-none fixed inset-x-3 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-[70] flex flex-col gap-2 sm:inset-x-auto sm:right-6 sm:w-96 lg:bottom-6"
         aria-live="polite"
       >
         {!isOnline && (
-          <div className="animate-banner-enter pointer-events-auto flex items-center gap-3 rounded-2xl border border-amber-400/30 bg-[#111827]/95 px-4 py-3 text-white shadow-2xl backdrop-blur-xl">
+          <div className="animate-banner-enter pointer-events-auto flex items-center gap-3 rounded-2xl border border-amber-400/30 bg-[#0B1120]/95 px-4 py-3 text-white shadow-2xl backdrop-blur-xl">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-400/15 text-amber-300">
               <WifiOff className="h-4 w-4" />
             </span>
@@ -194,7 +193,7 @@ export const AppContent: React.FC = () => {
         )}
         {sessionCount >= 2 && !installBannerDismissed && !isInstalled && (
           <div
-            className="animate-banner-enter pointer-events-auto flex items-center gap-3 rounded-2xl border border-emerald-400/30 bg-[#111827]/95 px-4 py-3 text-white shadow-2xl backdrop-blur-xl"
+            className="animate-banner-enter pointer-events-auto flex items-center gap-3 rounded-2xl border border-emerald-400/30 bg-[#0B1120]/95 px-4 py-3 text-white shadow-2xl backdrop-blur-xl"
             onTouchStart={(event) => {
               touchStartY.current = event.touches[0]?.clientY ?? null;
             }}
@@ -221,7 +220,7 @@ export const AppContent: React.FC = () => {
             <button
               type="button"
               onClick={handleInstall}
-              className="shrink-0 rounded-lg bg-emerald-500 px-3 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400"
+              className="btn-shimmer shrink-0 cursor-pointer rounded-lg bg-emerald-500 px-3 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400"
             >
               {installPrompt ? 'Install' : 'Got it'}
             </button>
@@ -229,7 +228,7 @@ export const AppContent: React.FC = () => {
               type="button"
               onClick={dismissInstallBanner}
               aria-label="Dismiss install prompt"
-              className="shrink-0 rounded-lg p-1 text-slate-400 transition hover:bg-white/10 hover:text-white"
+              className="shrink-0 cursor-pointer rounded-lg p-1 text-slate-400 transition hover:bg-white/10 hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
@@ -237,7 +236,7 @@ export const AppContent: React.FC = () => {
         )}
       </div>
 
-      {/* 2. Animated Theme Mesh & Floating Ambient Orbs */}
+      {/* Ambient Atmospheric Mesh Background */}
       <div className="bg-dot-matrix theme-animated-aura pointer-events-none fixed inset-0 -z-10 overflow-hidden">
         <div
           className="animate-orbit-1 pointer-events-none fixed left-[12%] top-[10%] -z-10 h-[420px] w-[420px] rounded-full blur-[85px] transition-colors duration-500"
@@ -253,7 +252,6 @@ export const AppContent: React.FC = () => {
         />
       </div>
 
-      {/* Full-viewport AuthPage if selected */}
       {activeTab === 'auth' ? (
         <>
           <Suspense fallback={<PageSkeleton />}>
@@ -266,11 +264,11 @@ export const AppContent: React.FC = () => {
           {demoEnabled && <DemoControlsDrawer />}
         </>
       ) : (
-        <div className="theme-surface-transition flex min-h-screen w-full flex-col overflow-x-clip bg-[#FAF7F0]/80 text-[#111827] dark:bg-[#090D16]/85 dark:text-[#F8FAFC]">
+        <div className="theme-surface-transition flex min-h-screen w-full flex-col overflow-x-clip bg-[#FAF7F0]/85 text-[#111827] dark:bg-[#090D16]/90 dark:text-[#F8FAFC]">
           <ScrollProgress />
           <Navbar />
 
-          <main className="mx-auto w-full max-w-[1440px] flex-1 px-3.5 pb-24 pt-5 sm:px-6 sm:pt-8 lg:pb-10">
+          <main className="mx-auto w-full max-w-[1440px] flex-1 px-3.5 pb-24 pt-5 sm:px-6 sm:pt-8 lg:pb-12">
             <Suspense fallback={<PageSkeleton />}>
               {isHydrating ? (
                 <PageSkeleton />
@@ -293,11 +291,13 @@ export const AppContent: React.FC = () => {
           {demoEnabled && <DemoControlsDrawer />}
           <LegalSupportModal type={legalModal} onClose={() => setLegalModal(null)} />
 
-          <footer className="mt-auto border-t border-[#E2E8F0] bg-white/80 py-6 backdrop-blur-md dark:border-[#1F2937] dark:bg-[#111827]/80">
-            <div className="mx-auto flex max-w-[1440px] flex-col items-center justify-between gap-3 px-4 text-xs text-gray-500 dark:text-gray-400 sm:flex-row sm:px-6">
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                  🏍️ BuggyRide v1.0.0
+          {/* Editorial Colophon Footer */}
+          <footer className="mt-auto border-t border-slate-200/80 bg-white/80 py-7 backdrop-blur-xl dark:border-white/10 dark:bg-[#0B1120]/90">
+            <div className="mx-auto flex max-w-[1440px] flex-col items-center justify-between gap-4 px-4 text-xs text-slate-500 dark:text-slate-400 sm:flex-row sm:px-6">
+              <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+                <span className="inline-flex items-center gap-1.5 font-display font-extrabold text-[#0F172A] dark:text-[#F8FAFC]">
+                  <Sparkles className="h-3.5 w-3.5 text-emerald-500" />
+                  BuggyRide v1.0.0
                 </span>
                 <span>•</span>
                 <span>Amrapali University, Haldwani</span>
@@ -306,7 +306,7 @@ export const AppContent: React.FC = () => {
                   onClick={() =>
                     window.dispatchEvent(new CustomEvent('buggyride:replay-intro'))
                   }
-                  className="ml-1 cursor-pointer font-semibold text-emerald-700 hover:text-emerald-600 dark:text-emerald-400"
+                  className="ml-1 cursor-pointer rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-700 transition-colors hover:bg-emerald-500/20 dark:text-emerald-300"
                 >
                   Replay Intro
                 </button>
@@ -316,7 +316,7 @@ export const AppContent: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setLegalModal('terms')}
-                  className="cursor-pointer hover:text-emerald-600"
+                  className="cursor-pointer transition-colors hover:text-emerald-600 dark:hover:text-emerald-400"
                 >
                   Terms of Service
                 </button>
@@ -324,7 +324,7 @@ export const AppContent: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setLegalModal('privacy')}
-                  className="cursor-pointer hover:text-emerald-600"
+                  className="cursor-pointer transition-colors hover:text-emerald-600 dark:hover:text-emerald-400"
                 >
                   Privacy Policy
                 </button>
@@ -332,7 +332,7 @@ export const AppContent: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setLegalModal('refund')}
-                  className="cursor-pointer hover:text-emerald-600"
+                  className="cursor-pointer transition-colors hover:text-emerald-600 dark:hover:text-emerald-400"
                 >
                   Cancellation &amp; Refund
                 </button>
@@ -340,13 +340,14 @@ export const AppContent: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setLegalModal('support')}
-                  className="cursor-pointer font-bold text-emerald-600 hover:underline dark:text-emerald-400"
+                  className="inline-flex cursor-pointer items-center gap-1 font-bold text-emerald-600 hover:underline dark:text-emerald-400"
                 >
+                  <ShieldCheck className="h-3.5 w-3.5" />
                   24/7 Safety Support
                 </button>
               </div>
 
-              <div className="flex items-center gap-3 text-[11px]">
+              <div className="flex items-center gap-2.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                 <span>OSM</span>
                 <span>•</span>
                 <span>Supabase</span>

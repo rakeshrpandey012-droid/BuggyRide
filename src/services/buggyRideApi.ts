@@ -12,6 +12,7 @@ type RideRow = {
   driver_department: string | null;
   driver_avatar: string | null;
   driver_phone: string | null;
+  driver_upi: string | null;
   origin: string;
   destination: string;
   departure_time: string;
@@ -73,6 +74,7 @@ type GateAuditLogRow = {
 type BookingResult = {
   booking_id: string;
   pickup_otp: string;
+  fuel_share: number;
   seats_available: number;
   spare_helmets: number;
 };
@@ -85,6 +87,13 @@ type BookingRow = {
   needs_helmet: boolean;
   pickup_otp: string;
   fuel_share: number;
+  booking_code: string | null;
+  payment_method: ActiveBooking['paymentMethod'];
+  payment_status: ActiveBooking['paymentStatus'];
+  utr_reference: string | null;
+  razorpay_order_id: string | null;
+  razorpay_payment_id: string | null;
+  booking_status: ActiveBooking['bookingStatus'];
   created_at: string;
 };
 
@@ -155,6 +164,7 @@ const toRide = (row: RideRow): Ride => ({
   driverAvatar: row.driver_avatar || '',
   driverDept: row.driver_department || '',
   driverPhone: row.driver_phone || '',
+  driverUpi: row.driver_upi || undefined,
   rating: Number(row.rating),
   vehicleType: row.vehicle_type,
   vehicleModel: row.vehicle_model || row.vehicle_type,
@@ -170,6 +180,31 @@ const toRide = (row: RideRow): Ride => ({
   isCovered: row.is_covered,
   isExamPunctual: row.is_exam_punctual,
   notes: row.notes || undefined,
+});
+
+const toActiveBooking = (row: BookingRow, ride: Ride): ActiveBooking => ({
+  bookingId: row.id,
+  bookingCode: row.booking_code || undefined,
+  rideId: row.ride_id,
+  driverName: ride.driverName,
+  driverDept: ride.driverDept,
+  driverUpi: ride.driverUpi,
+  vehicleModel: ride.vehicleModel,
+  vehiclePlate: ride.vehiclePlate,
+  from: ride.from,
+  to: ride.to,
+  startOtp: row.pickup_otp,
+  seatsBooked: 1,
+  needsHelmet: row.needs_helmet,
+  priceTotal: Number(row.fuel_share),
+  paymentMethod: row.payment_method,
+  paymentStatus: row.payment_status,
+  utrReference: row.utr_reference || undefined,
+  razorpayOrderId: row.razorpay_order_id || undefined,
+  razorpayPaymentId: row.razorpay_payment_id || undefined,
+  bookingStatus: row.booking_status,
+  status: 'confirmed',
+  bookedAt: new Date(row.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
 });
 
 const toGatePass = (row: GatePassRow): GatePass => ({
@@ -302,6 +337,7 @@ export const buggyRideApi = {
       driver_department: user.department,
       driver_avatar: user.avatar,
       driver_phone: user.phone,
+      driver_upi: user.upiId || null,
       origin: ride.from,
       destination: ride.to,
       departure_time: ride.departureTime,
@@ -354,7 +390,19 @@ export const buggyRideApi = {
         throw new Error(error.message);
       }
       if (!data) return null;
-      return data as BookingResult;
+      const booking = data as Partial<BookingResult>;
+      if (
+        typeof booking.booking_id !== 'string' ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(booking.booking_id) ||
+        typeof booking.pickup_otp !== 'string' ||
+        !/^\d{4}$/.test(booking.pickup_otp) ||
+        typeof booking.fuel_share !== 'number' ||
+        !Number.isFinite(booking.fuel_share) ||
+        booking.fuel_share < 0
+      ) {
+        throw new Error('Booking service returned an invalid reservation record.');
+      }
+      return booking as BookingResult;
     } catch (error) {
       logCloudError('book ride', error);
       if (isOffline(error)) return null;
@@ -371,7 +419,7 @@ export const buggyRideApi = {
         if (!auth.user) return { data: null, error: null };
         const { data: booking, error } = await supabase!
           .from('ride_bookings')
-          .select('id, ride_id, passenger_name, passenger_roll, needs_helmet, pickup_otp, fuel_share, created_at')
+          .select('id, ride_id, passenger_name, passenger_roll, needs_helmet, pickup_otp, fuel_share, booking_code, payment_method, payment_status, utr_reference, razorpay_order_id, razorpay_payment_id, booking_status, created_at')
           .eq('passenger_id', auth.user.id)
           .eq('status', 'CONFIRMED')
           .is('completed_at', null)
@@ -384,28 +432,48 @@ export const buggyRideApi = {
         if (!ride) return { data: null, error: null };
         const rideData = toRide(ride as RideRow);
         const row = booking as BookingRow;
-        return {
-          data: {
-            bookingId: row.id,
-            rideId: row.ride_id,
-            driverName: rideData.driverName,
-            driverDept: rideData.driverDept,
-            vehicleModel: rideData.vehicleModel,
-            vehiclePlate: rideData.vehiclePlate,
-            from: rideData.from,
-            to: rideData.to,
-            startOtp: row.pickup_otp,
-            seatsBooked: 1,
-            needsHelmet: row.needs_helmet,
-            priceTotal: Number(row.fuel_share),
-            status: 'confirmed',
-            bookedAt: new Date(row.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          },
-          error: null,
-        };
+        return { data: toActiveBooking(row, rideData), error: null };
       },
       () => localRead<ActiveBooking | null>('buggyride_active_booking', null),
       true,
+    );
+  },
+
+  async fetchCompletedBookings(): Promise<ActiveBooking[]> {
+    return runCloud(
+      'fetch completed bookings',
+      async () => {
+        const { data: auth, error: authError } = await supabase!.auth.getUser();
+        if (authError) return { data: null, error: authError };
+        if (!auth.user) return { data: [], error: null };
+
+        const { data, error } = await supabase!
+          .from('ride_bookings')
+          .select('id, ride_id, passenger_name, passenger_roll, needs_helmet, pickup_otp, fuel_share, booking_code, payment_method, payment_status, utr_reference, razorpay_order_id, razorpay_payment_id, booking_status, created_at')
+          .eq('passenger_id', auth.user.id)
+          .eq('status', 'CONFIRMED')
+          .not('completed_at', 'is', null)
+          .order('completed_at', { ascending: false })
+          .limit(20);
+        if (error) return { data: null, error };
+
+        const bookings: (ActiveBooking | null)[] = await Promise.all(
+          (data || []).map(async (item) => {
+            const row = item as BookingRow;
+            const { data: ride, error: rideError } = await supabase!
+              .from('rides')
+              .select('*')
+              .eq('id', row.ride_id)
+              .maybeSingle();
+            if (rideError) throw new Error(rideError.message);
+            return ride
+              ? { ...toActiveBooking(row, toRide(ride as RideRow)), status: 'completed' as const }
+              : null;
+          })
+        );
+        return { data: bookings.filter((booking): booking is ActiveBooking => booking !== null), error: null };
+      },
+      () => localRead<ActiveBooking[]>('buggyride_completed_bookings', []),
     );
   },
 
