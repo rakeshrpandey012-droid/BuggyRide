@@ -1,5 +1,5 @@
 // Lightweight, dependency-free Google Maps JavaScript API loader
-// Falls back cleanly to Leaflet + OpenStreetMap/Carto when VITE_GOOGLE_MAPS_API_KEY is unset or fails auth.
+// Falls back cleanly to Leaflet + OpenStreetMap when VITE_GOOGLE_MAPS_API_KEY is unset or fails auth.
 
 export const GOOGLE_MAPS_API_KEY =
   (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined)?.trim() || '';
@@ -63,19 +63,38 @@ export function loadGoogleMapsApi(): Promise<boolean> {
   }
 
   loadPromise = new Promise<boolean>((resolve) => {
+    let settled = false;
+    const finish = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      resolve(ok);
+    };
+
     const prevAuthFailure = gWin.gm_authFailure;
     gWin.gm_authFailure = () => {
       authFailed = true;
+      loadPromise = null;
       if (typeof prevAuthFailure === 'function') prevAuthFailure();
-      resolve(false);
+      finish(false);
     };
 
     const existing = document.querySelector<HTMLScriptElement>(
       'script[data-buggyride-gmaps="true"]'
     );
     if (existing) {
-      existing.addEventListener('load', () => resolve(Boolean(gWin.google?.maps?.Map)));
-      existing.addEventListener('error', () => resolve(false));
+      existing.addEventListener(
+        'load',
+        () => window.setTimeout(() => finish(Boolean(gWin.google?.maps?.Map) && !authFailed), 150),
+        { once: true }
+      );
+      existing.addEventListener(
+        'error',
+        () => {
+          loadPromise = null;
+          finish(false);
+        },
+        { once: true }
+      );
       return;
     }
 
@@ -88,16 +107,20 @@ export function loadGoogleMapsApi(): Promise<boolean> {
     script.dataset.buggyrideGmaps = 'true';
 
     const timeoutId = window.setTimeout(() => {
-      resolve(Boolean(gWin.google?.maps?.Map) && !authFailed);
+      finish(Boolean(gWin.google?.maps?.Map) && !authFailed);
     }, 8000);
 
     script.onload = () => {
       window.clearTimeout(timeoutId);
-      resolve(Boolean(gWin.google?.maps?.Map) && !authFailed);
+      // Give gm_authFailure a brief tick to fire if billing/key is invalid
+      window.setTimeout(() => {
+        finish(Boolean(gWin.google?.maps?.Map) && !authFailed);
+      }, 150);
     };
     script.onerror = () => {
       window.clearTimeout(timeoutId);
-      resolve(false);
+      loadPromise = null;
+      finish(false);
     };
 
     document.head.appendChild(script);

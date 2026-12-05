@@ -39,7 +39,7 @@ export async function fetchOsrmRoute(
 
     return {
       coords: rawCoords.map(([lng, lat]) => [lat, lng]),
-      distanceKm: Number((((route.distance ?? 0) / 1000)).toFixed(1)),
+      distanceKm: Number(((route.distance ?? 0) / 1000).toFixed(1)),
       durationMin: Math.max(1, Math.round((route.duration ?? 0) / 60)),
     };
   } catch {

@@ -84,20 +84,18 @@ const HALDWANI_WAYPOINTS = [
   },
 ];
 
-const SAFE_LIGHT_TILE = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-const SAFE_DARK_TILE = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
-const OSM_FALLBACK_TILE = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+// Keyless watermark-free tile templates (avoids CARTO "API KEY REQUIRED" tiles)
+const OSM_STANDARD_TILE = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const OSM_HOT_FALLBACK_TILE = 'https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png';
 
 function sanitizeTileUrl(envUrl: string | undefined, fallback: string): string {
   const trimmed = envUrl?.trim();
   if (!trimmed) return fallback;
-  const isCartoTemplate =
-    /^https:\/\/\{s\}\.basemaps\.cartocdn\.com\/rastertiles\/(?:voyager|dark_all)\/\{z\}\/\{x\}\/\{y\}\{r\}\.png$/i.test(
+  const isSafeTemplate =
+    /^https:\/\/(?:tile\.openstreetmap\.org|\{s\}\.tile\.openstreetmap\.fr\/hot)\/\{z\}\/\{x\}\/\{y\}\.png$/i.test(
       trimmed
     );
-  const isOsmTemplate =
-    /^https:\/\/tile\.openstreetmap\.org\/\{z\}\/\{x\}\/\{y\}\.png$/i.test(trimmed);
-  return isCartoTemplate || isOsmTemplate ? trimmed : fallback;
+  return isSafeTemplate ? trimmed : fallback;
 }
 
 function interpolateRoutePoint(progressPercent: number): [number, number] {
@@ -151,7 +149,7 @@ export const HaldwaniCampusMap: React.FC<HaldwaniCampusMapProps> = ({
   const [mapEngine, setMapEngine] = useState<'leaflet' | 'google'>('leaflet');
   const [showTraffic, setShowTraffic] = useState(false);
   const [mapType, setMapType] = useState<'roadmap' | 'hybrid'>('roadmap');
-  const [tileProviderLabel, setTileProviderLabel] = useState<string>('CARTO + OSM');
+  const [tileProviderLabel, setTileProviderLabel] = useState<string>('OpenStreetMap');
   const [mapViewMode, setMapViewMode] = useState<'campus' | 'city'>(initialMode);
   const [isSimulating, setIsSimulating] = useState(false);
   const [simProgress, setSimProgress] = useState(0);
@@ -168,14 +166,24 @@ export const HaldwaniCampusMap: React.FC<HaldwaniCampusMapProps> = ({
 
   // 0. Probe Google Maps availability if configured
   useEffect(() => {
-    if (!isGoogleMapsConfigured) return;
+    if (!isGoogleMapsConfigured) {
+      setMapEngine('leaflet');
+      setTileProviderLabel('OpenStreetMap');
+      return;
+    }
+
     let mounted = true;
     void loadGoogleMapsApi().then((ready) => {
-      if (mounted && ready) {
+      if (!mounted) return;
+      if (ready) {
         setMapEngine('google');
         setTileProviderLabel('Google Maps Live');
+      } else {
+        setMapEngine('leaflet');
+        setTileProviderLabel('OpenStreetMap');
       }
     });
+
     return () => {
       mounted = false;
     };
@@ -185,7 +193,11 @@ export const HaldwaniCampusMap: React.FC<HaldwaniCampusMapProps> = ({
   useEffect(() => {
     if (mapEngine !== 'google' || !gmapsContainerRef.current) return;
     const gMaps = (window as GoogleMapsWindow).google?.maps;
-    if (!gMaps?.Map) return;
+    if (!gMaps?.Map) {
+      setMapEngine('leaflet');
+      setTileProviderLabel('OpenStreetMap');
+      return;
+    }
 
     const isDark = document.documentElement.classList.contains('dark');
     const center =
@@ -313,21 +325,14 @@ export const HaldwaniCampusMap: React.FC<HaldwaniCampusMapProps> = ({
     });
   }, [mapEngine, showTraffic, mapType]);
 
-  // 1C. Initialize Leaflet Fallback Map (Watermark-Free Carto + OSM)
+  // 1C. Initialize Leaflet Fallback Map (Watermark-Free OpenStreetMap)
   useEffect(() => {
     if (mapEngine !== 'leaflet' || !mapContainerRef.current) return;
 
-    const lightTileUrl = sanitizeTileUrl(
+    const primaryTileUrl = sanitizeTileUrl(
       import.meta.env.VITE_MAP_TILE_LIGHT as string | undefined,
-      SAFE_LIGHT_TILE
+      OSM_STANDARD_TILE
     );
-    const darkTileUrl = sanitizeTileUrl(
-      import.meta.env.VITE_MAP_TILE_DARK as string | undefined,
-      SAFE_DARK_TILE
-    );
-
-    const getTileUrl = () =>
-      document.documentElement.classList.contains('dark') ? darkTileUrl : lightTileUrl;
 
     if (!mapInstanceRef.current) {
       const map = L.map(mapContainerRef.current, {
@@ -340,18 +345,17 @@ export const HaldwaniCampusMap: React.FC<HaldwaniCampusMapProps> = ({
       L.control.zoom({ position: 'bottomright' }).addTo(map);
       map.attributionControl.setPrefix(false);
 
-      let switchedToOsm = false;
-      const tileLayer = L.tileLayer(getTileUrl(), {
+      let switchedToFallback = false;
+      const tileLayer = L.tileLayer(primaryTileUrl, {
         maxZoom: 19,
-        subdomains: 'abcd',
-        attribution: '&copy; OpenStreetMap &copy; CARTO',
+        attribution: '&copy; OpenStreetMap contributors',
       }).addTo(map);
 
       tileLayer.on('tileerror', () => {
-        if (!switchedToOsm) {
-          switchedToOsm = true;
-          setTileProviderLabel('OpenStreetMap');
-          tileLayer.setUrl(OSM_FALLBACK_TILE);
+        if (!switchedToFallback) {
+          switchedToFallback = true;
+          setTileProviderLabel('OSM HOT');
+          tileLayer.setUrl(OSM_HOT_FALLBACK_TILE);
         }
       });
 
@@ -359,20 +363,12 @@ export const HaldwaniCampusMap: React.FC<HaldwaniCampusMapProps> = ({
       mapInstanceRef.current = map;
     }
 
-    const observer = new MutationObserver(() => {
-      tileLayerRef.current?.setUrl(getTileUrl());
-    });
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['class'],
-    });
-
     return () => {
-      observer.disconnect();
       if (mapInstanceRef.current) {
         mapInstanceRef.current.remove();
         mapInstanceRef.current = null;
       }
+      tileLayerRef.current = null;
       userGpsMarkerRef.current = null;
       animatedMarkerRef.current = null;
       routePolylineRef.current = null;
@@ -525,7 +521,7 @@ export const HaldwaniCampusMap: React.FC<HaldwaniCampusMapProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapViewMode, mapEngine]);
 
-  // 3. Smooth Ride Simulation along Haldwani Coordinates (pure state transition + marker sync)
+  // 3. Smooth Ride Simulation along Haldwani Coordinates
   useEffect(() => {
     if (!isSimulating || mapViewMode !== 'city') return;
 
