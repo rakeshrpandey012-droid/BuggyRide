@@ -56,7 +56,7 @@ export const QuickRideSearchCard: React.FC = () => {
 
   return (
     <form onSubmit={findRides} className="hero-stagger space-y-4 rounded-2xl border border-white/15 bg-[#111827]/90 p-4 shadow-xl backdrop-blur-xl sm:p-5">
-      <div className="relative grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         <div className="relative min-w-0 text-left">
           <span className="mb-1.5 block font-mono text-[9px] font-bold tracking-[.16em] text-amber-300">FROM</span>
           <span className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2">
@@ -91,7 +91,7 @@ export const QuickRideSearchCard: React.FC = () => {
             setFrom(to);
             setTo(from);
           }}
-          className="justify-self-end -mt-2 inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold text-emerald-300 transition hover:bg-white/10 sm:absolute sm:left-1/2 sm:top-1/2 sm:z-20 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:mt-0"
+          className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold text-emerald-300 transition hover:bg-white/10 sm:justify-self-center"
         >
           <ArrowLeftRight className="h-3 w-3" />
           Swap
@@ -137,7 +137,7 @@ export const QuickRideSearchCard: React.FC = () => {
 
       <div className="space-y-2 text-left">
         <p className="font-mono text-[9px] font-bold tracking-[.16em] text-slate-400">POPULAR STOPS</p>
-        <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1">
+        <div className="flex flex-wrap gap-1.5">
           {CAMPUS_CONFIG.popularStops.map(stop => (
             <button key={stop} type="button" onClick={() => (from ? setTo(stop) : setFrom(stop))} className="shrink-0 rounded-full border border-white/10 bg-white/5 px-2.5 py-1.5 text-[9px] font-semibold text-slate-200 transition hover:border-emerald-300/50 hover:bg-emerald-300/10">
               {stop}

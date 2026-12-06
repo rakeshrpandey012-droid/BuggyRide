@@ -68,7 +68,7 @@ export const Tilt3DCard: React.FC<Tilt3DCardProps> = ({ children, className = ''
         className="pointer-events-none absolute inset-0 rounded-[inherit] transition-opacity duration-300 z-20"
         style={{
           opacity: tilt.hovered ? 1 : 0,
-          background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.14) 0%, transparent 55%)`,
+          background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.16) 0%, rgba(16,185,129,0.1) 28%, transparent 60%)`,
         }}
       />
       <div style={{ transform: 'translateZ(10px)' }}>{children}</div>

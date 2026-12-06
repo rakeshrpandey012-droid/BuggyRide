@@ -1126,6 +1126,57 @@ section[id] {
   scrollbar-width: none;
 }
 
+/* MotionSites.ai-inspired editorial serif, telemetry & zero-seam 3D stage utilities */
+.font-editorial-serif {
+  font-family: 'Newsreader', Georgia, serif;
+  font-optical-sizing: auto;
+}
+
+.tabular-telemetry {
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.mask-stage-radial {
+  -webkit-mask-image: radial-gradient(closest-side, #000 74%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 74%, transparent 100%);
+}
+
+.mask-stage-edges {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 12%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 12%, #000 88%, transparent 100%);
+}
+
+.stage-watermark {
+  font-family: 'Space Grotesk', sans-serif;
+  letter-spacing: -0.05em;
+  line-height: 0.85;
+  user-select: none;
+  pointer-events: none;
+}
+
+.holographic-strip {
+  background: linear-gradient(
+    110deg,
+    rgba(16, 185, 129, 0.14) 0%,
+    rgba(245, 158, 11, 0.24) 35%,
+    rgba(255, 255, 255, 0.45) 50%,
+    rgba(16, 185, 129, 0.18) 68%,
+    rgba(16, 185, 129, 0.1) 100%
+  );
+  background-size: 220% 100%;
+  animation: holoSweep 4.5s ease-in-out infinite;
+}
+
+@keyframes holoSweep {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
 @media (max-width: 639px) {
   html {
     scrollbar-gutter: auto;

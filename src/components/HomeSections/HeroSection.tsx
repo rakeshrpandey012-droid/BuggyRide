@@ -1,8 +1,9 @@
 import React, { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowDown, Clock, MapPin, Navigation, QrCode, Sparkles } from 'lucide-react';
+import { ArrowDown, Clock, Navigation, QrCode, Sparkles } from 'lucide-react';
 import { useBuggyRide } from '../../context/useBuggyRide';
+import { ThreeDBuggyStage } from '../ThreeDBuggyStage';
 import { QuickRideSearchCard } from './QuickRideSearchCard';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -76,30 +77,51 @@ export const HeroSection: React.FC = () => {
   return (
     <section
       ref={sectionRef}
-      className="hero-section story-panel relative flex min-h-[620px] flex-col justify-between overflow-hidden rounded-[2rem] border border-emerald-500/20 bg-[#0A0F1E] p-6 text-white shadow-[0_25px_70px_rgba(0,0,0,0.55)] sm:p-10 lg:p-14"
+      className="hero-section story-panel relative flex min-h-[640px] flex-col justify-between overflow-hidden rounded-[2rem] border border-emerald-500/20 border-t-white/15 bg-[#090D16] p-6 text-white shadow-[0_25px_70px_rgba(0,0,0,0.65)] sm:p-10 lg:p-14"
     >
-      <div className="bg-hero-dot-grid pointer-events-none absolute inset-0" />
-      <div className="pointer-events-none absolute -right-28 -top-28 h-96 w-96 rounded-full bg-emerald-500/20 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-28 -left-28 h-96 w-96 rounded-full bg-indigo-500/15 blur-3xl" />
+      <div className="bg-hero-dot-grid pointer-events-none absolute inset-0 opacity-75" />
+      {/* Bounded volumetric emerald studio spotlight behind the 3D stage */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute right-[8%] top-1/2 h-[380px] w-[380px] -translate-y-1/2 rounded-full bg-emerald-500/18 blur-[90px]"
+      />
+      {/* MotionSites Z-Depth Background Watermark */}
+      <div
+        aria-hidden="true"
+        className="stage-watermark pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-[clamp(4.5rem,14vw,11rem)] font-bold uppercase text-white/[0.035]"
+      >
+        AMRAPALI · 01
+      </div>
 
       <div className="relative z-10 my-auto grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
-        <div className="space-y-6 lg:col-span-7">
-          <div className="hero-stagger inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3.5 py-1.5 text-xs font-semibold text-emerald-300 backdrop-blur-md">
-            <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
-            <span>00 — THE MORNING COMMUTE</span>
+        <div className="space-y-6 lg:col-span-6">
+          <div className="hero-stagger flex flex-wrap items-center gap-2.5">
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3.5 py-1.5 text-xs font-semibold text-emerald-300 backdrop-blur-md">
+              <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
+              <span className="tabular-telemetry text-[11px] tracking-[0.12em]">00 — THE MORNING COMMUTE</span>
+            </div>
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 backdrop-blur-md">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+              <span className="tabular-telemetry text-[10px] font-semibold tracking-[0.12em] text-emerald-200">
+                3 BUGGIES LIVE · ETA 2M 14S
+              </span>
+            </div>
           </div>
 
           <div className="space-y-1">
             <h1
-              className="hero-stagger text-4xl font-extrabold leading-[1.02] tracking-tight sm:text-5xl lg:text-6xl"
-              style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+              className="hero-stagger text-4xl font-bold leading-[0.98] tracking-[-0.03em] sm:text-5xl lg:text-6xl"
+              style={{ fontFamily: "'Space Grotesk', sans-serif" }}
             >
               <span className="block text-white">Going the same way?</span>
               <span className="block text-white">
-                Share the <span className="text-[#E11D48]">ride.</span>
+                Share the{' '}
+                <span className="font-editorial-serif font-medium italic text-emerald-300">
+                  ride.
+                </span>
               </span>
             </h1>
-            <p className="hero-stagger pt-1 font-display text-lg font-bold text-emerald-300 sm:text-xl">
+            <p className="hero-stagger pt-1.5 font-display text-lg font-bold text-emerald-300 sm:text-xl">
               सीट खाली है? साथ चलो।
             </p>
           </div>
@@ -127,88 +149,56 @@ export const HeroSection: React.FC = () => {
         </div>
 
         <div
-          className="relative flex items-center justify-center lg:col-span-5"
+          className="relative flex flex-col items-center justify-center lg:col-span-6"
           style={{ perspective: '1200px' }}
         >
           <button
             ref={passCardRef}
             type="button"
             onClick={() => setActiveTab('gate-pass')}
-            className="story-float-card absolute -left-2 top-2 z-20 hidden w-48 cursor-pointer flex-col gap-1 rounded-2xl border border-emerald-400/35 bg-[#111827]/90 p-3 text-left shadow-[0_16px_40px_rgba(16,185,129,0.3)] backdrop-blur-xl transition-transform hover:scale-105 sm:flex"
+            className="story-float-card absolute left-0 top-2 z-30 hidden w-48 cursor-pointer flex-col gap-1 rounded-2xl border border-emerald-400/35 border-t-white/20 bg-[#111827]/90 p-3 text-left shadow-[0_16px_40px_rgba(16,185,129,0.28)] backdrop-blur-xl transition-transform hover:scale-105 sm:flex"
           >
-            <div className="flex items-center justify-between font-mono text-[10px] font-bold text-amber-300">
+            <div className="flex items-center justify-between tabular-telemetry text-[10px] font-bold text-amber-300">
               <span>{activeGatePass?.id || 'GP-8492'}</span>
               <QrCode className="h-3.5 w-3.5 text-emerald-400" />
             </div>
-            <div className="font-mono text-lg font-extrabold text-white">
+            <div className="tabular-telemetry text-lg font-extrabold text-white">
               14:52 <span className="text-[10px] text-emerald-400">ACTIVE</span>
             </div>
             <div className="text-[10px] text-gray-300">Gate 1 &bull; 120m Fence ✓</div>
           </button>
 
+          {/* Zero-Seam Interactive 3D Buggy Showroom */}
+          <div className="w-full max-w-[460px]">
+            <ThreeDBuggyStage variant="hero" showHotspots />
+          </div>
+
+          {/* Floating Live Corridor Telemetry Strip */}
           <div
             ref={deviceRef}
-            style={{
-              transform: 'rotateY(-12deg) rotateX(5deg)',
-              transformStyle: 'preserve-3d',
-            }}
-            className="w-[270px] rounded-[28px] border border-white/20 bg-[#111827] p-3.5 shadow-[0_25px_60px_rgba(0,0,0,0.6),0_0_40px_rgba(16,185,129,0.2)] sm:w-[295px]"
+            className="mt-3 grid w-full max-w-[440px] grid-cols-3 gap-2 rounded-2xl border border-white/10 border-t-white/15 bg-[#111827]/80 p-2.5 backdrop-blur-xl shadow-[0_18px_40px_rgba(0,0,0,0.45)]"
           >
-            <div className="flex items-center justify-between px-2 pb-2 font-mono text-[10px] text-gray-400">
-              <span>LIVE HALDWANI</span>
-              <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 font-bold text-emerald-400">
-                GPS ON
-              </span>
-            </div>
-
-            <div className="relative flex h-36 flex-col justify-between overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 p-3">
-              <svg
-                className="absolute inset-0 h-full w-full"
-                viewBox="0 0 260 140"
-                fill="none"
+            {[
+              { stop: 'Lamachaur', eta: '5m', fare: '₹30' },
+              { stop: 'Kusumkhera', eta: '9m', fare: '₹40' },
+              { stop: 'Kathgodam', eta: '18m', fare: '₹60' },
+            ].map((item) => (
+              <button
+                key={item.stop}
+                type="button"
+                onClick={() => setActiveTab('find-rides')}
+                className="flex cursor-pointer flex-col items-start rounded-xl border border-white/5 bg-white/[0.04] px-2.5 py-2 text-left transition-colors hover:border-emerald-400/30 hover:bg-emerald-500/15"
               >
-                <path
-                  d="M25 110 Q 105 95, 145 65 T 235 28"
-                  stroke="#10B981"
-                  strokeWidth="3"
-                  strokeDasharray="6 4"
-                />
-                <circle cx="25" cy="110" r="5" fill="#10B981" />
-                <circle cx="235" cy="28" r="5" fill="#F59E0B" />
-                <circle r="4.5" fill="#F59E0B" stroke="#FFFFFF" strokeWidth="1.5">
-                  <animateMotion
-                    dur="3.6s"
-                    repeatCount="indefinite"
-                    path="M25 110 Q 105 95, 145 65 T 235 28"
-                  />
-                </circle>
-              </svg>
-              <span className="relative z-10 flex items-center gap-1 self-start rounded bg-[#090D16]/85 px-2 py-0.5 text-[10px] font-semibold">
-                <MapPin className="h-3 w-3 text-emerald-400" /> Amrapali Gate 1
-              </span>
-              <span className="relative z-10 flex items-center gap-1 self-end rounded bg-emerald-500/20 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
-                <Navigation className="h-2.5 w-2.5" /> Kathgodam
-              </span>
-            </div>
-
-            <div className="mt-2.5 space-y-1.5">
-              {[
-                { stop: 'Lamachaur • 5m', fare: '₹30' },
-                { stop: 'Kusumkhera • 9m', fare: '₹40' },
-                { stop: 'Kathgodam • 18m', fare: '₹60' },
-              ].map((item) => (
-                <div
-                  key={item.stop}
-                  onClick={() => setActiveTab('find-rides')}
-                  className="flex cursor-pointer items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] transition-colors hover:bg-emerald-500/15"
-                >
-                  <span className="font-semibold text-gray-200">{item.stop}</span>
-                  <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono font-bold text-emerald-400">
-                    {item.fare}
-                  </span>
+                <span className="flex items-center gap-1 text-[11px] font-semibold text-gray-200">
+                  <Navigation className="h-2.5 w-2.5 text-emerald-400" />
+                  {item.stop}
+                </span>
+                <div className="mt-1 flex w-full items-center justify-between tabular-telemetry text-[10px]">
+                  <span className="text-gray-400">{item.eta}</span>
+                  <span className="font-bold text-emerald-400">{item.fare}</span>
                 </div>
-              ))}
-            </div>
+              </button>
+            ))}
           </div>
         </div>
       </div>

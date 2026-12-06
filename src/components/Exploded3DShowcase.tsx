@@ -190,21 +190,24 @@ export const Exploded3DShowcase: React.FC = () => {
             })}
           </div>
 
-          <span className="mt-4 inline-flex items-center gap-1.5 font-mono text-[11px] text-gray-400">
+          <span className="mt-4 inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 tabular-telemetry text-[11px] text-emerald-700 dark:text-emerald-300">
             <Layers className="h-3.5 w-3.5 text-emerald-500" />
             {activeSpread
-              ? '3D Exploded Z-Axis Stack Active'
-              : 'Hover, scroll or tap stack to explode 3D layers'}
+              ? '3D Z-AXIS STACK EXPLODED · CLICK TO ASSEMBLE'
+              : 'HOVER, SCROLL OR TAP TO EXPLODE 3D LAYERS'}
           </span>
         </div>
 
         {/* Right: Studio Visual Gallery */}
         <div className="space-y-4 lg:col-span-5">
           <h3
-            className="font-display text-xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC] sm:text-2xl"
-            style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+            className="text-xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] sm:text-2xl"
+            style={{ fontFamily: "'Space Grotesk', sans-serif" }}
           >
-            Built for Real Campus Transit
+            Built for Real Campus{' '}
+            <span className="font-editorial-serif font-medium italic text-emerald-600 dark:text-emerald-400">
+              Transit.
+            </span>
           </h3>
           <p className="text-xs leading-relaxed text-gray-500 dark:text-gray-400 sm:text-sm">
             Every layer works together seamlessly—from instant student ride matching to real-time Guard Portal QR verification.
