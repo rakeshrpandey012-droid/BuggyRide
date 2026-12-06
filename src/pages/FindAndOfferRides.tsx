@@ -26,6 +26,8 @@ import {
   X,
 } from 'lucide-react';
 import { Tilt3DCard } from '../components/Tilt3DCard';
+import { VEHICLE_OPTIONS } from '../data/vehicleOptions';
+import { AnimatedVehicleIllustration } from '../components/AnimatedVehicleIllustration';
 import { BookingCheckoutModal } from '../components/BookingCheckoutModal';
 import { RideRatingModal } from '../components/RideRatingModal';
 
@@ -146,6 +148,7 @@ export const FindAndOfferRides: React.FC = () => {
     quickSearch?.vehicle === 'bike' ||
     quickSearch?.vehicle === 'buggy' ||
     quickSearch?.vehicle === 'car' ||
+    quickSearch?.vehicle === 'auto' ||
     quickSearch?.vehicle === '4-wheeler'
       ? quickSearch.vehicle
       : 'All'
@@ -242,7 +245,7 @@ export const FindAndOfferRides: React.FC = () => {
       if (
         selectedVehicleType !== 'All' &&
         (selectedVehicleType === '4-wheeler'
-          ? ride.vehicleType === 'bike'
+          ? ride.vehicleType !== 'car'
           : ride.vehicleType !== selectedVehicleType)
       ) {
         return false;
@@ -569,6 +572,7 @@ export const FindAndOfferRides: React.FC = () => {
                   { id: 'bike', label: 'Bike / Two-Wheeler' },
                   { id: '4-wheeler', label: 'All 4-Wheelers' },
                   { id: 'buggy', label: 'Campus E-Buggy' },
+                  { id: 'auto', label: 'Shared E-Auto' },
                   { id: 'car', label: 'Hatchback / Sedan' },
                 ].map((pill) => (
                   <button
@@ -726,6 +730,22 @@ export const FindAndOfferRides: React.FC = () => {
                           </span>
                           <span className="rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
                             +{detourKm.toFixed(1)} km detour
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="relative overflow-hidden rounded-xl border border-emerald-900/10 dark:border-emerald-300/10">
+                        <AnimatedVehicleIllustration
+                          type={ride.vehicleType}
+                          spareHelmet={ride.spareHelmetIncluded}
+                          className="h-[130px] sm:h-[150px]"
+                        />
+                        <div className="pointer-events-none absolute inset-x-2 bottom-2 flex items-center justify-between gap-2">
+                          <span className="max-w-[72%] truncate rounded-full border border-white/10 bg-slate-950/75 px-3 py-1.5 text-[10px] font-bold text-white backdrop-blur-md">
+                            {ride.vehicleModel}
+                          </span>
+                          <span className="rounded-full border border-emerald-300/25 bg-slate-950/75 px-2.5 py-1.5 font-mono text-[9px] font-bold text-emerald-200 backdrop-blur-md">
+                            {ride.availableSeats}/{ride.totalSeats} SEATS
                           </span>
                         </div>
                       </div>
@@ -1228,23 +1248,43 @@ export const FindAndOfferRides: React.FC = () => {
                   {CAMPUS_CONFIG.popularStops.map(stop => <option key={stop} value={stop} />)}
                 </datalist>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <div>
-                    <label className="mb-1 block font-semibold text-gray-700 dark:text-gray-300">
-                      Vehicle Type
-                    </label>
-                    <select
-                      value={newVehicleType}
-                      onChange={(e) =>
-                        setNewVehicleType(e.target.value as VehicleType)
-                      }
-                      className="w-full rounded-xl border border-gray-300 bg-gray-50 p-2.5 text-gray-900 focus:ring-2 focus:ring-emerald-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                <div
+                  role="group"
+                  aria-label="Choose a vehicle type"
+                  className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+                >
+                  {VEHICLE_OPTIONS.map((option) => (
+                    <button
+                      key={option.type}
+                      type="button"
+                      aria-pressed={newVehicleType === option.type}
+                      onClick={() => {
+                        setNewVehicleType(option.type);
+                        setNewVehicleModel(option.defaultModel);
+                        setNewSeats(option.seats);
+                      }}
+                      className={`cursor-pointer overflow-hidden rounded-xl border p-1.5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 ${
+                        newVehicleType === option.type
+                          ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-500/25 dark:bg-emerald-950/40'
+                          : 'border-gray-200 bg-gray-50 hover:border-emerald-300 dark:border-gray-700 dark:bg-gray-800/70'
+                      }`}
                     >
-                      <option value="bike">Bike / Scooter</option>
-                      <option value="car">Car / Sedan</option>
-                      <option value="buggy">Campus E-Buggy</option>
-                    </select>
-                  </div>
+                      <AnimatedVehicleIllustration
+                        type={option.type}
+                        spareHelmet={option.type === 'bike'}
+                        className="h-[74px] rounded-lg"
+                      />
+                      <span className="mt-1 block truncate px-1 text-[10px] font-extrabold text-gray-900 dark:text-white">
+                        {option.label}
+                      </span>
+                      <span className="block truncate px-1 pb-1 text-[9px] text-gray-500 dark:text-gray-400">
+                        {option.note}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 
                   <div>
                     <label className="mb-1 block font-semibold text-gray-700 dark:text-gray-300">

@@ -133,6 +133,28 @@ export const INITIAL_RIDES: Ride[] = [
     isExamPunctual: true,
     notes: 'Smooth, covered hatchback carpool along Kaladhungi Road.',
   },
+  {
+    id: 'RIDE-106',
+    driverName: 'Haldwani Green Mobility',
+    driverAvatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=120&q=80',
+    driverDept: 'Verified E-Mobility Partner',
+    driverPhone: '+91 98234 56789',
+    rating: 4.86,
+    vehicleType: 'auto',
+    vehicleModel: 'Electric Campus E-Auto',
+    vehiclePlate: 'UK-04-EA-01',
+    from: 'Amrapali University, Lamachaur',
+    to: 'Tikonia Chouraha (Central Haldwani)',
+    departureTime: '08:35 AM',
+    totalSeats: 3,
+    availableSeats: 2,
+    spareHelmetIncluded: false,
+    pricePerSeat: 24,
+    verified: true,
+    isCovered: true,
+    isExamPunctual: true,
+    notes: 'Shared electric three-wheeler along the Kaladhungi Road corridor.',
+  },
 ];
 
 export const INITIAL_GATE_PASSES: GatePass[] = [

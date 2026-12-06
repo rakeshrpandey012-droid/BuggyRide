@@ -1,3 +1,5 @@
+import type { VehicleType } from '../types';
+
 /**
  * Haversine Distance Formula implementation for precise campus geo-fencing.
  * Returns distance between two geographic coordinates in meters.
@@ -66,14 +68,21 @@ export function estimateHaldwaniDetourKm(from: string, _to: string): number {
 
 /**
  * Capped Fair Fuel-Cost Sharing guardrail (BuggyWala-inspired campus rule):
- * 2-Wheeler: Rs 4.5/km, 4-Wheeler: Rs 8.5/km, E-Buggy: Rs 2.5/km, split across riders + driver.
+ * Fuel-cost sharing rates are split across the riders and driver.
  */
 export function calculateFairFuelCapInr(
-  vehicleType: 'bike' | 'buggy' | 'car',
+  vehicleType: VehicleType,
   distanceKm = 8,
   seatsOffered = 1,
 ): number {
-  const ratePerKm = vehicleType === 'car' ? 8.5 : vehicleType === 'buggy' ? 2.5 : 4.5;
+  const ratePerKm =
+    vehicleType === 'car'
+      ? 8.5
+      : vehicleType === 'buggy'
+        ? 2.5
+        : vehicleType === 'auto'
+          ? 5.5
+          : 4.5;
   const totalPoolCost = distanceKm * ratePerKm;
   const splitCount = Math.max(2, seatsOffered + 1);
   return Math.max(15, Math.ceil(totalPoolCost / splitCount));

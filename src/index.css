@@ -1177,6 +1177,139 @@ section[id] {
   }
 }
 
+/* SVG campus fleet artwork: animate only composited transforms and opacity. */
+.fleet-illustration {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #08120f;
+}
+
+.fleet-illustration svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.fleet-vehicle-float {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fleetVehicleFloat 3.2s ease-in-out infinite;
+}
+
+.fleet-wheel-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fleetWheelSpin 1.8s linear infinite;
+}
+
+.fleet-roof-shimmer {
+  animation: fleetRoofShimmer 2.4s ease-in-out infinite;
+}
+
+.fleet-led {
+  animation: fleetLightPulse 1.8s ease-in-out infinite;
+}
+
+.fleet-ground-glow {
+  animation: fleetGlowPulse 3s ease-in-out infinite;
+}
+
+.fleet-sun-glow {
+  animation: fleetGlowPulse 6s ease-in-out infinite;
+}
+
+.fleet-tree-row {
+  animation: fleetTreeDrift 8s ease-in-out infinite alternate;
+}
+
+.fleet-road-marks {
+  animation: fleetRoadTravel 1.2s linear infinite;
+}
+
+.fleet-streak {
+  animation: fleetStreak 1.6s ease-in-out infinite;
+}
+
+.fleet-illustration--parked .fleet-vehicle-float,
+.fleet-illustration--parked .fleet-wheel-spin {
+  animation: none;
+}
+
+.fleet-illustration--parked .fleet-tree-row,
+.fleet-illustration--parked .fleet-road-marks {
+  animation: none;
+}
+
+.fleet-illustration--parked .fleet-streak {
+  display: none;
+}
+
+@keyframes fleetVehicleFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0) rotate(-0.25deg);
+  }
+}
+
+@keyframes fleetWheelSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes fleetRoofShimmer {
+  0%, 100% {
+    opacity: 0.68;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes fleetLightPulse {
+  0%, 100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes fleetGlowPulse {
+  0%, 100% {
+    opacity: 0.18;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@keyframes fleetTreeDrift {
+  to {
+    transform: translate3d(-7px, 0, 0);
+  }
+}
+
+@keyframes fleetRoadTravel {
+  to {
+    transform: translate3d(-95px, 0, 0);
+  }
+}
+
+@keyframes fleetStreak {
+  0%, 100% {
+    opacity: 0.14;
+    transform: translate3d(8px, 0, 0);
+  }
+  50% {
+    opacity: 0.74;
+    transform: translate3d(-10px, 0, 0);
+  }
+}
+
 @media (max-width: 639px) {
   html {
     scrollbar-gutter: auto;

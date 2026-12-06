@@ -222,7 +222,8 @@ export const QuickRideSearchCard: React.FC = () => {
         {[
           { id: 'All', label: 'All rides' },
           { id: 'bike', label: '2-Wheeler' },
-          { id: 'buggy', label: 'E-Buggy / Auto' },
+          { id: 'buggy', label: 'E-Buggy' },
+          { id: 'auto', label: 'E-Auto' },
           { id: '4-wheeler', label: '4-Wheeler' },
         ].map((option) => (
           <button

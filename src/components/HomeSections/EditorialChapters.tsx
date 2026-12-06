@@ -19,6 +19,7 @@ import { useBuggyRide } from '../../context/useBuggyRide';
 import { CommuteSceneCards } from '../CommuteSceneCards';
 import { FannedCardDeck } from '../FannedCardDeck';
 import { HaldwaniCampusMap } from '../HaldwaniCampusMap';
+import { AnimatedVehicleFleet } from '../AnimatedVehicleFleet';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -370,6 +371,7 @@ export const EditorialChapters: React.FC = () => {
           })}
         </div>
 
+        <AnimatedVehicleFleet onExploreRides={() => setActiveTab('find-rides')} />
         <CommuteSceneCards />
         <FannedCardDeck />
       </section>

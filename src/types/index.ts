@@ -1,6 +1,6 @@
 export type ThemeMode = 'light' | 'dark' | 'system';
 
-export type VehicleType = 'bike' | 'buggy' | 'car';
+export type VehicleType = 'bike' | 'buggy' | 'car' | 'auto';
 
 export type UserRole = 'commuter' | 'driver' | 'guard' | 'admin';
 

@@ -50,7 +50,7 @@ create table if not exists public.rides (
   origin text not null,
   destination text not null,
   departure_time text not null,
-  vehicle_type text not null check (vehicle_type in ('bike', 'buggy', 'car')),
+  vehicle_type text not null,
   vehicle_plate text not null,
   seats_total integer not null check (seats_total > 0),
   seats_available integer not null check (seats_available >= 0 and seats_available <= seats_total),
@@ -73,6 +73,11 @@ create table if not exists public.rides (
   rating numeric(3, 2) not null default 5,
   verified boolean not null default false
 );
+
+alter table public.rides drop constraint if exists rides_vehicle_type_check;
+alter table public.rides
+  add constraint rides_vehicle_type_check
+  check (vehicle_type in ('bike', 'buggy', 'car', 'auto'));
 
 create table if not exists public.ride_bookings (
   id uuid primary key default gen_random_uuid(),
@@ -1001,7 +1006,11 @@ values
   ('00000000-0000-4000-8000-000000000103', 'amrapali-campus-shuttle', 'Amrapali Green Campus E-Buggy #2', null,
    'Amrapali Student Green Mobility', null, '+91 5946 299881', 'shuttle.amrapali@okicici', 'Amrapali University, Lamachaur',
    'Kusumkhera', '08:15 AM', 'buggy', 'Electric 8-Seater Covered Buggy', 'UK-04-EV-02',
-   6, 4, 0, 15, 15, 'CAMPUS', 'OPEN', 'Official high-frequency campus shuttle.', true, true, 4.88, true)
+   6, 4, 0, 15, 15, 'CAMPUS', 'OPEN', 'Official high-frequency campus shuttle.', true, true, 4.88, true),
+  ('00000000-0000-4000-8000-000000000104', 'demo-student-rohan', 'Haldwani Green Mobility', '21041089',
+   'B.Tech ECE - 3rd Year', null, '+91 98234 56789', 'rohan.mehra@okicici', 'Amrapali University, Lamachaur',
+   'Tikonia Chouraha', '08:35 AM', 'auto', 'Electric Campus E-Auto', 'UK-04-EA-01',
+   3, 2, 0, 48, 24, 'CAMPUS', 'OPEN', 'Shared electric three-wheeler along the Kaladhungi Road corridor.', true, true, 4.86, true)
 on conflict (id) do update set driver_upi = excluded.driver_upi;
 
 insert into public.buddy_messages (id, thread_id, sender_id, sender_name, recipient_id, recipient_name, content)
