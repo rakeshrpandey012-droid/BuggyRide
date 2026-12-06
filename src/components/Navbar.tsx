@@ -22,6 +22,7 @@ import { CAMPUS_CONFIG } from '../config/campusConfig';
 interface NavItem {
   id: string;
   label: string;
+  shortLabel?: string;
   chapter?: string;
   icon: typeof Compass;
   anchor?: string;
@@ -70,7 +71,7 @@ export const Navbar: React.FC = () => {
     {
       id: 'live-tracker',
       chapter: '04',
-      label: isHi ? 'लाइव मैप' : 'Live Tracker',
+      label: isHi ? 'लाइव मैप' : 'Live Map',
       icon: Navigation,
       alert: isSosActive,
     },
@@ -86,21 +87,51 @@ export const Navbar: React.FC = () => {
     {
       id: 'how-it-works',
       label: isHi ? 'कैसे काम करता है' : 'How it works',
+      shortLabel: isHi ? 'कैसे' : 'Guide',
       icon: Compass,
       anchor: 'how-it-works',
     },
-    { id: 'scenes', label: isHi ? 'दृश्य' : 'Scenes', icon: MapPin, anchor: 'scenes' },
+    {
+      id: 'scenes',
+      label: isHi ? 'दृश्य' : 'Scenes',
+      icon: MapPin,
+      anchor: 'scenes',
+    },
     {
       id: 'communities',
       label: isHi ? 'समुदाय' : 'Communities',
+      shortLabel: isHi ? 'समुदाय' : 'Circles',
       icon: Users,
       anchor: 'communities',
     },
-    { id: 'safety', label: isHi ? 'सुरक्षा' : 'Safety', icon: ShieldCheck, anchor: 'safety' },
+    {
+      id: 'safety',
+      label: isHi ? 'सुरक्षा' : 'Safety',
+      icon: ShieldCheck,
+      anchor: 'safety',
+    },
     { id: 'find-rides', chapter: '01', label: isHi ? 'राइड्स' : 'Rides', icon: Car },
-    { id: 'gate-pass', chapter: '02', label: isHi ? '15-मिनट पास' : '15-Min Pass', icon: Clock },
-    { id: 'guard-portal', chapter: '05', label: isHi ? 'गार्ड पोर्टल' : 'Guard Portal', icon: ShieldCheck },
-    { id: 'live-tracker', chapter: '04', label: isHi ? 'लाइव मैप' : 'Live Map', icon: Navigation },
+    {
+      id: 'gate-pass',
+      chapter: '02',
+      label: isHi ? '15-मिनट पास' : '15-Min Pass',
+      shortLabel: isHi ? 'पास' : 'Pass',
+      icon: Clock,
+    },
+    {
+      id: 'guard-portal',
+      chapter: '05',
+      label: isHi ? 'गार्ड पोर्टल' : 'Guard Portal',
+      shortLabel: isHi ? 'गार्ड' : 'Guard',
+      icon: ShieldCheck,
+    },
+    {
+      id: 'live-tracker',
+      chapter: '04',
+      label: isHi ? 'लाइव मैप' : 'Live Map',
+      shortLabel: isHi ? 'मैप' : 'Map',
+      icon: Navigation,
+    },
   ];
 
   const mobileNavItems: NavItem[] = [
@@ -184,14 +215,14 @@ export const Navbar: React.FC = () => {
         </div>
       )}
 
-      <header className="sticky top-0 z-40 w-full border-b border-slate-200/80 bg-[#FAF7F0]/90 backdrop-blur-xl transition-colors duration-150 dark:border-white/10 dark:bg-[#090D16]/90">
-        <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between gap-2 px-3.5 sm:px-6">
+      <header className="sticky top-0 z-40 w-full border-b border-slate-200/80 bg-[#FAF7F0]/95 backdrop-blur-xl transition-colors duration-150 dark:border-white/10 dark:bg-[#090D16]/95">
+        <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between gap-2 px-3 sm:px-5">
           {/* ZONE 1 (LEFT): Brand Logo */}
           <div className="flex shrink-0 items-center">
             <button
               type="button"
               onClick={() => setActiveTab('home')}
-              className="group flex cursor-pointer items-center gap-2.5 text-left"
+              className="group flex cursor-pointer items-center gap-2 text-left"
             >
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-[#0F172A] shadow-sm transition-transform group-hover:scale-105 dark:border-emerald-400/20 dark:bg-[#111827]">
                 <svg
@@ -226,10 +257,10 @@ export const Navbar: React.FC = () => {
                 </svg>
               </span>
               <div className="flex flex-col whitespace-nowrap leading-tight">
-                <span className="font-display text-base font-extrabold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] sm:text-lg">
+                <span className="font-display text-base font-extrabold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
                   Buggy<span className="text-[#10B981]">Ride</span>
                 </span>
-                <span className="hidden text-[10px] font-medium text-slate-500 dark:text-slate-400 lg:block">
+                <span className="hidden text-[9.5px] font-medium text-slate-500 dark:text-slate-400 2xl:block">
                   seat khali hai?{' '}
                   <span className="font-mono font-semibold text-emerald-600 dark:text-emerald-400">
                     × {CAMPUS_CONFIG.universityShortName}
@@ -239,10 +270,10 @@ export const Navbar: React.FC = () => {
             </button>
           </div>
 
-          {/* ZONE 2 (CENTER): Editorial Chapter Nav Pill */}
+          {/* ZONE 2 (CENTER): Editorial Chapter Nav Pill (Fully Visible on Desktop) */}
           <nav
             aria-label="Primary Navigation"
-            className="hidden shrink-0 items-center gap-0.5 rounded-full border border-slate-200/80 bg-white/80 p-1 shadow-xs backdrop-blur-md dark:border-white/10 dark:bg-[#111827]/90 xl:flex"
+            className="hidden min-w-0 items-center gap-0.5 rounded-full border border-slate-200/80 bg-white/90 p-1 shadow-xs backdrop-blur-md dark:border-white/10 dark:bg-[#111827]/95 lg:flex"
           >
             {desktopNavItems.map((item) => {
               const isActive = item.anchor
@@ -278,7 +309,7 @@ export const Navbar: React.FC = () => {
                       setActiveTab(item.id);
                     }
                   }}
-                  className={`relative flex cursor-pointer select-none items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${
+                  className={`relative flex cursor-pointer select-none items-center gap-1 whitespace-nowrap rounded-full px-2 py-1.5 text-[11px] font-semibold transition-colors xl:px-2.5 ${
                     isActive
                       ? activeTone.text
                       : 'text-slate-600 hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-[#F8FAFC]'
@@ -291,7 +322,7 @@ export const Navbar: React.FC = () => {
                   )}
                   {item.chapter && (
                     <span
-                      className={`relative z-10 font-mono text-[9px] font-bold tracking-wider ${
+                      className={`relative z-10 hidden font-mono text-[9px] font-bold tracking-wider 2xl:inline ${
                         isActive
                           ? 'text-emerald-600 dark:text-emerald-400'
                           : 'text-slate-400 dark:text-slate-500'
@@ -305,7 +336,8 @@ export const Navbar: React.FC = () => {
                       isActive ? activeTone.icon : ''
                     }`}
                   />
-                  <span className="relative z-10">{item.label}</span>
+                  <span className="relative z-10 hidden xl:inline">{item.label}</span>
+                  <span className="relative z-10 xl:hidden">{item.shortLabel || item.label}</span>
                   {item.badge && (
                     <span className="relative z-10 animate-pulse rounded-full bg-amber-500 px-1.5 py-0.5 text-[9px] font-bold leading-none text-slate-950">
                       {item.badge}
@@ -319,13 +351,13 @@ export const Navbar: React.FC = () => {
             })}
           </nav>
 
-          {/* ZONE 3 (RIGHT): Language + Theme Switcher + Shimmer Ride CTA + User/Auth */}
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {/* ZONE 3 (RIGHT): Language + Theme Switcher + Ride CTA + User/Auth */}
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => setLanguage(language === 'en' ? 'hi' : 'en')}
               title={isHi ? 'Switch to English' : 'हिंदी में बदलें'}
-              className="hidden shrink-0 cursor-pointer items-center gap-1 rounded-full border border-slate-200/80 bg-white/80 px-2.5 py-1 text-[11px] font-bold text-[#0F172A] transition-all hover:border-emerald-500 dark:border-white/10 dark:bg-[#111827] dark:text-[#F8FAFC] sm:inline-flex"
+              className="hidden shrink-0 cursor-pointer items-center gap-1 rounded-full border border-slate-200/80 bg-white/90 px-2 py-1 text-[10.5px] font-bold text-[#0F172A] transition-all hover:border-emerald-500 dark:border-white/10 dark:bg-[#111827] dark:text-[#F8FAFC] sm:inline-flex"
             >
               <span
                 className={
@@ -349,13 +381,13 @@ export const Navbar: React.FC = () => {
             <div
               role="group"
               aria-label="Theme switcher"
-              className="inline-flex shrink-0 items-center rounded-full border border-slate-200/80 bg-white/80 p-0.5 dark:border-white/10 dark:bg-[#111827]"
+              className="inline-flex shrink-0 items-center rounded-full border border-slate-200/80 bg-white/90 p-0.5 dark:border-white/10 dark:bg-[#111827]"
             >
               <button
                 type="button"
                 onClick={() => setThemeMode('light')}
                 title="Theme: Light"
-                className={`flex h-6 w-6 cursor-pointer items-center justify-center rounded-full transition-all sm:h-7 sm:w-7 ${
+                className={`flex h-6 w-6 cursor-pointer items-center justify-center rounded-full transition-all ${
                   themeMode === 'light'
                     ? 'bg-slate-900 text-amber-400 shadow-xs'
                     : 'text-slate-500 hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-slate-200'
@@ -369,7 +401,7 @@ export const Navbar: React.FC = () => {
                 type="button"
                 onClick={() => setThemeMode('dark')}
                 title="Theme: Dark"
-                className={`flex h-6 w-6 cursor-pointer items-center justify-center rounded-full transition-all sm:h-7 sm:w-7 ${
+                className={`flex h-6 w-6 cursor-pointer items-center justify-center rounded-full transition-all ${
                   themeMode === 'dark'
                     ? 'bg-[#1E293B] text-indigo-400 shadow-xs'
                     : 'text-slate-500 hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-slate-200'
@@ -383,7 +415,7 @@ export const Navbar: React.FC = () => {
                 type="button"
                 onClick={() => setThemeMode('system')}
                 title={`Theme: System (Auto: ${systemDark ? 'Dark' : 'Light'})`}
-                className={`relative flex h-6 w-6 cursor-pointer items-center justify-center rounded-full transition-all sm:h-7 sm:w-7 ${
+                className={`relative flex h-6 w-6 cursor-pointer items-center justify-center rounded-full transition-all ${
                   themeMode === 'system'
                     ? 'bg-slate-900 text-emerald-400 shadow-xs ring-1 ring-emerald-500/30 dark:bg-[#1E293B]'
                     : 'text-slate-500 hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-slate-200'
@@ -401,10 +433,10 @@ export const Navbar: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab('find-rides')}
-              className="btn-shimmer hidden shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-500 px-3 py-1.5 text-xs font-bold text-slate-950 shadow-sm shadow-emerald-500/20 transition-all hover:bg-emerald-400 active:scale-95 sm:inline-flex"
+              className="btn-shimmer hidden shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-500 px-2.5 py-1.5 text-[11px] font-bold text-slate-950 shadow-sm shadow-emerald-500/20 transition-all hover:bg-emerald-400 active:scale-95 sm:inline-flex"
             >
               <Car className="h-3.5 w-3.5 shrink-0" />
-              <span>{isHi ? 'राइड खोजें' : 'Find a ride'}</span>
+              <span className="hidden md:inline">{isHi ? 'राइड खोजें' : 'Ride'}</span>
             </button>
 
             {!currentUser ? (
@@ -412,7 +444,7 @@ export const Navbar: React.FC = () => {
                 type="button"
                 onClick={() => setActiveTab('auth')}
                 aria-label="Login"
-                className="shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-[#0F172A] shadow-xs transition-all hover:border-emerald-500 hover:text-emerald-600 dark:border-white/10 dark:bg-[#111827] dark:text-[#F8FAFC] dark:hover:border-emerald-400 dark:hover:text-emerald-400"
+                className="shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#0F172A] shadow-xs transition-all hover:border-emerald-500 hover:text-emerald-600 dark:border-white/10 dark:bg-[#111827] dark:text-[#F8FAFC] dark:hover:border-emerald-400 dark:hover:text-emerald-400"
               >
                 <span className="hidden sm:inline">Sign In</span>
                 <User className="h-4 w-4 sm:hidden" />
@@ -423,7 +455,7 @@ export const Navbar: React.FC = () => {
                   type="button"
                   onClick={() => setActiveTab('profile')}
                   title={`Profile & Gear (${currentUser.name})`}
-                  className={`flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border bg-white py-0.5 pl-1 pr-2.5 transition-all dark:bg-[#111827] ${
+                  className={`flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border bg-white p-0.5 transition-all dark:bg-[#111827] ${
                     activeTab === 'profile'
                       ? 'border-emerald-500 ring-2 ring-emerald-500/20'
                       : 'border-slate-200 hover:border-emerald-500 dark:border-white/10'
@@ -435,14 +467,6 @@ export const Navbar: React.FC = () => {
                     onError={() => setAvatarBroken(true)}
                     className="h-7 w-7 shrink-0 rounded-full object-cover ring-1 ring-emerald-500"
                   />
-                  <div className="hidden flex-col pr-0.5 text-left leading-none 2xl:flex">
-                    <span className="whitespace-nowrap text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                      {currentUser.name.split(' ')[0]}
-                    </span>
-                    <span className="mt-0.5 whitespace-nowrap font-mono text-[10px] text-slate-500 dark:text-slate-400">
-                      {currentUser.roll}
-                    </span>
-                  </div>
                 </button>
 
                 <button
@@ -460,7 +484,7 @@ export const Navbar: React.FC = () => {
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="shrink-0 cursor-pointer rounded-xl p-1.5 text-slate-600 hover:bg-slate-200/60 dark:text-slate-300 dark:hover:bg-white/10 xl:hidden"
+              className="shrink-0 cursor-pointer rounded-xl p-1.5 text-slate-600 hover:bg-slate-200/60 dark:text-slate-300 dark:hover:bg-white/10 lg:hidden"
               aria-label="Toggle navigation menu"
             >
               {mobileMenuOpen ? (
@@ -474,7 +498,7 @@ export const Navbar: React.FC = () => {
 
         {/* Mobile / Tablet Editorial Drawer */}
         {mobileMenuOpen && (
-          <div className="border-t border-slate-200/80 bg-[#FAF7F0]/95 px-4 pb-5 pt-3 shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-[#090D16]/95 xl:hidden">
+          <div className="border-t border-slate-200/80 bg-[#FAF7F0]/95 px-4 pb-5 pt-3 shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-[#090D16]/95 lg:hidden">
             <div className="mb-3 flex items-center justify-between">
               <span className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-emerald-600 dark:text-emerald-400">
                 Campus Mobility Chapters

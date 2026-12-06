@@ -33,7 +33,6 @@ export const GuardPortal: React.FC = () => {
     approveGateExit,
     confirmGuardReturn,
     isCloudLive,
-    isSupabaseConfigured,
     addToast,
   } = useBuggyRide();
   const pageRef = useRef<HTMLDivElement | null>(null);
@@ -41,10 +40,7 @@ export const GuardPortal: React.FC = () => {
 
   const isGuardAuthorized =
     isAuthenticated && (user.role === 'guard' || user.role === 'admin');
-  const isLocalHost =
-    typeof window !== 'undefined' &&
-    ['localhost', '127.0.0.1'].includes(window.location.hostname);
-  const canUseDemoGuard = isDemoModeEnabled() || !isSupabaseConfigured || isLocalHost;
+  const canUseDemoGuard = isDemoModeEnabled();
 
   useEffect(() => {
     if (!isGuardAuthorized && !authToastShownRef.current) {
@@ -244,7 +240,7 @@ export const GuardPortal: React.FC = () => {
               {CAMPUS_CONFIG.universityShortName} Gate Security Guard Portal
             </h1>
             <p className="guard-hero-stagger text-xs text-slate-300 sm:text-sm">
-              Station: Main Gate 1 Barrier &bull; Guard ID: GD-09 (Head Warden Staff)
+              Station: Main Gate 1 Barrier &bull; Guard: {user.name} ({user.roll})
               &bull; Institutional Anti-Abuse Mode
             </p>
           </div>

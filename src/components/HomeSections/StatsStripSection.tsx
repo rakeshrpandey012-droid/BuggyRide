@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useInView } from 'react-intersection-observer';
 
 const STATS = [
@@ -8,34 +8,47 @@ const STATS = [
   { number: 15, label: 'Minutes Max Wait', suffix: ' min', icon: '⚡' },
 ];
 
-const AnimatedStatValue: React.FC<{ value: number; suffix: string }> = ({
-  value,
-  suffix,
-}) => {
-  const [count, setCount] = useState(() =>
-    typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      ? value
-      : 0
-  );
+const AnimatedStatValue: React.FC<{
+  value: number;
+  suffix: string;
+  active: boolean;
+}> = ({ value, suffix, active }) => {
+  const hasCompletedRef = useRef(false);
+  const [count, setCount] = useState(() => {
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      hasCompletedRef.current = true;
+      return value;
+    }
+    return 0;
+  });
 
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!active || hasCompletedRef.current) return;
 
-    const duration = 2200;
+    const duration = 1600;
     let startTime: number | null = null;
     let frame = 0;
+
     const animate = (time: number) => {
       if (startTime === null) startTime = time;
       const progress = Math.min((time - startTime) / duration, 1);
       const easedProgress = 1 - (1 - progress) ** 3;
-      setCount(Math.round(value * easedProgress));
-      if (progress < 1) frame = window.requestAnimationFrame(animate);
+      const nextVal = Math.round(value * easedProgress);
+      setCount(nextVal);
+      if (progress < 1) {
+        frame = window.requestAnimationFrame(animate);
+      } else {
+        hasCompletedRef.current = true;
+        setCount(value);
+      }
     };
 
     frame = window.requestAnimationFrame(animate);
     return () => window.cancelAnimationFrame(frame);
-  }, [value]);
+  }, [active, value]);
 
   return (
     <>
@@ -46,7 +59,16 @@ const AnimatedStatValue: React.FC<{ value: number; suffix: string }> = ({
 };
 
 export const StatsStripSection: React.FC = () => {
-  const { ref, inView } = useInView({ triggerOnce: true, threshold: 0.3 });
+  const { ref, inView } = useInView({ triggerOnce: true, threshold: 0.1 });
+  const [forceVisible, setForceVisible] = useState(false);
+
+  // Safety fallback so counters never stay stuck at 0 on fast scrolls or short viewports
+  useEffect(() => {
+    const timer = window.setTimeout(() => setForceVisible(true), 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const shouldAnimate = inView || forceVisible;
 
   return (
     <section
@@ -59,11 +81,11 @@ export const StatsStripSection: React.FC = () => {
           <div key={stat.label} className="space-y-1.5">
             <span className="block text-2xl">{stat.icon}</span>
             <div className="font-mono text-3xl font-extrabold text-[#10B981] sm:text-4xl">
-              {inView ? (
-                <AnimatedStatValue value={stat.number} suffix={stat.suffix} />
-              ) : (
-                `0${stat.suffix}`
-              )}
+              <AnimatedStatValue
+                value={stat.number}
+                suffix={stat.suffix}
+                active={shouldAnimate}
+              />
             </div>
             <p className="text-xs font-medium text-gray-300 sm:text-sm">
               {stat.label}

@@ -24,10 +24,9 @@ export const HeroSection: React.FC = () => {
 
     const ctx = gsap.context(() => {
       gsap.from('.hero-stagger', {
-        y: 32,
-        opacity: 0,
-        duration: 0.72,
-        stagger: 0.1,
+        y: 24,
+        duration: 0.65,
+        stagger: 0.08,
         ease: 'power3.out',
         clearProps: 'transform',
       });
@@ -77,7 +76,7 @@ export const HeroSection: React.FC = () => {
   return (
     <section
       ref={sectionRef}
-      className="hero-section story-panel relative flex min-h-[640px] flex-col justify-between overflow-hidden rounded-[2rem] border border-emerald-500/20 border-t-white/15 bg-[#090D16] p-6 text-white shadow-[0_25px_70px_rgba(0,0,0,0.65)] sm:p-10 lg:p-14"
+      className="hero-section story-panel relative mt-2 flex min-h-[640px] flex-col justify-between overflow-hidden rounded-[2rem] border border-emerald-500/20 border-t-white/15 bg-[#090D16] p-6 pt-8 text-white shadow-[0_25px_70px_rgba(0,0,0,0.65)] sm:p-10 sm:pt-11 lg:p-14"
     >
       <div className="bg-hero-dot-grid pointer-events-none absolute inset-0 opacity-75" />
       {/* Bounded volumetric emerald studio spotlight behind the 3D stage */}
@@ -110,7 +109,7 @@ export const HeroSection: React.FC = () => {
 
           <div className="space-y-1">
             <h1
-              className="hero-stagger text-4xl font-bold leading-[0.98] tracking-[-0.03em] sm:text-5xl lg:text-6xl"
+              className="hero-stagger text-4xl font-bold leading-[1.02] tracking-[-0.03em] sm:text-5xl lg:text-[56px]"
               style={{ fontFamily: "'Space Grotesk', sans-serif" }}
             >
               <span className="block text-white">Going the same way?</span>
@@ -168,8 +167,8 @@ export const HeroSection: React.FC = () => {
             <div className="text-[10px] text-gray-300">Gate 1 &bull; 120m Fence ✓</div>
           </button>
 
-          {/* Zero-Seam Interactive 3D Buggy Showroom */}
-          <div className="w-full max-w-[460px]">
+          {/* Zero-Seam Interactive 3D E-Shuttle Showroom */}
+          <div className="w-full max-w-[480px]">
             <ThreeDBuggyStage variant="hero" showHotspots />
           </div>
 

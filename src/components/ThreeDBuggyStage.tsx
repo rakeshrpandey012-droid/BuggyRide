@@ -3,6 +3,7 @@ import {
   AmbientLight,
   BoxGeometry,
   CylinderGeometry,
+  DirectionalLight,
   Group,
   Mesh,
   MeshStandardMaterial,
@@ -30,32 +31,32 @@ const BUGGY_HOTSPOTS: BuggyHotspot[] = [
     index: '01',
     label: 'LFP Battery Pack',
     metric: '48V · 92% SoC',
-    localPos: [-0.35, 0.34, 0.36],
-    cameraOffset: [2.6, 1.75, 3.3],
+    localPos: [-0.25, 0.28, 0.44],
+    cameraOffset: [2.7, 1.75, 3.4],
   },
   {
     id: 'cabin',
     index: '02',
-    label: '6-Seat E-Cabin',
+    label: '6-Seat E-Shuttle Cabin',
     metric: '2 Seats Open',
-    localPos: [0.0, 0.85, 0.0],
-    cameraOffset: [3.1, 2.35, 3.6],
+    localPos: [-0.1, 0.72, 0.0],
+    cameraOffset: [3.2, 2.25, 3.7],
   },
   {
     id: 'gps',
     index: '03',
-    label: 'Live GPS Beacon',
+    label: 'Live GPS Roof Beacon',
     metric: '1.2s Ping · Gate 1',
-    localPos: [-0.08, 1.08, -0.1],
-    cameraOffset: [2.9, 2.55, 3.2],
+    localPos: [-0.18, 1.15, 0.0],
+    cameraOffset: [2.9, 2.55, 3.3],
   },
   {
     id: 'gate',
     index: '04',
-    label: 'Optical QR Sync',
+    label: 'LED Matrix & QR Sync',
     metric: '120m Geo-Fence',
-    localPos: [0.76, 0.44, 0.0],
-    cameraOffset: [3.5, 1.85, 3.0],
+    localPos: [0.92, 0.44, 0.0],
+    cameraOffset: [3.6, 1.85, 3.1],
   },
 ];
 
@@ -63,6 +64,342 @@ interface ThreeDBuggyStageProps {
   variant?: 'hero' | 'compact';
   showHotspots?: boolean;
   className?: string;
+}
+
+/**
+ * Builds a detailed, realistic 6-seater electric campus shuttle
+ * with aerodynamic cowl, wheel arches, multi-row seats, steering cockpit,
+ * tinted windshield, tubular pillars, solar roof canopy, alloy wheels, and LEDs.
+ */
+function buildRealisticEShuttle(disposables: Array<{ dispose: () => void }>) {
+  const buggy = new Group();
+  const wheels: Mesh[] = [];
+
+  const track = <T extends { dispose: () => void }>(item: T): T => {
+    disposables.push(item);
+    return item;
+  };
+
+  // Materials
+  const bodyPaintMat = track(
+    new MeshStandardMaterial({
+      color: 0x059669,
+      roughness: 0.22,
+      metalness: 0.62,
+    })
+  );
+  const accentStripeMat = track(
+    new MeshStandardMaterial({
+      color: 0xf59e0b,
+      roughness: 0.3,
+      metalness: 0.4,
+    })
+  );
+  const obsidianMat = track(
+    new MeshStandardMaterial({
+      color: 0x0b1120,
+      roughness: 0.55,
+      metalness: 0.35,
+    })
+  );
+  const chromeMat = track(
+    new MeshStandardMaterial({
+      color: 0xe2e8f0,
+      roughness: 0.2,
+      metalness: 0.88,
+    })
+  );
+  const seatLeatherMat = track(
+    new MeshStandardMaterial({
+      color: 0x1e293b,
+      roughness: 0.65,
+      metalness: 0.12,
+    })
+  );
+  const canopyWhiteMat = track(
+    new MeshStandardMaterial({
+      color: 0xf8fafc,
+      roughness: 0.2,
+      metalness: 0.25,
+    })
+  );
+  const solarCellMat = track(
+    new MeshStandardMaterial({
+      color: 0x0f172a,
+      roughness: 0.15,
+      metalness: 0.85,
+    })
+  );
+  const glassMat = track(
+    new MeshStandardMaterial({
+      color: 0x38bdf8,
+      roughness: 0.08,
+      metalness: 0.8,
+      transparent: true,
+      opacity: 0.34,
+    })
+  );
+  const tireMat = track(
+    new MeshStandardMaterial({
+      color: 0x090d16,
+      roughness: 0.82,
+      metalness: 0.1,
+    })
+  );
+  const caliperMat = track(
+    new MeshStandardMaterial({
+      color: 0x10b981,
+      emissive: 0x059669,
+      emissiveIntensity: 0.65,
+      roughness: 0.3,
+    })
+  );
+  const headlightMat = track(
+    new MeshStandardMaterial({
+      color: 0xfef3c7,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 2.0,
+    })
+  );
+  const taillightMat = track(
+    new MeshStandardMaterial({
+      color: 0xfca5a5,
+      emissive: 0xef4444,
+      emissiveIntensity: 1.8,
+    })
+  );
+  const beaconMat = track(
+    new MeshStandardMaterial({
+      color: 0x6ee7b7,
+      emissive: 0x10b981,
+      emissiveIntensity: 1.9,
+    })
+  );
+  const underglowMat = track(
+    new MeshStandardMaterial({
+      color: 0x10b981,
+      emissive: 0x10b981,
+      emissiveIntensity: 1.35,
+    })
+  );
+
+  // 1. Lower Chassis Floor & Underglow
+  const floorDeck = new Mesh(track(new BoxGeometry(1.86, 0.09, 0.94)), obsidianMat);
+  floorDeck.position.set(0, 0.22, 0);
+  buggy.add(floorDeck);
+
+  const underglow = new Mesh(track(new BoxGeometry(1.45, 0.025, 0.82)), underglowMat);
+  underglow.position.set(0, 0.165, 0);
+  buggy.add(underglow);
+
+  // Side running boards (footsteps)
+  [-0.51, 0.51].forEach((zPos) => {
+    const step = new Mesh(track(new BoxGeometry(1.12, 0.035, 0.12)), chromeMat);
+    step.position.set(-0.08, 0.21, zPos);
+    buggy.add(step);
+  });
+
+  // 2. Sculpted Front Nose Cowl & Sloped Hood
+  const frontLower = new Mesh(track(new BoxGeometry(0.56, 0.28, 0.92)), bodyPaintMat);
+  frontLower.position.set(0.68, 0.36, 0);
+  buggy.add(frontLower);
+
+  const slopedHood = new Mesh(track(new BoxGeometry(0.54, 0.14, 0.88)), bodyPaintMat);
+  slopedHood.position.set(0.66, 0.49, 0);
+  slopedHood.rotation.z = -0.22;
+  buggy.add(slopedHood);
+
+  // Front Black Grille + Emerald Badge + Chrome Bumper
+  const frontGrille = new Mesh(track(new BoxGeometry(0.05, 0.18, 0.56)), obsidianMat);
+  frontGrille.position.set(0.955, 0.35, 0);
+  buggy.add(frontGrille);
+
+  const frontBumper = new Mesh(track(new BoxGeometry(0.09, 0.09, 0.98)), obsidianMat);
+  frontBumper.position.set(0.96, 0.22, 0);
+  buggy.add(frontBumper);
+
+  const amberTrim = new Mesh(track(new BoxGeometry(1.78, 0.03, 0.95)), accentStripeMat);
+  amberTrim.position.set(0.02, 0.33, 0);
+  buggy.add(amberTrim);
+
+  // 3. Rear Body Section & Bumper
+  const rearBody = new Mesh(track(new BoxGeometry(0.36, 0.32, 0.92)), bodyPaintMat);
+  rearBody.position.set(-0.78, 0.38, 0);
+  buggy.add(rearBody);
+
+  const rearBumper = new Mesh(track(new BoxGeometry(0.09, 0.09, 0.98)), obsidianMat);
+  rearBumper.position.set(-0.96, 0.22, 0);
+  buggy.add(rearBumper);
+
+  // 4. Sculpted Wheel Arches / Fenders
+  const fenderGeo = track(new CylinderGeometry(0.24, 0.24, 0.16, 20, 1, false, 0, Math.PI));
+  [
+    [0.58, 0.22, 0.44],
+    [0.58, 0.22, -0.44],
+    [-0.58, 0.22, 0.44],
+    [-0.58, 0.22, -0.44],
+  ].forEach(([fx, fy, fz]) => {
+    const fender = new Mesh(fenderGeo, obsidianMat);
+    fender.rotation.x = Math.PI / 2;
+    fender.rotation.y = Math.PI / 2;
+    fender.position.set(fx, fy, fz);
+    buggy.add(fender);
+  });
+
+  // 5. Interior: Dashboard, Steering Column & 3 Rows of Cushioned Seats
+  const dashboard = new Mesh(track(new BoxGeometry(0.18, 0.22, 0.84)), obsidianMat);
+  dashboard.position.set(0.42, 0.48, 0);
+  buggy.add(dashboard);
+
+  const steeringColumn = new Mesh(track(new CylinderGeometry(0.02, 0.025, 0.24, 10)), obsidianMat);
+  steeringColumn.position.set(0.34, 0.56, 0.22);
+  steeringColumn.rotation.z = 0.55;
+  buggy.add(steeringColumn);
+
+  const steeringWheel = new Mesh(track(new TorusGeometry(0.085, 0.015, 10, 24)), obsidianMat);
+  steeringWheel.position.set(0.26, 0.64, 0.22);
+  steeringWheel.rotation.y = Math.PI / 2;
+  steeringWheel.rotation.x = -0.55;
+  buggy.add(steeringWheel);
+
+  // 3 Rows of Contoured Seats (Driver + 2 Passenger Rows)
+  const cushionGeo = track(new BoxGeometry(0.26, 0.08, 0.78));
+  const backrestGeo = track(new BoxGeometry(0.07, 0.26, 0.76));
+  const headrestGeo = track(new BoxGeometry(0.05, 0.09, 0.22));
+  const railGeo = track(new CylinderGeometry(0.014, 0.014, 0.34, 10));
+
+  [0.14, -0.26, -0.64].forEach((rowX) => {
+    const cushion = new Mesh(cushionGeo, seatLeatherMat);
+    cushion.position.set(rowX, 0.34, 0);
+    buggy.add(cushion);
+
+    const backrest = new Mesh(backrestGeo, seatLeatherMat);
+    backrest.position.set(rowX - 0.11, 0.49, 0);
+    backrest.rotation.z = 0.14;
+    buggy.add(backrest);
+
+    [-0.22, 0.22].forEach((hz) => {
+      const headrest = new Mesh(headrestGeo, accentStripeMat);
+      headrest.position.set(rowX - 0.13, 0.65, hz);
+      buggy.add(headrest);
+    });
+
+    // Side safety hip-restraint handles
+    [-0.43, 0.43].forEach((rz) => {
+      const rail = new Mesh(railGeo, chromeMat);
+      rail.rotation.z = Math.PI / 2;
+      rail.position.set(rowX, 0.45, rz);
+      buggy.add(rail);
+    });
+  });
+
+  // 6. Panoramic Angled Windshield + Side Mirrors
+  const windshield = new Mesh(track(new BoxGeometry(0.025, 0.46, 0.82)), glassMat);
+  windshield.position.set(0.42, 0.79, 0);
+  windshield.rotation.z = 0.24;
+  buggy.add(windshield);
+
+  const windshieldFrameTop = new Mesh(track(new BoxGeometry(0.04, 0.035, 0.86)), obsidianMat);
+  windshieldFrameTop.position.set(0.36, 1.01, 0);
+  buggy.add(windshieldFrameTop);
+
+  [-0.49, 0.49].forEach((mz) => {
+    const mirror = new Mesh(track(new BoxGeometry(0.05, 0.08, 0.07)), obsidianMat);
+    mirror.position.set(0.45, 0.68, mz);
+    buggy.add(mirror);
+  });
+
+  // 7. Six Roof Support Pillars & Extended Aerodynamic Roof Canopy
+  const pillarGeo = track(new CylinderGeometry(0.018, 0.02, 0.56, 10));
+  [
+    [0.36, 0.76, 0.41],
+    [0.36, 0.76, -0.41],
+    [-0.22, 0.76, 0.41],
+    [-0.22, 0.76, -0.41],
+    [-0.78, 0.76, 0.41],
+    [-0.78, 0.76, -0.41],
+  ].forEach(([px, py, pz]) => {
+    const pillar = new Mesh(pillarGeo, obsidianMat);
+    if (px > 0) pillar.rotation.z = 0.16;
+    pillar.position.set(px, py, pz);
+    buggy.add(pillar);
+  });
+
+  // Extended Roof Canopy with Solar Panel & GPS Beacon
+  const canopy = new Mesh(track(new BoxGeometry(1.38, 0.06, 0.92)), canopyWhiteMat);
+  canopy.position.set(-0.21, 1.04, 0);
+  buggy.add(canopy);
+
+  const canopyTrim = new Mesh(track(new BoxGeometry(1.4, 0.025, 0.94)), bodyPaintMat);
+  canopyTrim.position.set(-0.21, 1.015, 0);
+  buggy.add(canopyTrim);
+
+  const solarPanel = new Mesh(track(new BoxGeometry(0.95, 0.015, 0.68)), solarCellMat);
+  solarPanel.position.set(-0.24, 1.075, 0);
+  buggy.add(solarPanel);
+
+  // GPS Telemetry Beacon on Roof
+  const beaconBase = new Mesh(track(new CylinderGeometry(0.075, 0.095, 0.04, 18)), obsidianMat);
+  beaconBase.position.set(-0.18, 1.09, 0);
+  buggy.add(beaconBase);
+
+  const beaconDome = new Mesh(track(new SphereGeometry(0.062, 16, 12)), beaconMat);
+  beaconDome.position.set(-0.18, 1.12, 0);
+  buggy.add(beaconDome);
+
+  // 8. LED Headlights & Taillights
+  const hlGeo = track(new SphereGeometry(0.062, 14, 14));
+  const tlGeo = track(new BoxGeometry(0.03, 0.065, 0.14));
+  [-0.31, 0.31].forEach((zSide) => {
+    const hl = new Mesh(hlGeo, headlightMat);
+    hl.position.set(0.95, 0.38, zSide);
+    buggy.add(hl);
+
+    const tl = new Mesh(tlGeo, taillightMat);
+    tl.position.set(-0.96, 0.4, zSide);
+    buggy.add(tl);
+  });
+
+  // 9. Realistic Tires, 5-Spoke Alloy Rims & Brake Calipers
+  const tireGeo = track(new CylinderGeometry(0.21, 0.21, 0.13, 28));
+  const rimGeo = track(new CylinderGeometry(0.13, 0.13, 0.138, 18));
+  const hubGeo = track(new CylinderGeometry(0.045, 0.045, 0.145, 12));
+  const spokeGeo = track(new BoxGeometry(0.22, 0.142, 0.024));
+  const caliperGeo = track(new BoxGeometry(0.09, 0.11, 0.05));
+
+  [
+    [-0.58, 0.21, 0.46],
+    [0.58, 0.21, 0.46],
+    [-0.58, 0.21, -0.46],
+    [0.58, 0.21, -0.46],
+  ].forEach(([wx, wy, wz]) => {
+    const wheel = new Mesh(tireGeo, tireMat);
+    wheel.rotation.x = Math.PI / 2;
+    wheel.position.set(wx, wy, wz);
+
+    const rim = new Mesh(rimGeo, chromeMat);
+    wheel.add(rim);
+
+    const hub = new Mesh(hubGeo, obsidianMat);
+    wheel.add(hub);
+
+    // Cross spokes so wheel rotation is visibly crisp
+    for (let s = 0; s < 3; s++) {
+      const spoke = new Mesh(spokeGeo, obsidianMat);
+      spoke.rotation.y = (s * Math.PI) / 3;
+      wheel.add(spoke);
+    }
+
+    buggy.add(wheel);
+    wheels.push(wheel);
+
+    // Static emerald brake caliper inside wheel
+    const caliper = new Mesh(caliperGeo, caliperMat);
+    caliper.position.set(wx - 0.05, wy + 0.03, wz * 0.86);
+    buggy.add(caliper);
+  });
+
+  return { buggy, wheels };
 }
 
 export const ThreeDBuggyStage: React.FC<ThreeDBuggyStageProps> = ({
@@ -120,7 +457,7 @@ export const ThreeDBuggyStage: React.FC<ThreeDBuggyStageProps> = ({
 
     const getSize = () => ({
       w: Math.max(240, container.clientWidth || 380),
-      h: Math.max(180, container.clientHeight || (variant === 'hero' ? 320 : 224)),
+      h: Math.max(180, container.clientHeight || (variant === 'hero' ? 340 : 256)),
     });
 
     const { w: initW, h: initH } = getSize();
@@ -130,32 +467,37 @@ export const ThreeDBuggyStage: React.FC<ThreeDBuggyStageProps> = ({
     container.appendChild(renderer.domElement);
 
     const scene = new Scene();
-    const camera = new PerspectiveCamera(variant === 'hero' ? 38 : 42, initW / initH, 0.1, 100);
-    const defaultCamPos = variant === 'hero' ? [3.2, 2.05, 3.85] : [3.4, 2.2, 4.2];
+    const camera = new PerspectiveCamera(variant === 'hero' ? 37 : 40, initW / initH, 0.1, 100);
+    const defaultCamPos = variant === 'hero' ? [3.25, 2.0, 3.85] : [3.55, 2.25, 4.35];
     camera.position.set(defaultCamPos[0], defaultCamPos[1], defaultCamPos[2]);
-    camera.lookAt(0, 0.42, 0);
+    camera.lookAt(0, 0.45, 0);
 
-    // Studio 3-Point Lighting (Ambient + Emerald Key + Warm Amber Rim + Cool Fill)
-    scene.add(new AmbientLight(0xffffff, 0.8));
-    const emeraldLight = new PointLight(0x10b981, 22, 20);
+    // Studio 3-Point Lighting + Key Directional Light for crisp metallic reflections
+    scene.add(new AmbientLight(0xffffff, 0.95));
+
+    const keyDir = new DirectionalLight(0xffffff, 1.35);
+    keyDir.position.set(4, 6, 4);
+    scene.add(keyDir);
+
+    const emeraldLight = new PointLight(0x10b981, 20, 20);
     emeraldLight.position.set(2.6, 3.2, 2.2);
     scene.add(emeraldLight);
 
-    const amberLight = new PointLight(0xf59e0b, 16, 18);
+    const amberLight = new PointLight(0xf59e0b, 15, 18);
     amberLight.position.set(-3.2, 2.2, -2.2);
     scene.add(amberLight);
 
-    const fillLight = new PointLight(0x38bdf8, 8, 16);
+    const fillLight = new PointLight(0x38bdf8, 10, 16);
     fillLight.position.set(0, 1.5, -3.5);
     scene.add(fillLight);
 
     // Track & Studio Rings
-    const ringRadius = variant === 'hero' ? 1.55 : 1.75;
-    const ringGeo = new TorusGeometry(ringRadius, 0.032, 16, 96);
+    const ringRadius = variant === 'hero' ? 1.62 : 1.85;
+    const ringGeo = new TorusGeometry(ringRadius, 0.03, 16, 96);
     const ringMat = new MeshStandardMaterial({
       color: 0x10b981,
       emissive: 0x10b981,
-      emissiveIntensity: 0.7,
+      emissiveIntensity: 0.72,
       roughness: 0.25,
     });
     const trackRing = new Mesh(ringGeo, ringMat);
@@ -174,8 +516,6 @@ export const ThreeDBuggyStage: React.FC<ThreeDBuggyStageProps> = ({
     innerRing.rotation.x = Math.PI / 2;
     scene.add(innerRing);
 
-    // Procedural Electric Campus Buggy Group
-    const buggy = new Group();
     const disposables: Array<{ dispose: () => void }> = [
       ringGeo,
       ringMat,
@@ -183,139 +523,31 @@ export const ThreeDBuggyStage: React.FC<ThreeDBuggyStageProps> = ({
       innerRingMat,
     ];
 
-    const chassisGeo = new BoxGeometry(1.56, 0.38, 0.88);
-    const chassisMat = new MeshStandardMaterial({
-      color: 0x10b981,
-      roughness: 0.24,
-      metalness: 0.52,
-    });
-    const chassis = new Mesh(chassisGeo, chassisMat);
-    chassis.position.y = 0.35;
-    buggy.add(chassis);
-    disposables.push(chassisGeo, chassisMat);
-
-    // Matte Obsidian Lower Skirt + Glowing Undercarriage Strip
-    const skirtGeo = new BoxGeometry(1.48, 0.1, 0.82);
-    const skirtMat = new MeshStandardMaterial({
-      color: 0x0f172a,
-      roughness: 0.55,
-      metalness: 0.35,
-    });
-    const skirt = new Mesh(skirtGeo, skirtMat);
-    skirt.position.y = 0.16;
-    buggy.add(skirt);
-    disposables.push(skirtGeo, skirtMat);
-
-    const underglowGeo = new BoxGeometry(1.32, 0.03, 0.74);
-    const underglowMat = new MeshStandardMaterial({
-      color: 0x10b981,
-      emissive: 0x10b981,
-      emissiveIntensity: 1.4,
-    });
-    const underglow = new Mesh(underglowGeo, underglowMat);
-    underglow.position.y = 0.11;
-    buggy.add(underglow);
-    disposables.push(underglowGeo, underglowMat);
-
-    // Roof Canopy & Tinted Windshield
-    const canopyGeo = new BoxGeometry(1.12, 0.08, 0.82);
-    const canopyMat = new MeshStandardMaterial({
-      color: 0xf8fafc,
-      roughness: 0.18,
-      metalness: 0.2,
-    });
-    const canopy = new Mesh(canopyGeo, canopyMat);
-    canopy.position.set(-0.06, 1.0, 0);
-    buggy.add(canopy);
-    disposables.push(canopyGeo, canopyMat);
-
-    const cabinGlassGeo = new BoxGeometry(0.96, 0.42, 0.74);
-    const cabinGlassMat = new MeshStandardMaterial({
-      color: 0x0f172a,
-      roughness: 0.1,
-      metalness: 0.65,
-      transparent: true,
-      opacity: 0.62,
-    });
-    const cabinGlass = new Mesh(cabinGlassGeo, cabinGlassMat);
-    cabinGlass.position.set(-0.05, 0.75, 0);
-    buggy.add(cabinGlass);
-    disposables.push(cabinGlassGeo, cabinGlassMat);
-
-    // Roof Beacon
-    const beaconGeo = new CylinderGeometry(0.06, 0.08, 0.06, 16);
-    const beaconMat = new MeshStandardMaterial({
-      color: 0x34d399,
-      emissive: 0x10b981,
-      emissiveIntensity: 1.6,
-    });
-    const beacon = new Mesh(beaconGeo, beaconMat);
-    beacon.position.set(-0.08, 1.07, 0);
-    buggy.add(beacon);
-    disposables.push(beaconGeo, beaconMat);
-
-    // Wheels + Static Inner Brake Calipers (MotionSites Car Configurator pattern)
-    const wheelGeo = new CylinderGeometry(0.19, 0.19, 0.12, 24);
-    const wheelMat = new MeshStandardMaterial({
-      color: 0x0f172a,
-      roughness: 0.55,
-      metalness: 0.3,
-    });
-    const rimGeo = new CylinderGeometry(0.11, 0.11, 0.13, 12);
-    const rimMat = new MeshStandardMaterial({
-      color: 0xe2e8f0,
-      roughness: 0.25,
-      metalness: 0.8,
-    });
-    const caliperGeo = new BoxGeometry(0.09, 0.11, 0.05);
-    const caliperMat = new MeshStandardMaterial({
-      color: 0x10b981,
-      emissive: 0x059669,
-      emissiveIntensity: 0.6,
-      roughness: 0.3,
-    });
-    disposables.push(wheelGeo, wheelMat, rimGeo, rimMat, caliperGeo, caliperMat);
-
-    const wheels: Mesh[] = [];
-    [
-      [-0.5, 0.19, 0.46],
-      [0.5, 0.19, 0.46],
-      [-0.5, 0.19, -0.46],
-      [0.5, 0.19, -0.46],
-    ].forEach(([wx, wy, wz]) => {
-      const wheel = new Mesh(wheelGeo, wheelMat);
-      wheel.rotation.x = Math.PI / 2;
-      wheel.position.set(wx, wy, wz);
-      const rim = new Mesh(rimGeo, rimMat);
-      wheel.add(rim);
-      buggy.add(wheel);
-      wheels.push(wheel);
-
-      // Static brake caliper stays upright relative to chassis
-      const caliper = new Mesh(caliperGeo, caliperMat);
-      caliper.position.set(wx - 0.04, wy + 0.02, wz * 0.88);
-      buggy.add(caliper);
-    });
-
-    // Warm Amber Headlights
-    const headlightGeo = new SphereGeometry(0.075, 12, 12);
-    const headlightMat = new MeshStandardMaterial({
-      color: 0xf59e0b,
-      emissive: 0xf59e0b,
-      emissiveIntensity: 1.7,
-    });
-    disposables.push(headlightGeo, headlightMat);
-    [-0.26, 0.26].forEach((hz) => {
-      const hl = new Mesh(headlightGeo, headlightMat);
-      hl.position.set(0.79, 0.36, hz);
-      buggy.add(hl);
-    });
-
+    // Build realistic multi-part 6-seat electric campus shuttle
+    const { buggy, wheels } = buildRealisticEShuttle(disposables);
     scene.add(buggy);
 
+    // Drag-to-orbit + Hover parallax
     let pointerX = 0;
     let pointerY = 0;
+    let isDragging = false;
+    let dragStartX = 0;
+    let manualYawOffset = 0;
+
+    const handlePointerDown = (e: PointerEvent) => {
+      isDragging = true;
+      dragStartX = e.clientX;
+    };
+    const handlePointerUp = () => {
+      isDragging = false;
+    };
     const handlePointerMove = (e: PointerEvent) => {
+      if (isDragging) {
+        const dx = e.clientX - dragStartX;
+        dragStartX = e.clientX;
+        manualYawOffset += dx * 0.012;
+        return;
+      }
       if (isTouchDevice) return;
       const rect = container.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
@@ -323,9 +555,13 @@ export const ThreeDBuggyStage: React.FC<ThreeDBuggyStageProps> = ({
       pointerY = ((e.clientY - rect.top) / rect.height - 0.5) * 0.4;
     };
     const handlePointerLeave = () => {
+      isDragging = false;
       pointerX = 0;
       pointerY = 0;
     };
+
+    container.addEventListener('pointerdown', handlePointerDown, { passive: true });
+    window.addEventListener('pointerup', handlePointerUp, { passive: true });
     container.addEventListener('pointermove', handlePointerMove, { passive: true });
     container.addEventListener('pointerleave', handlePointerLeave, { passive: true });
 
@@ -357,19 +593,22 @@ export const ThreeDBuggyStage: React.FC<ThreeDBuggyStageProps> = ({
       const { w, h } = getSize();
 
       if (!prefersReduced) {
-        angle += variant === 'hero' ? 0.0085 : 0.012;
+        if (!isDragging) {
+          angle += variant === 'hero' ? 0.0075 : 0.011;
+        }
         if (variant === 'hero') {
-          // Gentle showroom turntable + subtle hover float
-          buggy.position.set(0, Math.sin(angle * 2) * 0.04, 0);
-          buggy.rotation.y = angle;
+          buggy.position.set(0, Math.sin(angle * 2) * 0.032, 0);
+          buggy.rotation.y = angle + manualYawOffset;
         } else {
-          buggy.position.x = Math.cos(angle) * ringRadius;
-          buggy.position.z = Math.sin(angle) * ringRadius;
-          buggy.rotation.y = -angle + Math.PI / 2;
+          const orbitAngle = angle + manualYawOffset;
+          buggy.position.x = Math.cos(orbitAngle) * ringRadius;
+          buggy.position.z = Math.sin(orbitAngle) * ringRadius;
+          buggy.position.y = Math.sin(orbitAngle * 6) * 0.012;
+          buggy.rotation.y = -orbitAngle - Math.PI / 2;
         }
 
         wheels.forEach((wMesh) => {
-          wMesh.rotation.y += 0.08;
+          wMesh.rotation.y -= 0.09;
         });
 
         const selectedSpot = BUGGY_HOTSPOTS.find((s) => s.id === activeHotspotRef.current);
@@ -377,16 +616,16 @@ export const ThreeDBuggyStage: React.FC<ThreeDBuggyStageProps> = ({
         camera.position.x += (targetCam[0] + pointerX - camera.position.x) * 0.06;
         camera.position.y += (targetCam[1] - pointerY - camera.position.y) * 0.06;
         camera.position.z += (targetCam[2] - camera.position.z) * 0.06;
-        camera.lookAt(0, 0.42, 0);
+        camera.lookAt(0, 0.45, 0);
       } else {
         if (variant === 'hero') {
           buggy.position.set(0, 0, 0);
           buggy.rotation.y = 0.65;
         } else {
           buggy.position.set(ringRadius, 0, 0);
-          buggy.rotation.y = Math.PI / 2;
+          buggy.rotation.y = -Math.PI / 2;
         }
-        camera.lookAt(0, 0.42, 0);
+        camera.lookAt(0, 0.45, 0);
       }
 
       renderer.render(scene, camera);
@@ -422,6 +661,8 @@ export const ThreeDBuggyStage: React.FC<ThreeDBuggyStageProps> = ({
       isDisposed = true;
       window.cancelAnimationFrame(frameId);
       window.removeEventListener('resize', handleResize);
+      window.removeEventListener('pointerup', handlePointerUp);
+      container.removeEventListener('pointerdown', handlePointerDown);
       container.removeEventListener('pointermove', handlePointerMove);
       container.removeEventListener('pointerleave', handlePointerLeave);
 
@@ -442,10 +683,10 @@ export const ThreeDBuggyStage: React.FC<ThreeDBuggyStageProps> = ({
     return (
       <div
         className={`flex items-center justify-center rounded-2xl border border-emerald-500/30 bg-[#090D16] font-mono text-xs text-emerald-400 ${
-          variant === 'hero' ? 'h-72 sm:h-80' : 'h-56'
+          variant === 'hero' ? 'h-72 sm:h-80' : 'h-64'
         } ${className}`}
       >
-        3D Campus Buggy Preview
+        3D Campus E-Shuttle Preview
       </div>
     );
   }
@@ -462,15 +703,21 @@ export const ThreeDBuggyStage: React.FC<ThreeDBuggyStageProps> = ({
     >
       <div
         ref={containerRef}
+        title="Drag to rotate 3D e-shuttle"
         className={`w-full cursor-grab active:cursor-grabbing ${
-          variant === 'hero' ? 'mask-stage-radial h-[290px] sm:h-[340px]' : 'h-56'
+          variant === 'hero' ? 'mask-stage-radial h-[300px] sm:h-[350px]' : 'h-64'
         }`}
       />
 
       {variant === 'compact' && (
-        <span className="pointer-events-none absolute left-3 top-3 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-1 font-mono text-[10px] font-bold text-emerald-300">
-          THREE.JS LIVE 3D STAGE
-        </span>
+        <div className="pointer-events-none absolute inset-x-3 top-3 flex items-center justify-between gap-2">
+          <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-1 font-mono text-[10px] font-bold text-emerald-300">
+            THREE.JS LIVE 3D STAGE
+          </span>
+          <span className="rounded-full border border-white/10 bg-black/40 px-2.5 py-1 font-mono text-[9.5px] font-semibold text-slate-300 backdrop-blur-sm">
+            Drag to rotate 360°
+          </span>
+        </div>
       )}
 
       {showHotspots && (

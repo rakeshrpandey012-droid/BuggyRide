@@ -7,6 +7,7 @@ import { BuggyPreloader } from './components/BuggyPreloader';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { DemoControlsDrawer } from './components/DemoControlsDrawer';
 import { PageSkeleton } from './components/PageSkeleton';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { LegalSupportModal, type LegalModalType } from './components/LegalSupportModals';
 import { isDemoModeEnabled } from './utils/demoMode';
 import { Download, ShieldCheck, Sparkles, WifiOff, X } from 'lucide-react';
@@ -48,7 +49,7 @@ const AuthPage = lazy(() =>
 );
 
 export const AppContent: React.FC = () => {
-  const { activeTab, isHydrating, addToast } = useBuggyRide();
+  const { activeTab, setActiveTab, isHydrating, addToast } = useBuggyRide();
   const [legalModal, setLegalModal] = useState<LegalModalType>(null);
   const demoEnabled = isDemoModeEnabled();
   const [isOnline, setIsOnline] = useState(
@@ -169,6 +170,10 @@ export const AppContent: React.FC = () => {
     setShowLoading(false);
   }, []);
 
+  const handleRecoverTab = useCallback(() => {
+    setActiveTab('home');
+  }, [setActiveTab]);
+
   return (
     <>
       {showLoading && <BuggyPreloader onComplete={handleLoadingComplete} />}
@@ -254,11 +259,13 @@ export const AppContent: React.FC = () => {
 
       {activeTab === 'auth' ? (
         <>
-          <Suspense fallback={<PageSkeleton />}>
-            <div className="animate-page-enter pb-24 lg:pb-0">
-              <AuthPage />
-            </div>
-          </Suspense>
+          <ErrorBoundary onReset={handleRecoverTab}>
+            <Suspense fallback={<PageSkeleton />}>
+              <div className="animate-page-enter pb-24 lg:pb-0">
+                <AuthPage />
+              </div>
+            </Suspense>
+          </ErrorBoundary>
           <MobileBottomNav />
           <ToastContainer />
           {demoEnabled && <DemoControlsDrawer />}
@@ -269,21 +276,23 @@ export const AppContent: React.FC = () => {
           <Navbar />
 
           <main className="mx-auto w-full max-w-[1440px] flex-1 px-3.5 pb-24 pt-5 sm:px-6 sm:pt-8 lg:pb-12">
-            <Suspense fallback={<PageSkeleton />}>
-              {isHydrating ? (
-                <PageSkeleton />
-              ) : (
-                <div key={activeTab} className="animate-page-enter">
-                  {activeTab === 'home' && <LandingPage />}
-                  {activeTab === 'find-rides' && <FindAndOfferRides />}
-                  {activeTab === 'gate-pass' && <GatePassPage />}
-                  {activeTab === 'guard-portal' && <GuardPortal />}
-                  {activeTab === 'ride-buddies' && <RideBuddies />}
-                  {activeTab === 'live-tracker' && <LiveTrackerSafety />}
-                  {activeTab === 'profile' && <StudentProfile />}
-                </div>
-              )}
-            </Suspense>
+            <ErrorBoundary key={activeTab} onReset={handleRecoverTab}>
+              <Suspense fallback={<PageSkeleton />}>
+                {isHydrating ? (
+                  <PageSkeleton />
+                ) : (
+                  <div key={activeTab} className="animate-page-enter">
+                    {activeTab === 'home' && <LandingPage />}
+                    {activeTab === 'find-rides' && <FindAndOfferRides />}
+                    {activeTab === 'gate-pass' && <GatePassPage />}
+                    {activeTab === 'guard-portal' && <GuardPortal />}
+                    {activeTab === 'ride-buddies' && <RideBuddies />}
+                    {activeTab === 'live-tracker' && <LiveTrackerSafety />}
+                    {activeTab === 'profile' && <StudentProfile />}
+                  </div>
+                )}
+              </Suspense>
+            </ErrorBoundary>
           </main>
 
           <MobileBottomNav />

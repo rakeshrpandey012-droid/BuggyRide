@@ -18,6 +18,7 @@ import {
 import { useBuggyRide } from '../../context/useBuggyRide';
 import { CommuteSceneCards } from '../CommuteSceneCards';
 import { FannedCardDeck } from '../FannedCardDeck';
+import { HaldwaniCampusMap } from '../HaldwaniCampusMap';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -101,6 +102,7 @@ const haldwaniCorridors = [
     tag: 'CAMPUS HUB',
     eta: '0 min',
     fare: 'Base Zone',
+    activePools: '6 active pools',
     note: 'Primary student & buggy pickup loop with instant 15-minute gate pass sync.',
   },
   {
@@ -108,6 +110,7 @@ const haldwaniCorridors = [
     tag: 'MAIN CORRIDOR',
     eta: '4–6 min',
     fare: '₹20–₹30',
+    activePools: '9 active pools',
     note: 'High-frequency morning & evening commute lane connecting hostels and labs.',
   },
   {
@@ -115,6 +118,7 @@ const haldwaniCorridors = [
     tag: 'RESIDENTIAL LINK',
     eta: '8–11 min',
     fare: '₹30–₹40',
+    activePools: '5 active pools',
     note: 'Popular daily student carpool and two-wheeler route across Haldwani.',
   },
   {
@@ -122,6 +126,7 @@ const haldwaniCorridors = [
     tag: 'CITY & RAIL',
     eta: '15–20 min',
     fare: '₹45–₹60',
+    activePools: '4 active pools',
     note: 'Direct shared rides for trains, coaching hubs, and weekend city errands.',
   },
 ];
@@ -178,6 +183,7 @@ export const EditorialChapters: React.FC = () => {
   const { setActiveTab } = useBuggyRide();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [selectedSceneId, setSelectedSceneId] = useState<string>(sixRoadScenes[0].id);
+  const [selectedCorridorIdx, setSelectedCorridorIdx] = useState<number>(0);
 
   useEffect(() => {
     const prefersReduced =
@@ -186,45 +192,15 @@ export const EditorialChapters: React.FC = () => {
     if (prefersReduced || !rootRef.current) return;
 
     const ctx = gsap.context(() => {
-      gsap.utils.toArray<HTMLElement>('.story-chapter').forEach((chapter) => {
-        gsap.from(chapter, {
-          y: 36,
-          opacity: 0,
-          duration: 0.7,
-          ease: 'power3.out',
-          clearProps: 'transform',
-          scrollTrigger: {
-            trigger: chapter,
-            start: 'top 86%',
-            once: true,
-          },
-        });
-      });
-
       gsap.from('.road-scene-story-card', {
-        y: 28,
-        opacity: 0,
-        duration: 0.55,
-        stagger: { amount: 0.35, from: 'start' },
+        y: 22,
+        duration: 0.5,
+        stagger: { amount: 0.3, from: 'start' },
         ease: 'power2.out',
         clearProps: 'transform',
         scrollTrigger: {
           trigger: '.road-scenes-grid',
-          start: 'top 84%',
-          once: true,
-        },
-      });
-
-      gsap.from('.corridor-story-card', {
-        x: -24,
-        opacity: 0,
-        duration: 0.55,
-        stagger: 0.09,
-        ease: 'power2.out',
-        clearProps: 'transform',
-        scrollTrigger: {
-          trigger: '.corridor-story-grid',
-          start: 'top 84%',
+          start: 'top 88%',
           once: true,
         },
       });
@@ -425,49 +401,71 @@ export const EditorialChapters: React.FC = () => {
           </button>
         </div>
 
+        {/* Interactive 4-Stop Corridor Cards */}
         <div className="corridor-story-grid mt-7 grid gap-4 md:grid-cols-2">
-          {haldwaniCorridors.map((item, idx) => (
-            <article
-              key={item.stop}
-              className="corridor-story-card group flex flex-col justify-between rounded-2xl border border-white/10 bg-white/[0.04] p-5 transition duration-300 hover:-translate-y-1 hover:border-emerald-400/40 hover:bg-white/[0.07]"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500/20 font-mono text-xs font-bold text-emerald-300">
-                    0{idx + 1}
-                  </span>
-                  <div>
-                    <span className="block font-mono text-[10px] font-bold tracking-[0.14em] text-amber-300">
-                      {item.tag}
+          {haldwaniCorridors.map((item, idx) => {
+            const isSelected = selectedCorridorIdx === idx;
+            return (
+              <article
+                key={item.stop}
+                onClick={() => setSelectedCorridorIdx(idx)}
+                className={`corridor-story-card group flex cursor-pointer flex-col justify-between rounded-2xl border p-5 transition duration-300 hover:-translate-y-1 ${
+                  isSelected
+                    ? 'border-emerald-400/60 bg-emerald-500/10 shadow-[0_12px_32px_rgba(16,185,129,0.16)]'
+                    : 'border-white/10 bg-white/[0.04] hover:border-emerald-400/40 hover:bg-white/[0.07]'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500/20 font-mono text-xs font-bold text-emerald-300">
+                      0{idx + 1}
                     </span>
-                    <h3 className="font-display text-lg font-extrabold text-white">
-                      {item.stop}
-                    </h3>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-[10px] font-bold tracking-[0.14em] text-amber-300">
+                          {item.tag}
+                        </span>
+                        <span className="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[9.5px] text-emerald-200">
+                          {item.activePools}
+                        </span>
+                      </div>
+                      <h3 className="mt-0.5 font-display text-lg font-extrabold text-white">
+                        {item.stop}
+                      </h3>
+                    </div>
                   </div>
+                  <span className="shrink-0 rounded-lg bg-emerald-500/15 px-2.5 py-1 font-mono text-xs font-bold text-emerald-300">
+                    {item.fare}
+                  </span>
                 </div>
-                <span className="rounded-lg bg-emerald-500/15 px-2.5 py-1 font-mono text-xs font-bold text-emerald-300">
-                  {item.fare}
-                </span>
-              </div>
 
-              <p className="mt-3 text-xs leading-relaxed text-slate-300">
-                {item.note}
-              </p>
+                <p className="mt-3 text-xs leading-relaxed text-slate-300">
+                  {item.note}
+                </p>
 
-              <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 font-mono text-[11px] text-slate-400">
-                <span className="inline-flex items-center gap-1 text-emerald-300">
-                  <MapPin className="h-3.5 w-3.5" /> Est. {item.eta}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('find-rides')}
-                  className="cursor-pointer font-semibold text-white transition group-hover:text-emerald-300"
-                >
-                  Find rides &rarr;
-                </button>
-              </div>
-            </article>
-          ))}
+                <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 font-mono text-[11px] text-slate-400">
+                  <span className="inline-flex items-center gap-1 text-emerald-300">
+                    <MapPin className="h-3.5 w-3.5" /> Est. {item.eta}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setActiveTab('find-rides');
+                    }}
+                    className="cursor-pointer font-semibold text-white transition group-hover:text-emerald-300"
+                  >
+                    Find rides &rarr;
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        {/* Embedded Interactive Haldwani & Amrapali Route Map */}
+        <div className="mt-6">
+          <HaldwaniCampusMap initialMode="city" height="360px" showSimControls />
         </div>
       </section>
 

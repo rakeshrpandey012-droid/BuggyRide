@@ -32,6 +32,8 @@ const getGoogleOAuthError = (message: string) =>
     ? 'Google sign-in is disabled in Supabase. Enable Google under Authentication → Providers → Google, then configure the Google OAuth client ID and secret.'
     : message;
 
+const isPhoneLike = (val: string) => /^\+?[0-9\s-]{8,15}$/.test(val.trim());
+
 export const AuthPage: React.FC = () => {
   const {
     themeMode,
@@ -56,10 +58,8 @@ export const AuthPage: React.FC = () => {
   const [showSignInPassword, setShowSignInPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [oauthNotice, setOauthNotice] = useState<string | null>(null);
-  const isLocalHost =
-    typeof window !== 'undefined' &&
-    ['localhost', '127.0.0.1'].includes(window.location.hostname);
-  const allowDemoFallback = showDemoControls || !isSupabaseConfigured || isLocalHost || Boolean(oauthNotice);
+
+  const allowDemoFallback = showDemoControls;
 
   const [signUpName, setSignUpName] = useState('');
   const [signUpRoll, setSignUpRoll] = useState('');
@@ -141,28 +141,44 @@ export const AuthPage: React.FC = () => {
     if (isSubmitting) return;
     setIsSubmitting(true);
 
+    const rawIdentifier = signInIdentifier.trim();
+
     try {
       if (isSupabaseConfigured) {
         if (!navigator.onLine) {
           addToast('You are offline. Reconnect before signing in.', 'error');
           return;
         }
-        if (!supabase || !signInIdentifier.includes('@')) {
+        if (!supabase) {
+          addToast('Authentication client is initializing. Try again.', 'warning');
+          return;
+        }
+
+        if (isPhoneLike(rawIdentifier)) {
           addToast(
-            'Cloud sign-in requires your Supabase Auth email address.',
+            'Please sign in with your registered University Email address (e.g., name@amrapali.ac.in), or use Instant Demo Access below for testing.',
+            'info'
+          );
+          return;
+        }
+
+        if (!rawIdentifier.includes('@')) {
+          addToast(
+            'Enter your full university email address (e.g., rollno@amrapali.ac.in) to sign in.',
             'warning'
           );
           return;
         }
+
         if (useMagicLink) {
           const { error } = await supabase.auth.signInWithOtp({
-            email: signInIdentifier.trim(),
+            email: rawIdentifier,
           });
           if (error) {
             addToast(error.message, 'error');
           } else {
             addToast(
-              `Magic login link sent to ${signInIdentifier.trim()}. Check your inbox!`,
+              `Magic login link sent to ${rawIdentifier}. Check your inbox!`,
               'success'
             );
           }
@@ -170,30 +186,62 @@ export const AuthPage: React.FC = () => {
         }
 
         const { data, error } = await supabase.auth.signInWithPassword({
-          email: signInIdentifier.trim(),
+          email: rawIdentifier,
           password: signInPassword,
         });
         if (error || !data.user) {
           addToast(
-            error?.message || 'Supabase sign-in did not return an account.',
+            error?.message || 'Invalid email or password. Please check and try again.',
             'error'
           );
           return;
         }
-        const { data: profile, error: profileError } = await supabase
+
+        let { data: profile, error: profileError } = await supabase
           .from('profiles')
           .select('*')
           .eq('id', data.user.id)
           .maybeSingle();
+
+        if (!profile && !profileError) {
+          const derivedRoll =
+            (data.user.user_metadata?.roll_no as string) ||
+            rawIdentifier.split('@')[0].toUpperCase();
+          const derivedName =
+            (data.user.user_metadata?.full_name as string) ||
+            (data.user.user_metadata?.name as string) ||
+            rawIdentifier.split('@')[0];
+
+          const { data: createdProfile, error: createErr } = await supabase
+            .from('profiles')
+            .insert({
+              id: data.user.id,
+              name: derivedName,
+              full_name: derivedName,
+              roll_no: derivedRoll,
+              email: data.user.email || rawIdentifier,
+              role: 'student',
+              department:
+                (data.user.user_metadata?.department as string) || 'Amrapali University',
+            })
+            .select('*')
+            .single();
+
+          if (!createErr && createdProfile) {
+            profile = createdProfile;
+          }
+        }
+
         if (profileError || !profile) {
           await supabase.auth.signOut();
           addToast(
             profileError?.message ||
-              'No campus profile is provisioned for this account.',
+              'Unable to load your campus profile. Contact campus support.',
             'error'
           );
           return;
         }
+
         if (
           authRole === 'guard' &&
           profile.role !== 'guard' &&
@@ -206,10 +254,11 @@ export const AuthPage: React.FC = () => {
           );
           return;
         }
+
         loginUser({
           name: profile.full_name || profile.name,
           roll: profile.roll_or_id || profile.roll_no,
-          role: profile.role,
+          role: profile.role === 'student' ? 'commuter' : profile.role,
           department: profile.department,
           email: profile.email,
           phone: profile.phone || undefined,
@@ -226,9 +275,9 @@ export const AuthPage: React.FC = () => {
         return;
       }
 
-      if (!showDemoControls) {
+      if (!allowDemoFallback) {
         addToast(
-          'Cloud sign-in is not configured. Enable demo mode only for local testing.',
+          'Cloud sign-in is not configured in this environment.',
           'error'
         );
         return;
@@ -247,9 +296,10 @@ export const AuthPage: React.FC = () => {
       } else {
         loginUser({
           name: authRole === 'driver' ? 'Rohan Mehra (Partner)' : 'Aarav Sharma',
-          roll: signInIdentifier.includes('@')
-            ? '21041042'
-            : signInIdentifier.toUpperCase(),
+          roll:
+            rawIdentifier && !rawIdentifier.includes('@')
+              ? rawIdentifier.toUpperCase()
+              : '21041042',
           role: authRole,
           department:
             authRole === 'driver'
@@ -352,9 +402,9 @@ export const AuthPage: React.FC = () => {
         return;
       }
 
-      if (!showDemoControls) {
+      if (!allowDemoFallback) {
         addToast(
-          'Cloud sign-up is not configured. Enable demo mode only for local testing.',
+          'Cloud sign-up is not configured in this environment.',
           'error'
         );
         return;
@@ -380,9 +430,9 @@ export const AuthPage: React.FC = () => {
   const handleGoogleSignIn = async () => {
     if (!supabase || !isSupabaseConfigured) {
       setOauthNotice(
-        'Google Workspace OAuth is not configured in this environment. Use Email/Magic Link or Instant Demo Login below.'
+        'Google Workspace OAuth is not configured in this environment. Use Email/Magic Link below.'
       );
-      addToast('Google sign-in requires configured Supabase OAuth. Use Instant Demo Login below.', 'warning');
+      addToast('Google sign-in requires configured Supabase OAuth.', 'warning');
       return;
     }
 
@@ -402,10 +452,10 @@ export const AuthPage: React.FC = () => {
           };
           if (!settings.external?.google) {
             setOauthNotice(
-              'Google OAuth provider is currently disabled in Supabase (Authentication → Providers → Google). Use Email/Password, Magic Link, or Instant Demo Login below.'
+              'Google OAuth provider is currently disabled in Supabase (Authentication → Providers → Google). Use Email/Password or Magic Link below.'
             );
             addToast(
-              'Google OAuth is disabled in Supabase. Use Email or Instant Demo Login below.',
+              'Google OAuth is disabled in Supabase. Use Email or Magic Link below.',
               'warning'
             );
             return;
@@ -424,9 +474,7 @@ export const AuthPage: React.FC = () => {
         const msg = getGoogleOAuthError(
           error?.message || 'Google OAuth provider is not enabled in Supabase.'
         );
-        setOauthNotice(
-          `${msg} Use Email/Password, Magic Link, or Instant Demo Login below.`
-        );
+        setOauthNotice(`${msg} Use Email/Password or Magic Link below.`);
         addToast(msg, 'warning');
         return;
       }
@@ -436,7 +484,7 @@ export const AuthPage: React.FC = () => {
       const msg = getGoogleOAuthError(
         error instanceof Error ? error.message : 'Google sign-in is unavailable.'
       );
-      setOauthNotice(`${msg} Use Email/Magic Link or Instant Demo Login below.`);
+      setOauthNotice(`${msg} Use Email/Magic Link below.`);
       addToast(msg, 'error');
     } finally {
       setIsSubmitting(false);
@@ -486,7 +534,7 @@ export const AuthPage: React.FC = () => {
       otpInputRefs.current[0]?.focus();
       return;
     }
-    if (!showDemoControls || isSupabaseConfigured) {
+    if (!allowDemoFallback || isSupabaseConfigured) {
       addToast(
         'Demo verification is unavailable. Use Supabase email verification.',
         'error'
@@ -841,7 +889,7 @@ export const AuthPage: React.FC = () => {
                 <div>
                   <label className="mb-1.5 block font-bold text-slate-700 dark:text-slate-300">
                     {isSupabaseConfigured
-                      ? 'Supabase Auth Email'
+                      ? 'Official University Email'
                       : authRole === 'guard'
                         ? 'Security Guard ID / Officer Badge'
                         : 'College Email or Roll Number'}
@@ -849,7 +897,7 @@ export const AuthPage: React.FC = () => {
                   <div className="relative">
                     <User className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
                     <input
-                      type="text"
+                      type={isSupabaseConfigured ? 'email' : 'text'}
                       required
                       value={signInIdentifier}
                       onChange={(e) => setSignInIdentifier(e.target.value)}
@@ -858,7 +906,7 @@ export const AuthPage: React.FC = () => {
                           ? 'name@amrapali.ac.in'
                           : authRole === 'guard'
                             ? 'e.g. GUARD-GATE1'
-                            : 'e.g. 21BCSE042 or aarav@campus.edu.in'
+                            : 'e.g. 21BCSE042 or aarav@amrapali.ac.in'
                       }
                       className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3.5 font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:border-white/10 dark:bg-[#090D16] dark:text-white"
                     />
@@ -964,7 +1012,7 @@ export const AuthPage: React.FC = () => {
                 {allowDemoFallback && (
                   <div className="space-y-2 border-t border-slate-200/70 pt-3 dark:border-white/10">
                     <span className="block text-center font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                      Instant Demo Access (No OAuth Needed)
+                      Instant Demo Access (Testing Mode)
                     </span>
                     <div className="grid grid-cols-3 gap-2">
                       <button
@@ -1050,7 +1098,7 @@ export const AuthPage: React.FC = () => {
                       required
                       value={signUpEmail}
                       onChange={(e) => setSignUpEmail(e.target.value)}
-                      placeholder="student@campus.edu.in"
+                      placeholder="student@amrapali.ac.in"
                       className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:border-white/10 dark:bg-[#090D16] dark:text-white"
                     />
                   </div>

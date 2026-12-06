@@ -54,18 +54,18 @@ export const FannedCardDeck: React.FC = () => {
   const [fan, setFan] = useState(true);
   const [hoveredCard, setHoveredCard] = useState<number | null>(null);
   const [fanSpread, setFanSpread] = useState<number>(() => {
-    if (typeof window === 'undefined') return 145;
+    if (typeof window === 'undefined') return 188;
     if (window.innerWidth < 640) return 27;
-    if (window.innerWidth < 1024) return 76;
-    return 145;
+    if (window.innerWidth < 1024) return 110;
+    return 188;
   });
   const { setActiveTab } = useBuggyRide();
 
   useEffect(() => {
     const updateSpread = () => {
       if (window.innerWidth < 640) setFanSpread(27);
-      else if (window.innerWidth < 1024) setFanSpread(76);
-      else setFanSpread(145);
+      else if (window.innerWidth < 1024) setFanSpread(110);
+      else setFanSpread(188);
     };
     updateSpread();
     window.addEventListener('resize', updateSpread, { passive: true });
@@ -106,7 +106,7 @@ export const FannedCardDeck: React.FC = () => {
   const isCompactDeck = fanSpread === 27;
 
   return (
-    <section className="rounded-[2rem] border border-slate-200/80 bg-[#F4EBDC]/95 px-5 py-10 shadow-sm dark:border-white/10 dark:bg-[#111827]/95 sm:px-8 sm:py-14">
+    <section className="overflow-hidden rounded-[2rem] border border-slate-200/80 bg-[#F4EBDC]/95 px-5 py-10 shadow-sm dark:border-white/10 dark:bg-[#111827]/95 sm:px-8 sm:py-14">
       <div className="mx-auto max-w-3xl text-center">
         <p className="editorial-kicker">Choose your kind of commute</p>
         <h2 className="mt-3 font-display text-3xl font-extrabold tracking-[-0.05em] text-slate-900 dark:text-white sm:text-5xl">
@@ -121,7 +121,7 @@ export const FannedCardDeck: React.FC = () => {
             {fan ? 'Deck fanned • Tap to stack' : 'Tap to fan the deck'}
           </button>
           <span>
-            {isCompactDeck ? 'Swipe to browse • Tap a card' : 'Tap any card to bring forward'}
+            {isCompactDeck ? 'Swipe to browse • Tap a card' : 'Hover or tap any card to bring forward'}
           </span>
         </div>
       </div>
@@ -129,10 +129,10 @@ export const FannedCardDeck: React.FC = () => {
       <div
         data-card-deck
         onMouseEnter={() => setFan(true)}
-        className={`relative mx-auto mt-8 flex max-w-5xl items-center ${
+        className={`relative mx-auto mt-8 flex max-w-6xl items-center ${
           isCompactDeck
-            ? 'h-[230px] justify-start gap-2 overflow-x-auto px-4 snap-x snap-mandatory'
-            : 'h-[390px] justify-center'
+            ? 'h-[245px] justify-start gap-2.5 overflow-x-auto px-4 snap-x snap-mandatory'
+            : 'h-[370px] justify-center'
         }`}
         style={{ perspective: '1200px', transformStyle: 'preserve-3d' }}
       >
@@ -149,34 +149,34 @@ export const FannedCardDeck: React.FC = () => {
               aria-label={`Open ${card.tag}: ${card.title}`}
               className={`deck-card group ${
                 isCompactDeck
-                  ? 'relative h-[174px] w-[130px] flex-none snap-center'
-                  : 'absolute h-[260px] w-[190px] sm:h-[310px] sm:w-[230px]'
-              } cursor-pointer overflow-hidden rounded-[1.4rem] border border-white/80 p-2 text-left shadow-[0_22px_42px_rgba(48,38,25,.22)] transition-[transform,box-shadow] duration-500 ease-[cubic-bezier(.2,.8,.2,1)] hover:z-20 hover:shadow-[0_32px_60px_rgba(48,38,25,.35)] focus-visible:z-20`}
+                  ? 'relative h-[196px] w-[148px] flex-none snap-center'
+                  : 'absolute h-[285px] w-[195px] sm:h-[310px] sm:w-[215px]'
+              } flex cursor-pointer flex-col justify-between overflow-hidden rounded-[1.4rem] border border-white/80 p-2 text-left shadow-[0_22px_42px_rgba(48,38,25,.22)] transition-[transform,box-shadow] duration-400 ease-[cubic-bezier(.2,.8,.2,1)] hover:z-30 hover:shadow-[0_32px_60px_rgba(48,38,25,.38)] focus-visible:z-30`}
               style={{
                 backgroundColor: card.color,
                 transform: isCompactDeck
-                  ? `translateY(${fan ? Math.abs(offset) * 5 : 0}px) rotateZ(${
-                      fan ? offset * 2 : 0
+                  ? `translateY(${fan ? Math.abs(offset) * 4 : 0}px) rotateZ(${
+                      fan ? offset * 1.5 : 0
                     }deg) scale(${isHovered ? 1.03 : 1})`
-                  : `translateX(${fan ? offset * fanSpread : offset * 24}px) translateY(${
-                      fan ? -Math.abs(offset) * 16 - (isHovered ? 12 : 0) : 0
-                    }px) rotateZ(${fan ? offset * 8 : offset * 2}deg) rotateY(${
-                      fan ? offset * -5 : 0
-                    }deg) scale(${isHovered ? 1.07 : fan ? 1 - Math.abs(offset) * 0.025 : 0.96})`,
-                zIndex: isCompactDeck ? 'auto' : isHovered ? 20 : index + 1,
+                  : `translateX(${fan ? offset * fanSpread : offset * 28}px) translateY(${
+                      fan ? -Math.abs(offset) * 12 - (isHovered ? 22 : 0) : 0
+                    }px) rotateZ(${fan ? offset * 5.5 : offset * 1.5}deg) rotateY(${
+                      fan ? offset * -3 : 0
+                    }deg) scale(${isHovered ? 1.08 : fan ? 1 - Math.abs(offset) * 0.015 : 0.96})`,
+                zIndex: isCompactDeck ? 'auto' : isHovered ? 30 : 10 - Math.abs(Math.round(offset)),
               }}
             >
-              <span className="absolute left-4 top-4 z-10 rounded-full bg-white/95 px-2.5 py-1 font-mono text-[9px] font-black tracking-[.12em] text-slate-800 shadow-xs">
+              <span className="absolute left-3.5 top-3.5 z-10 rounded-full bg-white/95 px-2.5 py-1 font-mono text-[8.5px] font-black tracking-[.12em] text-slate-900 shadow-xs">
                 {card.tag}
               </span>
-              <div className="h-[72%] overflow-hidden rounded-[1rem] bg-[#F5EBDD]">
+              <div className="h-[68%] w-full overflow-hidden rounded-[1rem] bg-[#F5EBDD]">
                 <CommuteArtwork scene={card.art} label="" usePhoto />
               </div>
-              <div className="px-2 pt-3">
-                <p className="font-display text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl">
+              <div className="px-2 pb-1.5 pt-2.5">
+                <p className="truncate font-display text-base font-extrabold leading-tight tracking-tight text-slate-950 sm:text-lg">
                   {card.title}
                 </p>
-                <span className="mt-1 block text-[10px] font-semibold uppercase tracking-[.12em] text-slate-800/75">
+                <span className="mt-0.5 block font-mono text-[9.5px] font-bold uppercase tracking-[.12em] text-slate-900/75">
                   BuggyRide / {String(index + 1).padStart(2, '0')}
                 </span>
               </div>

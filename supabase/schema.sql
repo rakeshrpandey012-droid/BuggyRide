@@ -197,10 +197,12 @@ set search_path = public, pg_temp
 as $$
 begin
   insert into public.profiles (
-    id, name, roll_no, email, phone, role, department, vehicle_plate, spare_helmets, avatar_url
+    id, name, full_name, roll_no, roll_or_id, email, phone, role, department, vehicle_plate, spare_helmets, avatar_url
   ) values (
     new.id::text,
-    coalesce(new.raw_user_meta_data ->> 'name', 'Campus Student'),
+    coalesce(new.raw_user_meta_data ->> 'name', new.raw_user_meta_data ->> 'full_name', 'Campus Student'),
+    coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name', 'Campus Student'),
+    coalesce(new.raw_user_meta_data ->> 'roll_no', 'STUDENT-' || upper(substr(new.id::text, 1, 8))),
     coalesce(new.raw_user_meta_data ->> 'roll_no', 'STUDENT-' || upper(substr(new.id::text, 1, 8))),
     new.email,
     coalesce(new.raw_user_meta_data ->> 'phone', ''),
@@ -275,7 +277,11 @@ security invoker
 set search_path = public, pg_temp
 as $$
 begin
-  if auth.uid() is null or public.has_campus_role(array['admin']) then
+  if auth.uid() is null then
+    raise exception 'Authentication required to update gate passes';
+  end if;
+
+  if public.has_campus_role(array['admin']) then
     return new;
   end if;
 
@@ -296,7 +302,7 @@ begin
   end if;
 
   if old.student_id <> auth.uid()::text
-    or not public.has_campus_role(array['student', 'driver'])
+    or not public.has_campus_role(array['commuter', 'student', 'driver'])
     or new.id is distinct from old.id
     or new.pass_code is distinct from old.pass_code
     or new.student_id is distinct from old.student_id
@@ -343,7 +349,7 @@ create policy "Profiles visible to owner and campus staff"
 drop policy if exists "Users create their own profile" on public.profiles;
 create policy "Users create their own profile"
   on public.profiles for insert to authenticated
-  with check (id = auth.uid()::text and role = 'student');
+  with check (id = auth.uid()::text and role in ('commuter', 'student'));
 drop policy if exists "Users update their own profile" on public.profiles;
 create policy "Users update their own profile"
   on public.profiles for update to authenticated
@@ -353,8 +359,8 @@ create policy "Users update their own profile"
     and (
       public.has_campus_role(array['admin'])
       or (
-        role in ('student', 'driver')
-        and public.has_campus_role(array['student', 'driver'])
+        role in ('commuter', 'student', 'driver')
+        and public.has_campus_role(array['commuter', 'student', 'driver'])
       )
     )
   );
@@ -365,7 +371,7 @@ create policy "Authenticated campus members read rides"
 drop policy if exists "Students post their own rides" on public.rides;
 create policy "Students post their own rides"
   on public.rides for insert to authenticated
-  with check (driver_id = auth.uid()::text and public.has_campus_role(array['student', 'driver', 'admin']));
+  with check (driver_id = auth.uid()::text and public.has_campus_role(array['commuter', 'student', 'driver', 'admin']));
 drop policy if exists "Drivers and staff update rides" on public.rides;
 create policy "Drivers and staff update rides"
   on public.rides for update to authenticated
@@ -384,7 +390,6 @@ create policy "Passengers and staff read bookings"
     or public.has_campus_role(array['guard', 'admin'])
     or exists (select 1 from public.rides r where r.id = ride_id and r.driver_id = auth.uid()::text)
   );
-drop policy if exists "Passengers cancel their bookings" on public.ride_bookings;
 
 drop policy if exists "Students and guards read gate passes" on public.gate_passes;
 create policy "Students and guards read gate passes"
@@ -395,7 +400,7 @@ create policy "Students issue their own gate passes"
   on public.gate_passes for insert to authenticated
   with check (
     student_id = auth.uid()::text
-    and public.has_campus_role(array['student', 'driver', 'admin'])
+    and public.has_campus_role(array['commuter', 'student', 'driver', 'admin'])
     and status = 'ACTIVE'
     and exit_stamped_at is null
     and expires_at = issued_at + interval '15 minutes'
@@ -403,10 +408,10 @@ create policy "Students issue their own gate passes"
 drop policy if exists "Students update their gate-pass return details" on public.gate_passes;
 create policy "Students update their gate-pass return details"
   on public.gate_passes for update to authenticated
-  using (student_id = auth.uid()::text and public.has_campus_role(array['student', 'driver']))
+  using (student_id = auth.uid()::text and public.has_campus_role(array['commuter', 'student', 'driver']))
   with check (
     student_id = auth.uid()::text
-    and public.has_campus_role(array['student', 'driver'])
+    and public.has_campus_role(array['commuter', 'student', 'driver'])
     and status in ('ACTIVE', 'OVERDUE', 'RETURNED')
   );
 drop policy if exists "Guards update gate-pass state" on public.gate_passes;
@@ -472,9 +477,7 @@ begin
   if not exists (
     select 1 from public.profiles p
     where p.id = auth.uid()::text
-      and p.roll_no = p_passenger_roll
-      and p.name = p_passenger_name
-      and p.role in ('student', 'driver', 'admin')
+      and p.role in ('commuter', 'student', 'driver', 'admin')
   ) then
     raise exception 'A verified campus profile is required to book a ride';
   end if;
@@ -581,7 +584,7 @@ declare
   v_fuel_share numeric(10, 2);
   v_booking_id uuid;
 begin
-  if auth.uid() is not null and p_passenger_id <> auth.uid()::text then
+  if auth.uid() is null or p_passenger_id <> auth.uid()::text then
     raise exception 'Booking identity does not match the authenticated user';
   end if;
 
@@ -662,7 +665,7 @@ declare
   v_pass_code text;
   v_pass public.gate_passes%rowtype;
 begin
-  if auth.uid() is not null and p_student_id <> auth.uid()::text then
+  if auth.uid() is null or p_student_id <> auth.uid()::text then
     raise exception 'Gate pass identity does not match the authenticated user';
   end if;
 
@@ -826,7 +829,7 @@ declare
   v_audit_action text;
   v_turnaround integer;
 begin
-  if auth.uid() is not null and not public.has_campus_role(array['guard', 'admin']) then
+  if auth.uid() is null or not public.has_campus_role(array['guard', 'admin']) then
     raise exception 'Only authorized gate guards or admins may verify gate passes';
   end if;
 
@@ -945,45 +948,61 @@ begin
 end;
 $$;
 
-insert into public.profiles (id, name, roll_no, email, role, department, vehicle_plate, spare_helmets, avatar_url)
+insert into public.profiles (id, name, roll_no, email, role, department, vehicle_plate, upi_id, spare_helmets, avatar_url)
 values
   ('demo-student-aarav', 'Aarav Sharma', '21041042', 'aarav.demo@amrapali.ac.in', 'student',
-   'B.Tech CSE - Final Year', 'UK-04-AB-4412', 1,
+   'B.Tech CSE - Final Year', 'UK-04-AB-4412', 'aarav.sharma@okicici', 1,
    'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80'),
   ('demo-guard-suraj', 'Suraj Singh', 'GD-09', 'suraj.singh@amrapali.ac.in', 'guard',
-   'Campus Security', 'UK-04-GD-0009', 0, null)
+   'Campus Security', 'UK-04-GD-0009', null, 0, null),
+  ('demo-guard-gate1', 'Gate 1 Security Warden', 'GD-01', 'gate1.guard@amrapali.ac.in', 'guard',
+   'Gate 1 Security', 'UK-04-GD-0001', null, 0, null),
+  ('demo-guard-gate2', 'Gate 2 Security Warden', 'GD-02', 'gate2.guard@amrapali.ac.in', 'guard',
+   'Gate 2 Security', 'UK-04-GD-0002', null, 0, null)
 on conflict (id) do update set
   name = excluded.name, role = excluded.role, department = excluded.department,
-  vehicle_plate = excluded.vehicle_plate, spare_helmets = excluded.spare_helmets;
+  vehicle_plate = excluded.vehicle_plate, upi_id = excluded.upi_id, spare_helmets = excluded.spare_helmets;
 
-insert into public.profiles (id, name, roll_no, email, role, department, vehicle_plate, spare_helmets)
+-- Promote any existing registered guard accounts by email
+update public.profiles
+set
+  role = 'guard',
+  department = coalesce(nullif(department, ''), 'Campus Security'),
+  updated_at = now()
+where lower(email) in (
+  lower('suraj.singh@amrapali.ac.in'),
+  lower('gate1.guard@amrapali.ac.in'),
+  lower('gate2.guard@amrapali.ac.in')
+);
+
+insert into public.profiles (id, name, roll_no, email, role, department, vehicle_plate, upi_id, spare_helmets)
 values
   ('demo-student-rohan', 'Rohan Mehra', '21041089', 'rohan.mehra@amrapali.ac.in', 'student',
-   'B.Tech ECE - 3rd Year', 'UK-04-AZ-1082', 1),
+   'B.Tech ECE - 3rd Year', 'UK-04-AZ-1082', 'rohan.mehra@okicici', 1),
   ('demo-student-ananya', 'Ananya Verma', '21041012', 'ananya.verma@amrapali.ac.in', 'student',
-   'B.Tech CSE - Final Year', 'UK-04-BP-9901', 0)
+   'B.Tech CSE - Final Year', 'UK-04-BP-9901', 'ananya.verma@okaxis', 0)
 on conflict (id) do nothing;
 
 insert into public.rides (
-  id, driver_id, driver_name, driver_roll, driver_department, driver_avatar, driver_phone,
+  id, driver_id, driver_name, driver_roll, driver_department, driver_avatar, driver_phone, driver_upi,
   origin, destination, departure_time, vehicle_type, vehicle_model, vehicle_plate,
   seats_total, seats_available, spare_helmets, total_fuel_cost, price_per_seat,
   commute_mode, status, notes, is_covered, is_exam_punctual, rating, verified
 )
 values
   ('00000000-0000-4000-8000-000000000101', 'demo-student-rohan', 'Rohan Mehra', '21041089',
-   'B.Tech ECE - 3rd Year', null, '+91 98234 56789', 'Amrapali University, Kaladhungi Road',
+   'B.Tech ECE - 3rd Year', null, '+91 98234 56789', 'rohan.mehra@okicici', 'Amrapali University, Kaladhungi Road',
    'Tikonia Chouraha', '10:45 AM', 'bike', 'Royal Enfield Hunter 350', 'UK-04-AZ-1082',
    1, 1, 1, 30, 30, 'CAMPUS', 'OPEN', 'Direct route via Kaladhungi Road.', false, false, 4.9, true),
   ('00000000-0000-4000-8000-000000000102', 'demo-student-ananya', 'Ananya Verma', '21041012',
-   'B.Tech CSE - Final Year', null, '+91 97654 32109', 'Lamachaur',
+   'B.Tech CSE - Final Year', null, '+91 97654 32109', 'ananya.verma@okaxis', 'Lamachaur',
    'Kathgodam Railway Station', '08:20 AM', 'car', 'Hyundai i20 Asta', 'UK-04-BP-9901',
    3, 2, 0, 135, 45, 'CAMPUS', 'OPEN', 'Covered carpool for exams and trains.', true, true, 4.95, true),
   ('00000000-0000-4000-8000-000000000103', 'amrapali-campus-shuttle', 'Amrapali Green Campus E-Buggy #2', null,
-   'Amrapali Student Green Mobility', null, '+91 5946 299881', 'Amrapali University, Lamachaur',
+   'Amrapali Student Green Mobility', null, '+91 5946 299881', 'shuttle.amrapali@okicici', 'Amrapali University, Lamachaur',
    'Kusumkhera', '08:15 AM', 'buggy', 'Electric 8-Seater Covered Buggy', 'UK-04-EV-02',
    6, 4, 0, 15, 15, 'CAMPUS', 'OPEN', 'Official high-frequency campus shuttle.', true, true, 4.88, true)
-on conflict (id) do nothing;
+on conflict (id) do update set driver_upi = excluded.driver_upi;
 
 insert into public.buddy_messages (id, thread_id, sender_id, sender_name, recipient_id, recipient_name, content)
 values
