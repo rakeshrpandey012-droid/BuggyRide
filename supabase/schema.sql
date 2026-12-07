@@ -570,7 +570,6 @@ $$;
 revoke all on function public.complete_ride_booking(uuid) from public;
 grant execute on function public.complete_ride_booking(uuid) to authenticated;
 
--- Atomic server-side seat booking RPC (locks rides row with FOR UPDATE)
 create or replace function public.book_ride_seat(
   p_ride_id uuid,
   p_passenger_id text,
@@ -644,7 +643,6 @@ $$;
 revoke all on function public.book_ride_seat(uuid, text, text, text, boolean) from public;
 grant execute on function public.book_ride_seat(uuid, text, text, text, boolean) to authenticated;
 
--- Atomic server-side 15-min Gate Pass issuance RPC (enforces active pass & Asia/Kolkata 2/day quota)
 create or replace function public.issue_gate_pass(
   p_student_id text,
   p_student_name text,
@@ -723,7 +721,6 @@ $$;
 revoke all on function public.issue_gate_pass(text, text, text, text, text, double precision, double precision, text, text, text, text, boolean) from public;
 grant execute on function public.issue_gate_pass(text, text, text, text, text, double precision, double precision, text, text, text, text, boolean) to authenticated;
 
--- UPI reference submission and driver approval; Razorpay is verified by its Edge Function.
 create or replace function public.confirm_booking_payment(
   p_booking_id uuid,
   p_method text,
@@ -815,7 +812,6 @@ $$;
 revoke all on function public.cancel_booking_and_restore_seat(uuid) from public;
 grant execute on function public.cancel_booking_and_restore_seat(uuid) to authenticated;
 
--- Atomic server-side Gate Pass verification & audit trail RPC
 create or replace function public.verify_gate_pass(
   p_pass_code text,
   p_action text,
@@ -968,7 +964,6 @@ on conflict (id) do update set
   name = excluded.name, role = excluded.role, department = excluded.department,
   vehicle_plate = excluded.vehicle_plate, upi_id = excluded.upi_id, spare_helmets = excluded.spare_helmets;
 
--- Promote any existing registered guard accounts by email
 update public.profiles
 set
   role = 'guard',

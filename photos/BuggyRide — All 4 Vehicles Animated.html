@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BuggyRide Vehicles</title>
+<style>
+  :root {
+    --bg: #0a1a14;
+    --emerald: #00c97a;
+    --emerald-dim: #00633d;
+    --gold: #f5c842;
+    --white: #f0f8f4;
+    --silver: #c8d8d0;
+    --glow: rgba(0,201,122,0.35);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+
+  .scene {
+    position: relative;
+    width: 520px;
+    height: 460px;
+  }
+
+  /* ── VEHICLE PANELS ── */
+  .vehicle-panel {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+  }
+  .vehicle-panel.active { opacity: 1; }
+
+  /* ── SVG WRAPPER ── */
+  .svg-wrap {
+    position: relative;
+    width: 380px;
+    height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ── GLOW RING ── */
+  .glow-ring {
+    position: absolute;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 300px;
+    height: 32px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, var(--glow) 0%, transparent 70%);
+    animation: pulse-ring 3s ease-in-out infinite;
+  }
+  @keyframes pulse-ring {
+    0%,100% { opacity:.6; transform:translateX(-50%) scaleX(1); }
+    50% { opacity:1; transform:translateX(-50%) scaleX(1.08); }
+  }
+
+  /* ── WHEEL SPIN ── */
+  @keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+  .wheel { animation: spin 1.6s linear infinite; transform-origin: center; }
+
+  /* ── VEHICLE FLOAT ── */
+  @keyframes float {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-7px); }
+  }
+  .vehicle-body { animation: float 3.2s ease-in-out infinite; }
+
+  /* ── MOTION BLUR TREES / BG ── */
+  .motion-bg {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: 16px;
+    pointer-events: none;
+  }
+
+  /* ── LABEL ── */
+  .vehicle-label {
+    margin-top: 10px;
+    text-align: center;
+  }
+  .vehicle-label .name {
+    color: var(--emerald);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .vehicle-label .seats {
+    color: var(--white);
+    font-size: 11px;
+    opacity: .6;
+    margin-top: 2px;
+  }
+
+  /* ── DOT NAV ── */
+  .nav-dots {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+  }
+  .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.25);
+    cursor: pointer;
+    transition: background .3s, transform .3s;
+  }
+  .dot.active { background: var(--emerald); transform: scale(1.3); }
+
+  /* ── SEAT BADGES ── */
+  .seat-badge {
+    position: absolute;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--emerald);
+    color: #000;
+    font-size: 10px;
+    font-weight: 800;
+    display: flex; align-items:center; justify-content:center;
+    box-shadow: 0 0 10px var(--glow);
+    z-index: 10;
+  }
+
+  /* ── SOLAR SHIMMER ── */
+  @keyframes shimmer {
+    0%,100%{opacity:.3} 50%{opacity:.8}
+  }
+  .solar-shine { animation: shimmer 2.4s ease-in-out infinite; }
+
+  /* ── LED PULSE ── */
+  @keyframes led {
+    0%,100%{opacity:.7;filter:blur(2px)} 50%{opacity:1;filter:blur(4px)}
+  }
+  .led { animation: led 1.8s ease-in-out infinite; }
+
+  /* ── MOTION STREAKS ── */
+  @keyframes streak {
+    from { transform: translateX(0); opacity:.6; }
+    to   { transform: translateX(-420px); opacity:0; }
+  }
+  .streak {
+    position: absolute;
+    height: 1.5px;
+    border-radius: 2px;
+    animation: streak linear infinite;
+  }
+
+  /* scrolling trees */
+  @keyframes tree-scroll {
+    from{transform:translateX(0)} to{transform:translateX(-50%)}
+  }
+  .tree-row {
+    position:absolute;
+    display:flex;
+    gap: 0;
+    animation: tree-scroll 4s linear infinite;
+    white-space:nowrap;
+  }
+</style>
+</head>
+<body>
+
+<div class="scene">
+
+  <!-- ═══════════════════════════════════════════
+       PANEL 1 — E-BUGGY (Campus Shuttle)
+  ═══════════════════════════════════════════ -->
+  <div class="vehicle-panel active" id="panel-0">
+    <div class="svg-wrap">
+      <!-- Motion bg -->
+      <div class="motion-bg">
+        <!-- dusky gradient sky -->
+        <svg width="100%" height="100%" viewBox="0 0 380 300" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#0d2318"/>
+              <stop offset="100%" stop-color="#0a1a14"/>
+            </linearGradient>
+          </defs>
+          <rect width="380" height="300" fill="url(#sky1)"/>
+          <!-- ground -->
+          <rect x="0" y="230" width="380" height="70" fill="#071510" rx="0"/>
+          <!-- road lines -->
+          <rect x="0" y="250" width="380" height="3" fill="#0f2a1e" rx="2"/>
+        </svg>
+
+        <!-- Scrolling tree silhouettes -->
+        <div class="tree-row" style="bottom:62px; left:0; width:800px;">
+          <svg width="800" height="80" viewBox="0 0 800 80" xmlns="http://www.w3.org/2000/svg">
+            <!-- repeat tree pattern -->
+            <g fill="#071f12" opacity="0.9">
+              <!-- tree set 1 -->
+              <ellipse cx="40" cy="50" rx="18" ry="28"/><rect x="37" y="68" width="6" height="12"/>
+              <ellipse cx="90" cy="45" rx="14" ry="22"/><rect x="87" y="62" width="5" height="10"/>
+              <ellipse cx="140" cy="52" rx="20" ry="30"/><rect x="137" y="72" width="6" height="8"/>
+              <ellipse cx="195" cy="47" rx="15" ry="24"/><rect x="192" y="65" width="5" height="10"/>
+              <ellipse cx="250" cy="50" rx="18" ry="28"/><rect x="247" y="70" width="6" height="10"/>
+              <ellipse cx="300" cy="44" rx="13" ry="21"/><rect x="297" y="60" width="5" height="10"/>
+              <ellipse cx="350" cy="51" rx="19" ry="29"/><rect x="347" y="71" width="6" height="9"/>
+              <ellipse cx="400" cy="48" rx="15" ry="24"/><rect x="397" y="66" width="5" height="10"/>
+              <!-- repeat set 2 (seamless) -->
+              <ellipse cx="440" cy="50" rx="18" ry="28"/><rect x="437" y="68" width="6" height="12"/>
+              <ellipse cx="490" cy="45" rx="14" ry="22"/><rect x="487" y="62" width="5" height="10"/>
+              <ellipse cx="540" cy="52" rx="20" ry="30"/><rect x="537" y="72" width="6" height="8"/>
+              <ellipse cx="595" cy="47" rx="15" ry="24"/><rect x="592" y="65" width="5" height="10"/>
+              <ellipse cx="650" cy="50" rx="18" ry="28"/><rect x="647" y="70" width="6" height="10"/>
+              <ellipse cx="700" cy="44" rx="13" ry="21"/><rect x="697" y="60" width="5" height="10"/>
+              <ellipse cx="750" cy="51" rx="19" ry="29"/><rect x="747" y="71" width="6" height="9"/>
+              <ellipse cx="800" cy="48" rx="15" ry="24"/><rect x="797" y="66" width="5" height="10"/>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Motion streaks -->
+        <div class="streak" style="top:195px;left:400px;width:120px;background:linear-gradient(to left,rgba(0,201,122,.4),transparent);animation-duration:1.1s;animation-delay:0s;"></div>
+        <div class="streak" style="top:208px;left:400px;width:80px;background:linear-gradient(to left,rgba(0,201,122,.2),transparent);animation-duration:1.4s;animation-delay:.3s;"></div>
+        <div class="streak" style="top:220px;left:400px;width:140px;background:linear-gradient(to left,rgba(0,201,122,.3),transparent);animation-duration:1s;animation-delay:.6s;"></div>
+      </div>
+
+      <!-- glow ring on ground -->
+      <div class="glow-ring" style="bottom:52px;width:260px;"></div>
+
+      <!-- SEAT BADGES -->
+      <div class="seat-badge" style="top:76px;right:88px;">03</div>
+      <div class="seat-badge" style="top:112px;left:72px;background:rgba(0,201,122,.2);border:1.5px solid var(--emerald);color:var(--emerald);">04</div>
+      <div class="seat-badge" style="top:122px;right:72px;">02</div>
+      <div class="seat-badge" style="top:148px;right:52px;background:var(--gold);color:#000;">01</div>
+
+      <!-- E-BUGGY SVG -->
+      <svg class="vehicle-body" width="300" height="210" viewBox="0 0 300 210" xmlns="http://www.w3.org/2000/svg" style="position:relative;z-index:5;margin-top:10px;">
+        <defs>
+          <linearGradient id="bodyG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#f0f8f4"/>
+            <stop offset="100%" stop-color="#b8d8c8"/>
+          </linearGradient>
+          <linearGradient id="roofG" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#1a1a1a"/>
+            <stop offset="50%" stop-color="#2a2a2a"/>
+            <stop offset="100%" stop-color="#111"/>
+          </linearGradient>
+          <linearGradient id="solarG" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#00c97a" stop-opacity=".25"/>
+            <stop offset="50%" stop-color="#005533" stop-opacity=".8"/>
+            <stop offset="100%" stop-color="#00c97a" stop-opacity=".15"/>
+          </linearGradient>
+          <filter id="glow1">
+            <feGaussianBlur stdDeviation="4" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <radialGradient id="wheelG" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#2a2a2a"/>
+            <stop offset="70%" stop-color="#111"/>
+            <stop offset="100%" stop-color="#333"/>
+          </radialGradient>
+        </defs>
+
+        <!-- Body main platform -->
+        <rect x="40" y="120" width="220" height="55" rx="8" fill="url(#bodyG)"/>
+
+        <!-- Emerald accent stripe -->
+        <rect x="40" y="145" width="220" height="6" fill="#00c97a"/>
+
+        <!-- Cabin frame -->
+        <rect x="60" y="78" width="180" height="48" rx="6" fill="url(#bodyG)" stroke="#c8e8d8" stroke-width="1"/>
+
+        <!-- Windows -->
+        <rect x="68" y="84" width="50" height="36" rx="4" fill="#0a2218" opacity=".9"/>
+        <rect x="125" y="84" width="50" height="36" rx="4" fill="#0a2218" opacity=".9"/>
+        <rect x="182" y="84" width="50" height="36" rx="4" fill="#0a2218" opacity=".9"/>
+        <!-- window shine -->
+        <rect x="70" y="86" width="12" height="4" rx="2" fill="#fff" opacity=".25"/>
+        <rect x="127" y="86" width="12" height="4" rx="2" fill="#fff" opacity=".25"/>
+        <rect x="184" y="86" width="12" height="4" rx="2" fill="#fff" opacity=".25"/>
+
+        <!-- Roof / Solar panel -->
+        <rect x="50" y="52" width="200" height="30" rx="5" fill="url(#roofG)"/>
+        <!-- Solar cells grid -->
+        <g class="solar-shine">
+          <rect x="58" y="56" width="30" height="22" rx="2" fill="url(#solarG)"/>
+          <rect x="93" y="56" width="30" height="22" rx="2" fill="url(#solarG)"/>
+          <rect x="128" y="56" width="30" height="22" rx="2" fill="url(#solarG)"/>
+          <rect x="163" y="56" width="30" height="22" rx="2" fill="url(#solarG)"/>
+          <rect x="198" y="56" width="30" height="22" rx="2" fill="url(#solarG)"/>
+          <!-- grid lines -->
+          <line x1="73" y1="56" x2="73" y2="78" stroke="#00c97a" stroke-width=".4" opacity=".5"/>
+          <line x1="108" y1="56" x2="108" y2="78" stroke="#00c97a" stroke-width=".4" opacity=".5"/>
+          <line x1="143" y1="56" x2="143" y2="78" stroke="#00c97a" stroke-width=".4" opacity=".5"/>
+          <line x1="178" y1="56" x2="178" y2="78" stroke="#00c97a" stroke-width=".4" opacity=".5"/>
+        </g>
+
+        <!-- Roof pillars -->
+        <rect x="62" y="74" width="6" height="50" rx="3" fill="#c8e0d0"/>
+        <rect x="232" y="74" width="6" height="50" rx="3" fill="#c8e0d0"/>
+
+        <!-- Front face & LED headlights -->
+        <rect x="38" y="122" width="6" height="40" rx="3" fill="#c8e0d0"/>
+        <ellipse class="led" cx="38" cy="130" rx="10" ry="6" fill="#f5c842" filter="url(#glow1)" opacity=".9"/>
+        <ellipse class="led" cx="38" cy="148" rx="8" ry="5" fill="#ffe599" filter="url(#glow1)" opacity=".7" style="animation-delay:.4s"/>
+
+        <!-- Rear lights (red) -->
+        <ellipse cx="263" cy="132" rx="7" ry="4" fill="#ff4444" opacity=".8" filter="url(#glow1)"/>
+
+        <!-- WHEELS -->
+        <!-- Front left -->
+        <g transform="translate(78,172)">
+          <circle r="18" fill="url(#wheelG)"/>
+          <g class="wheel">
+            <circle r="18" fill="none" stroke="#333" stroke-width="1.5"/>
+            <line x1="-18" y1="0" x2="18" y2="0" stroke="#444" stroke-width="2"/>
+            <line x1="0" y1="-18" x2="0" y2="18" stroke="#444" stroke-width="2"/>
+            <line x1="-12.7" y1="-12.7" x2="12.7" y2="12.7" stroke="#3a3a3a" stroke-width="1.5"/>
+            <line x1="12.7" y1="-12.7" x2="-12.7" y2="12.7" stroke="#3a3a3a" stroke-width="1.5"/>
+            <circle r="6" fill="#00c97a" opacity=".8"/>
+            <circle r="3" fill="#222"/>
+          </g>
+          <!-- tyre -->
+          <circle r="18" fill="none" stroke="#111" stroke-width="4"/>
+        </g>
+
+        <!-- Rear right -->
+        <g transform="translate(222,172)">
+          <circle r="18" fill="url(#wheelG)"/>
+          <g class="wheel">
+            <circle r="18" fill="none" stroke="#333" stroke-width="1.5"/>
+            <line x1="-18" y1="0" x2="18" y2="0" stroke="#444" stroke-width="2"/>
+            <line x1="0" y1="-18" x2="0" y2="18" stroke="#444" stroke-width="2"/>
+            <line x1="-12.7" y1="-12.7" x2="12.7" y2="12.7" stroke="#3a3a3a" stroke-width="1.5"/>
+            <line x1="12.7" y1="-12.7" x2="-12.7" y2="12.7" stroke="#3a3a3a" stroke-width="1.5"/>
+            <circle r="6" fill="#00c97a" opacity=".8"/>
+            <circle r="3" fill="#222"/>
+          </g>
+          <circle r="18" fill="none" stroke="#111" stroke-width="4"/>
+        </g>
+
+        <!-- Floor / undercarriage -->
+        <rect x="50" y="168" width="200" height="8" rx="4" fill="#c8e0d0" opacity=".3"/>
+
+        <!-- Emerald underlight glow -->
+        <ellipse cx="150" cy="178" rx="90" ry="8" fill="#00c97a" opacity=".12" filter="url(#glow1)"/>
+
+        <!-- Roof antenna / charge indicator -->
+        <rect x="148" y="44" width="4" height="10" rx="2" fill="#00c97a" opacity=".8"/>
+        <circle cx="150" cy="42" r="4" fill="#00c97a" class="led" style="animation-delay:.7s"/>
+      </svg>
+    </div>
+
+    <div class="vehicle-label">
+      <div class="name">6-Seat E-Shuttle Cabin</div>
+      <div class="seats">Electric · Solar Roof · 2 Seats Open</div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       PANEL 2 — MOTORCYCLE
+  ═══════════════════════════════════════════ -->
+  <div class="vehicle-panel" id="panel-1">
+    <div class="svg-wrap">
+      <div class="motion-bg">
+        <svg width="100%" height="100%" viewBox="0 0 380 300" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="skyM" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#0c1f17"/>
+              <stop offset="100%" stop-color="#091410"/>
+            </linearGradient>
+          </defs>
+          <rect width="380" height="300" fill="url(#skyM)"/>
+          <rect x="0" y="232" width="380" height="68" fill="#060f0a"/>
+          <!-- road dashes -->
+          <rect x="0" y="252" width="40" height="3" rx="1" fill="#0d2a1a"/>
+          <rect x="80" y="252" width="40" height="3" rx="1" fill="#0d2a1a"/>
+          <rect x="160" y="252" width="40" height="3" rx="1" fill="#0d2a1a"/>
+          <rect x="240" y="252" width="40" height="3" rx="1" fill="#0d2a1a"/>
+          <rect x="320" y="252" width="40" height="3" rx="1" fill="#0d2a1a"/>
+        </svg>
+
+        <!-- moving road dashes -->
+        <svg style="position:absolute;bottom:40px;left:0;width:100%;height:16px;" viewBox="0 0 380 16" preserveAspectRatio="none">
+          <style>.dash-move{animation:dash-anim 1s linear infinite}
+          @keyframes dash-anim{from{transform:translateX(0)}to{transform:translateX(-80px)}}</style>
+          <g class="dash-move">
+            <rect x="0" y="6" width="40" height="4" rx="2" fill="#1a4a2a" opacity=".5"/>
+            <rect x="80" y="6" width="40" height="4" rx="2" fill="#1a4a2a" opacity=".5"/>
+            <rect x="160" y="6" width="40" height="4" rx="2" fill="#1a4a2a" opacity=".5"/>
+            <rect x="240" y="6" width="40" height="4" rx="2" fill="#1a4a2a" opacity=".5"/>
+            <rect x="320" y="6" width="40" height="4" rx="2" fill="#1a4a2a" opacity=".5"/>
+            <rect x="400" y="6" width="40" height="4" rx="2" fill="#1a4a2a" opacity=".5"/>
+          </g>
+        </svg>
+
+        <!-- Speed streaks -->
+        <div class="streak" style="top:188px;left:380px;width:100px;background:linear-gradient(to left,rgba(0,201,122,.35),transparent);animation-duration:.9s;animation-delay:0s;"></div>
+        <div class="streak" style="top:200px;left:380px;width:70px;background:linear-gradient(to left,rgba(245,200,66,.2),transparent);animation-duration:1.2s;animation-delay:.25s;"></div>
+      </div>
+
+      <div class="glow-ring" style="bottom:50px;width:200px;height:20px;"></div>
+
+      <!-- MOTORCYCLE SVG -->
+      <svg class="vehicle-body" width="280" height="200" viewBox="0 0 280 200" xmlns="http://www.w3.org/2000/svg" style="position:relative;z-index:5;">
+        <defs>
+          <linearGradient id="tankG" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#1a1a1a"/>
+            <stop offset="60%" stop-color="#0d0d0d"/>
+          </linearGradient>
+          <linearGradient id="fairingG" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#141414"/>
+            <stop offset="100%" stop-color="#0a0a0a"/>
+          </linearGradient>
+          <filter id="glow2">
+            <feGaussianBlur stdDeviation="3.5" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <radialGradient id="wheelM" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#1e1e1e"/>
+            <stop offset="85%" stop-color="#0a0a0a"/>
+            <stop offset="100%" stop-color="#2a2a2a"/>
+          </radialGradient>
+        </defs>
+
+        <!-- Frame / swing arm -->
+        <line x1="90" y1="140" x2="210" y2="140" stroke="#2a2a2a" stroke-width="6" stroke-linecap="round"/>
+        <line x1="90" y1="140" x2="70" y2="118" stroke="#2a2a2a" stroke-width="5" stroke-linecap="round"/>
+        <line x1="210" y1="140" x2="230" y2="118" stroke="#2a2a2a" stroke-width="4"/>
+
+        <!-- FRONT WHEEL -->
+        <g transform="translate(76,160)">
+          <circle r="30" fill="#111" stroke="#222" stroke-width="2"/>
+          <g class="wheel">
+            <line x1="-28" y1="0" x2="28" y2="0" stroke="#2a2a2a" stroke-width="2.5"/>
+            <line x1="0" y1="-28" x2="0" y2="28" stroke="#2a2a2a" stroke-width="2.5"/>
+            <line x1="-20" y1="-20" x2="20" y2="20" stroke="#252525" stroke-width="2"/>
+            <line x1="20" y1="-20" x2="-20" y2="20" stroke="#252525" stroke-width="2"/>
+            <circle r="9" fill="#1a1a1a" stroke="#00c97a" stroke-width="1.5"/>
+            <circle r="4" fill="#0a0a0a"/>
+          </g>
+          <circle r="30" fill="none" stroke="#0d0d0d" stroke-width="6"/>
+          <!-- brake disc -->
+          <circle r="20" fill="none" stroke="#333" stroke-width="1" stroke-dasharray="4 3"/>
+        </g>
+
+        <!-- REAR WHEEL -->
+        <g transform="translate(204,160)">
+          <circle r="30" fill="#111" stroke="#222" stroke-width="2"/>
+          <g class="wheel">
+            <line x1="-28" y1="0" x2="28" y2="0" stroke="#2a2a2a" stroke-width="2.5"/>
+            <line x1="0" y1="-28" x2="0" y2="28" stroke="#2a2a2a" stroke-width="2.5"/>
+            <line x1="-20" y1="-20" x2="20" y2="20" stroke="#252525" stroke-width="2"/>
+            <line x1="20" y1="-20" x2="-20" y2="20" stroke="#252525" stroke-width="2"/>
+            <circle r="9" fill="#1a1a1a" stroke="#00c97a" stroke-width="1.5"/>
+            <circle r="4" fill="#0a0a0a"/>
+          </g>
+          <circle r="30" fill="none" stroke="#0d0d0d" stroke-width="6"/>
+          <circle r="20" fill="none" stroke="#333" stroke-width="1" stroke-dasharray="4 3"/>
+        </g>
+
+        <!-- ENGINE / lower body -->
+        <rect x="110" y="118" width="62" height="30" rx="8" fill="url(#tankG)"/>
+        <!-- emerald accent line -->
+        <rect x="110" y="140" width="62" height="3" rx="1.5" fill="#00c97a"/>
+
+        <!-- TANK -->
+        <ellipse cx="152" cy="105" rx="38" ry="20" fill="url(#tankG)"/>
+        <ellipse cx="152" cy="104" rx="34" ry="16" fill="#161616"/>
+        <!-- emerald tank stripe -->
+        <rect x="118" y="108" width="68" height="4" rx="2" fill="#00c97a" opacity=".7"/>
+
+        <!-- FAIRING / front nose -->
+        <ellipse cx="92" cy="112" rx="22" ry="14" fill="url(#fairingG)"/>
+        <!-- LED headlight -->
+        <ellipse class="led" cx="74" cy="112" rx="10" ry="7" fill="#f5c842" filter="url(#glow2)"/>
+        <ellipse class="led" cx="74" cy="112" rx="5" ry="3.5" fill="#fff" opacity=".9" style="animation-delay:.3s"/>
+
+        <!-- HANDLEBARS -->
+        <path d="M 130 94 Q 140 86 155 90" stroke="#333" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <circle cx="130" cy="94" r="5" fill="#2a2a2a"/>
+        <circle cx="155" cy="90" r="4" fill="#2a2a2a"/>
+
+        <!-- SEAT -->
+        <ellipse cx="170" cy="98" rx="30" ry="10" fill="#0d0d0d"/>
+        <ellipse cx="170" cy="97" rx="28" ry="8" fill="#1a1a1a"/>
+
+        <!-- SPARE HELMET on rear carrier -->
+        <rect x="195" y="88" width="22" height="8" rx="3" fill="#2a2a2a"/>
+        <!-- helmet -->
+        <ellipse cx="208" cy="82" rx="13" ry="11" fill="#141414"/>
+        <ellipse cx="208" cy="82" rx="11" ry="9" fill="#1e1e1e"/>
+        <ellipse cx="208" cy="80" rx="6" ry="4" fill="#00c97a" opacity=".5"/>
+        <ellipse cx="208" cy="80" rx="5" ry="3" fill="#0a2218" opacity=".9"/>
+        <!-- visor shine -->
+        <ellipse cx="210" cy="79" rx="2" ry="1.5" fill="#fff" opacity=".3"/>
+        <!-- strap -->
+        <line x1="200" y1="90" x2="200" y2="96" stroke="#333" stroke-width="1.5"/>
+
+        <!-- exhaust pipe -->
+        <path d="M 195 148 Q 215 155 230 148" stroke="#2a2a2a" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <!-- exhaust glow -->
+        <ellipse class="led" cx="232" cy="148" rx="6" ry="4" fill="#f5a000" opacity=".6" style="animation-delay:.8s"/>
+
+        <!-- rear tail light -->
+        <ellipse cx="232" cy="130" rx="6" ry="4" fill="#ff3333" opacity=".7" filter="url(#glow2)"/>
+
+        <!-- underlight emerald -->
+        <ellipse cx="140" cy="192" rx="70" ry="6" fill="#00c97a" opacity=".1" filter="url(#glow2)"/>
+      </svg>
+    </div>
+    <div class="vehicle-label">
+      <div class="name">Matte-Black Campus Commuter</div>
+      <div class="seats">Motorcycle · Spare Helmet Included</div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       PANEL 3 — HATCHBACK CAR
+  ═══════════════════════════════════════════ -->
+  <div class="vehicle-panel" id="panel-2">
+    <div class="svg-wrap">
+      <div class="motion-bg">
+        <svg width="100%" height="100%" viewBox="0 0 380 300" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="skyC" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#101e18"/>
+              <stop offset="45%" stop-color="#1a3020"/>
+              <stop offset="100%" stop-color="#0a1510"/>
+            </linearGradient>
+          </defs>
+          <rect width="380" height="300" fill="url(#skyC)"/>
+          <!-- twilight glow on horizon -->
+          <ellipse cx="300" cy="180" rx="80" ry="30" fill="#f5c842" opacity=".06"/>
+          <rect x="0" y="230" width="380" height="70" fill="#070f0a"/>
+          <!-- road lines -->
+          <rect x="0" y="248" width="380" height="4" fill="#0c221a"/>
+        </svg>
+
+        <!-- Street lamps ahead -->
+        <svg style="position:absolute;right:40px;top:100px;opacity:.8;" width="60" height="130" viewBox="0 0 60 130">
+          <rect x="28" y="30" width="4" height="100" fill="#1a2a20"/>
+          <path d="M 30 30 Q 40 10 55 12" stroke="#1a2a20" stroke-width="3" fill="none"/>
+          <ellipse class="led" cx="55" cy="12" rx="6" ry="6" fill="#f5c842" opacity=".8" filter="url(#glow1)"/>
+          <ellipse cx="55" cy="20" rx="20" ry="8" fill="#f5c842" opacity=".08"/>
+        </svg>
+
+        <!-- Motion streaks -->
+        <div class="streak" style="top:195px;left:380px;width:130px;background:linear-gradient(to left,rgba(200,220,255,.2),transparent);animation-duration:1s;"></div>
+        <div class="streak" style="top:208px;left:380px;width:90px;background:linear-gradient(to left,rgba(245,200,66,.15),transparent);animation-duration:1.3s;animation-delay:.4s;"></div>
+        <div class="streak" style="top:218px;left:380px;width:110px;background:linear-gradient(to left,rgba(200,220,255,.1),transparent);animation-duration:.85s;animation-delay:.2s;"></div>
+      </div>
+
+      <div class="glow-ring" style="bottom:52px;width:270px;height:24px;background:radial-gradient(ellipse,rgba(200,220,255,.18) 0%,transparent 70%);"></div>
+
+      <!-- HATCHBACK SVG -->
+      <svg class="vehicle-body" width="310" height="200" viewBox="0 0 310 200" xmlns="http://www.w3.org/2000/svg" style="position:relative;z-index:5;margin-top:14px;">
+        <defs>
+          <linearGradient id="carBodyG" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#e8f0ee"/>
+            <stop offset="50%" stop-color="#d0ddd8"/>
+            <stop offset="100%" stop-color="#b8ccc6"/>
+          </linearGradient>
+          <linearGradient id="carRoofG" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#f0f6f4"/>
+            <stop offset="100%" stop-color="#c8d8d2"/>
+          </linearGradient>
+          <linearGradient id="windG" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#0a1f18" stop-opacity=".95"/>
+            <stop offset="100%" stop-color="#0d2a20" stop-opacity=".9"/>
+          </linearGradient>
+          <filter id="glow3"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <radialGradient id="wheelC"><stop offset="0%" stop-color="#2a2a2a"/><stop offset="80%" stop-color="#111"/><stop offset="100%" stop-color="#333"/></radialGradient>
+        </defs>
+
+        <!-- BODY -->
+        <!-- main lower body -->
+        <rect x="30" y="128" width="250" height="48" rx="10" fill="url(#carBodyG)"/>
+
+        <!-- door indents -->
+        <rect x="90" y="132" width="70" height="38" rx="6" fill="none" stroke="#b0c8c0" stroke-width="1" opacity=".5"/>
+        <rect x="168" y="132" width="70" height="38" rx="6" fill="none" stroke="#b0c8c0" stroke-width="1" opacity=".5"/>
+        <!-- door handles -->
+        <rect x="130" y="150" width="16" height="4" rx="2" fill="#c8d8d0"/>
+        <rect x="208" y="150" width="16" height="4" rx="2" fill="#c8d8d0"/>
+
+        <!-- ROOF + CABIN -->
+        <path d="M 80 128 Q 90 70 130 62 L 220 62 Q 265 68 270 128 Z" fill="url(#carRoofG)"/>
+
+        <!-- side highlight -->
+        <path d="M 85 128 Q 95 76 132 68 L 218 68 Q 258 74 265 128 Z" fill="url(#carBodyG)" opacity=".5"/>
+
+        <!-- WINDSHIELD -->
+        <path d="M 108 125 Q 112 78 138 68 L 215 68 Q 240 76 244 125 Z" fill="url(#windG)"/>
+        <!-- wiper -->
+        <line x1="120" y1="118" x2="175" y2="80" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" opacity=".6"/>
+
+        <!-- REAR WINDOW -->
+        <path d="M 86 125 Q 88 88 108 76 L 112 76 Q 90 90 92 125 Z" fill="url(#windG)" opacity=".8"/>
+
+        <!-- windshield shine -->
+        <path d="M 120 118 Q 123 90 143 74 L 160 72" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".25"/>
+
+        <!-- HEADLIGHTS (soft LED) -->
+        <ellipse class="led" cx="38" cy="138" rx="12" ry="7" fill="#c8e0ff" filter="url(#glow3)" opacity=".9"/>
+        <ellipse class="led" cx="38" cy="138" rx="6" ry="3.5" fill="#e8f4ff" opacity=".95" style="animation-delay:.2s"/>
+        <!-- DRL -->
+        <rect class="led" x="30" y="148" width="20" height="2.5" rx="1.25" fill="#c8e0ff" opacity=".8" style="animation-delay:.5s"/>
+
+        <!-- TAIL LIGHTS -->
+        <ellipse cx="272" cy="140" rx="10" ry="6" fill="#ff4444" opacity=".75" filter="url(#glow3)"/>
+        <rect x="265" y="148" width="18" height="2.5" rx="1.25" fill="#ff6666" opacity=".5"/>
+
+        <!-- BUMPERS -->
+        <rect x="22" y="160" width="20" height="8" rx="4" fill="#c0d0cc"/>
+        <rect x="265" y="160" width="20" height="8" rx="4" fill="#c0d0cc"/>
+
+        <!-- silver accent strip -->
+        <rect x="30" y="156" width="250" height="4" rx="2" fill="#b0c0bc" opacity=".7"/>
+
+        <!-- WHEELS -->
+        <!-- front -->
+        <g transform="translate(90,180)">
+          <circle r="22" fill="#111" stroke="#1a1a1a" stroke-width="2"/>
+          <g class="wheel">
+            <circle r="16" fill="none" stroke="#2a2a2a" stroke-width="1"/>
+            <line x1="-20" y1="0" x2="20" y2="0" stroke="#333" stroke-width="2.5"/>
+            <line x1="0" y1="-20" x2="0" y2="20" stroke="#333" stroke-width="2.5"/>
+            <line x1="-14" y1="-14" x2="14" y2="14" stroke="#2a2a2a" stroke-width="2"/>
+            <line x1="14" y1="-14" x2="-14" y2="14" stroke="#2a2a2a" stroke-width="2"/>
+            <circle r="8" fill="#1a1a1a" stroke="#c8c8c8" stroke-width="1.5"/>
+            <circle r="3" fill="#0a0a0a"/>
+          </g>
+          <circle r="22" fill="none" stroke="#0a0a0a" stroke-width="5"/>
+        </g>
+
+        <!-- rear -->
+        <g transform="translate(220,180)">
+          <circle r="22" fill="#111" stroke="#1a1a1a" stroke-width="2"/>
+          <g class="wheel">
+            <circle r="16" fill="none" stroke="#2a2a2a" stroke-width="1"/>
+            <line x1="-20" y1="0" x2="20" y2="0" stroke="#333" stroke-width="2.5"/>
+            <line x1="0" y1="-20" x2="0" y2="20" stroke="#333" stroke-width="2.5"/>
+            <line x1="-14" y1="-14" x2="14" y2="14" stroke="#2a2a2a" stroke-width="2"/>
+            <line x1="14" y1="-14" x2="-14" y2="14" stroke="#2a2a2a" stroke-width="2"/>
+            <circle r="8" fill="#1a1a1a" stroke="#c8c8c8" stroke-width="1.5"/>
+            <circle r="3" fill="#0a0a0a"/>
+          </g>
+          <circle r="22" fill="none" stroke="#0a0a0a" stroke-width="5"/>
+        </g>
+
+        <!-- undercarriage shadow -->
+        <ellipse cx="155" cy="195" rx="100" ry="8" fill="#000" opacity=".25"/>
+      </svg>
+    </div>
+    <div class="vehicle-label">
+      <div class="name">Silver-White Compact Hatchback</div>
+      <div class="seats">4-Seater · Shared Ride · Town Route</div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       PANEL 4 — PARKED BUGGY (gate / golden hour)
+  ═══════════════════════════════════════════ -->
+  <div class="vehicle-panel" id="panel-3">
+    <div class="svg-wrap">
+      <div class="motion-bg">
+        <svg width="100%" height="100%" viewBox="0 0 380 300" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="goldenHour" cx="70%" cy="45%" r="55%">
+              <stop offset="0%" stop-color="#f5c842" stop-opacity=".22"/>
+              <stop offset="100%" stop-color="#0a1a14" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="skyP" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#0d2318"/>
+              <stop offset="55%" stop-color="#1a3a20"/>
+              <stop offset="100%" stop-color="#0a1510"/>
+            </linearGradient>
+          </defs>
+          <rect width="380" height="300" fill="url(#skyP)"/>
+          <rect width="380" height="300" fill="url(#goldenHour)"/>
+          <!-- ground -->
+          <rect x="0" y="232" width="380" height="68" fill="#070f0a"/>
+          <!-- paved path -->
+          <path d="M 60 300 L 100 232 L 280 232 L 320 300 Z" fill="#0c1f14" opacity=".7"/>
+          <!-- GATE pillars -->
+          <rect x="22" y="80" width="22" height="155" rx="4" fill="#0d2218"/>
+          <rect x="336" y="80" width="22" height="155" rx="4" fill="#0d2218"/>
+          <!-- Gate caps -->
+          <rect x="18" y="72" width="30" height="12" rx="4" fill="#1a3a28"/>
+          <rect x="332" y="72" width="30" height="12" rx="4" fill="#1a3a28"/>
+          <!-- Gate lamp glow -->
+          <ellipse cx="33" cy="72" rx="12" ry="12" fill="#f5c842" opacity=".15"/>
+          <ellipse cx="347" cy="72" rx="12" ry="12" fill="#f5c842" opacity=".15"/>
+          <circle cx="33" cy="72" r="4" fill="#f5c842" opacity=".9"/>
+          <circle cx="347" cy="72" r="4" fill="#f5c842" opacity=".9"/>
+          <!-- BuggyRide text on gate -->
+          <rect x="130" y="85" width="120" height="28" rx="6" fill="#0a1f14" stroke="#00c97a" stroke-width="1" opacity=".8"/>
+          <text x="190" y="104" text-anchor="middle" fill="#00c97a" font-size="12" font-family="monospace" font-weight="bold" opacity=".9">BuggyRide</text>
+          <!-- soft shadow on ground -->
+          <ellipse cx="190" cy="234" rx="90" ry="8" fill="#f5c842" opacity=".04"/>
+        </svg>
+      </div>
+
+      <!-- PARKED BUGGY — no float, natural shadow -->
+      <svg width="300" height="210" viewBox="0 0 300 210" xmlns="http://www.w3.org/2000/svg" style="position:relative;z-index:5;margin-top:10px;">
+        <defs>
+          <linearGradient id="pBodyG" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#f0f8f4"/>
+            <stop offset="100%" stop-color="#b8d8c8"/>
+          </linearGradient>
+          <radialGradient id="goldenShadow" cx="50%" cy="100%" r="50%">
+            <stop offset="0%" stop-color="#f5c842" stop-opacity=".3"/>
+            <stop offset="100%" stop-color="transparent"/>
+          </radialGradient>
+          <filter id="softshadow">
+            <feDropShadow dx="8" dy="6" stdDeviation="6" flood-color="#f5c842" flood-opacity=".2"/>
+          </filter>
+          <filter id="glow4"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+
+        <!-- Natural shadow -->
+        <ellipse cx="152" cy="195" rx="100" ry="12" fill="#000" opacity=".35" filter="url(#softshadow)"/>
+
+        <!-- Body -->
+        <rect x="40" y="120" width="220" height="55" rx="8" fill="url(#pBodyG)" filter="url(#softshadow)"/>
+
+        <!-- Emerald accent stripe -->
+        <rect x="40" y="145" width="220" height="6" fill="#00c97a"/>
+
+        <!-- Cabin -->
+        <rect x="60" y="78" width="180" height="48" rx="6" fill="url(#pBodyG)" stroke="#c8e8d8" stroke-width="1"/>
+
+        <!-- Windows — golden tint (golden hour light) -->
+        <rect x="68" y="84" width="50" height="36" rx="4" fill="#1a2a1a"/>
+        <rect x="125" y="84" width="50" height="36" rx="4" fill="#1a2a1a"/>
+        <rect x="182" y="84" width="50" height="36" rx="4" fill="#1a2a1a"/>
+        <!-- golden hour window reflection -->
+        <rect x="68" y="84" width="50" height="36" rx="4" fill="#f5c842" opacity=".08"/>
+        <rect x="125" y="84" width="50" height="36" rx="4" fill="#f5c842" opacity=".06"/>
+
+        <!-- Roof -->
+        <rect x="50" y="52" width="200" height="30" rx="5" fill="#111"/>
+        <!-- Solar cells -->
+        <rect x="58" y="56" width="30" height="22" rx="2" fill="#005533" opacity=".8"/>
+        <rect x="93" y="56" width="30" height="22" rx="2" fill="#005533" opacity=".8"/>
+        <rect x="128" y="56" width="30" height="22" rx="2" fill="#005533" opacity=".8"/>
+        <rect x="163" y="56" width="30" height="22" rx="2" fill="#005533" opacity=".8"/>
+        <rect x="198" y="56" width="30" height="22" rx="2" fill="#005533" opacity=".8"/>
+        <!-- golden hour solar shine -->
+        <rect x="58" y="56" width="30" height="22" rx="2" fill="#f5c842" opacity=".12"/>
+        <rect x="128" y="56" width="30" height="22" rx="2" fill="#f5c842" opacity=".08"/>
+
+        <!-- Pillars -->
+        <rect x="62" y="74" width="6" height="50" rx="3" fill="#c8e0d0"/>
+        <rect x="232" y="74" width="6" height="50" rx="3" fill="#c8e0d0"/>
+
+        <!-- Headlights — off (parked) -->
+        <ellipse cx="34" cy="130" rx="8" ry="5" fill="#888" opacity=".3"/>
+        <ellipse cx="34" cy="148" rx="6" ry="4" fill="#888" opacity=".2"/>
+
+        <!-- Rear lights (off) -->
+        <ellipse cx="263" cy="132" rx="7" ry="4" fill="#330000" opacity=".6"/>
+
+        <!-- Wheels — static (parked) -->
+        <g transform="translate(78,172)">
+          <circle r="18" fill="#111"/>
+          <circle r="14" fill="none" stroke="#2a2a2a" stroke-width="1"/>
+          <line x1="-16" y1="0" x2="16" y2="0" stroke="#333" stroke-width="2"/>
+          <line x1="0" y1="-16" x2="0" y2="16" stroke="#333" stroke-width="2"/>
+          <line x1="-11" y1="-11" x2="11" y2="11" stroke="#2a2a2a" stroke-width="1.5"/>
+          <line x1="11" y1="-11" x2="-11" y2="11" stroke="#2a2a2a" stroke-width="1.5"/>
+          <circle r="6" fill="#00c97a" opacity=".5"/>
+          <circle r="3" fill="#0a0a0a"/>
+          <circle r="18" fill="none" stroke="#0a0a0a" stroke-width="4"/>
+        </g>
+        <g transform="translate(222,172)">
+          <circle r="18" fill="#111"/>
+          <circle r="14" fill="none" stroke="#2a2a2a" stroke-width="1"/>
+          <line x1="-16" y1="0" x2="16" y2="0" stroke="#333" stroke-width="2"/>
+          <line x1="0" y1="-16" x2="0" y2="16" stroke="#333" stroke-width="2"/>
+          <line x1="-11" y1="-11" x2="11" y2="11" stroke="#2a2a2a" stroke-width="1.5"/>
+          <line x1="11" y1="-11" x2="-11" y2="11" stroke="#2a2a2a" stroke-width="1.5"/>
+          <circle r="6" fill="#00c97a" opacity=".5"/>
+          <circle r="3" fill="#0a0a0a"/>
+          <circle r="18" fill="none" stroke="#0a0a0a" stroke-width="4"/>
+        </g>
+
+        <!-- Floor -->
+        <rect x="50" y="168" width="200" height="8" rx="4" fill="#c8e0d0" opacity=".3"/>
+      </svg>
+    </div>
+    <div class="vehicle-label">
+      <div class="name">E-Buggy · Golden Hour · Gate 1</div>
+      <div class="seats">Editorial · Clean · No Text or Watermarks</div>
+    </div>
+  </div>
+
+  <!-- DOT NAV -->
+  <div class="nav-dots">
+    <div class="dot active" onclick="goTo(0)"></div>
+    <div class="dot" onclick="goTo(1)"></div>
+    <div class="dot" onclick="goTo(2)"></div>
+    <div class="dot" onclick="goTo(3)"></div>
+  </div>
+
+</div>
+
+<script>
+  let current = 0;
+  let timer;
+
+  function goTo(idx) {
+    document.getElementById('panel-' + current).classList.remove('active');
+    document.querySelectorAll('.dot')[current].classList.remove('active');
+    current = idx;
+    document.getElementById('panel-' + current).classList.add('active');
+    document.querySelectorAll('.dot')[current].classList.add('active');
+    clearInterval(timer);
+    timer = setInterval(autoNext, 4000);
+  }
+
+  function autoNext() {
+    goTo((current + 1) % 4);
+  }
+
+  timer = setInterval(autoNext, 4000);
+</script>
+</body>
+</html>

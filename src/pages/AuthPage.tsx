@@ -33,6 +33,7 @@ const getGoogleOAuthError = (message: string) =>
     : message;
 
 const isPhoneLike = (val: string) => /^\+?[0-9\s-]{8,15}$/.test(val.trim());
+const isValidEmail = (val: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val.trim());
 
 export const AuthPage: React.FC = () => {
   const {
@@ -51,9 +52,7 @@ export const AuthPage: React.FC = () => {
   const [useMagicLink, setUseMagicLink] = useState(false);
   const showDemoControls = isDemoModeEnabled();
 
-  const [signInIdentifier, setSignInIdentifier] = useState(
-    isSupabaseConfigured || !showDemoControls ? '' : '21151042'
-  );
+  const [signInIdentifier, setSignInIdentifier] = useState('');
   const [signInPassword, setSignInPassword] = useState('');
   const [showSignInPassword, setShowSignInPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -141,7 +140,7 @@ export const AuthPage: React.FC = () => {
     if (isSubmitting) return;
     setIsSubmitting(true);
 
-    const rawIdentifier = signInIdentifier.trim();
+    const rawIdentifier = signInIdentifier.trim().toLowerCase();
 
     try {
       if (isSupabaseConfigured) {
@@ -156,15 +155,15 @@ export const AuthPage: React.FC = () => {
 
         if (isPhoneLike(rawIdentifier)) {
           addToast(
-            'Please sign in with your registered University Email address (e.g., name@amrapali.ac.in), or use Instant Demo Access below for testing.',
+            'Enter your registered email address (e.g., name@amrapali.ac.in) to sign in with email.',
             'info'
           );
           return;
         }
 
-        if (!rawIdentifier.includes('@')) {
+        if (!isValidEmail(rawIdentifier)) {
           addToast(
-            'Enter your full university email address (e.g., rollno@amrapali.ac.in) to sign in.',
+            'Enter a valid email address (e.g., name@amrapali.ac.in) to sign in.',
             'warning'
           );
           return;
@@ -173,15 +172,23 @@ export const AuthPage: React.FC = () => {
         if (useMagicLink) {
           const { error } = await supabase.auth.signInWithOtp({
             email: rawIdentifier,
+            options: {
+              emailRedirectTo: window.location.origin,
+            },
           });
           if (error) {
             addToast(error.message, 'error');
           } else {
             addToast(
-              `Magic login link sent to ${rawIdentifier}. Check your inbox!`,
+              `Magic login link sent to ${rawIdentifier}. Check your inbox (and spam folder)!`,
               'success'
             );
           }
+          return;
+        }
+
+        if (!signInPassword) {
+          addToast('Enter your password or switch to Email Magic Link.', 'warning');
           return;
         }
 
@@ -190,8 +197,11 @@ export const AuthPage: React.FC = () => {
           password: signInPassword,
         });
         if (error || !data.user) {
+          const isUnconfirmed = /email not confirmed/i.test(error?.message || '');
           addToast(
-            error?.message || 'Invalid email or password. Please check and try again.',
+            isUnconfirmed
+              ? 'Please confirm your email address via the verification link sent to your inbox before signing in.'
+              : error?.message || 'Invalid email or password. Please check and try again.',
             'error'
           );
           return;
@@ -220,6 +230,7 @@ export const AuthPage: React.FC = () => {
               full_name: derivedName,
               roll_no: derivedRoll,
               email: data.user.email || rawIdentifier,
+              phone: (data.user.user_metadata?.phone as string) || '',
               role: 'student',
               department:
                 (data.user.user_metadata?.department as string) || 'Amrapali University',
@@ -275,9 +286,35 @@ export const AuthPage: React.FC = () => {
         return;
       }
 
+      if (isValidEmail(rawIdentifier)) {
+        const localHandle = rawIdentifier.split('@')[0];
+        const formattedName = localHandle
+          .split(/[._-]+/)
+          .filter(Boolean)
+          .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+          .join(' ') || 'Campus Member';
+
+        loginUser({
+          name: formattedName,
+          roll: localHandle.toUpperCase(),
+          role: authRole,
+          email: rawIdentifier,
+          department:
+            authRole === 'guard'
+              ? 'Campus Security'
+              : authRole === 'driver'
+                ? 'Verified Fleet Partner'
+                : 'B.Tech CSE • Campus Member',
+          avatar: DEFAULT_AVATAR,
+        });
+        addToast(`Signed in with ${rawIdentifier}.`, 'success');
+        setActiveTab(authRole === 'guard' ? 'guard-portal' : 'find-rides');
+        return;
+      }
+
       if (!allowDemoFallback) {
         addToast(
-          'Cloud sign-in is not configured in this environment.',
+          'Enter a valid email address or configure Supabase sign-in.',
           'error'
         );
         return;
@@ -296,10 +333,7 @@ export const AuthPage: React.FC = () => {
       } else {
         loginUser({
           name: authRole === 'driver' ? 'Rohan Mehra (Partner)' : 'Aarav Sharma',
-          roll:
-            rawIdentifier && !rawIdentifier.includes('@')
-              ? rawIdentifier.toUpperCase()
-              : '21041042',
+          roll: rawIdentifier ? rawIdentifier.toUpperCase() : '21041042',
           role: authRole,
           department:
             authRole === 'driver'
@@ -331,6 +365,10 @@ export const AuthPage: React.FC = () => {
     setIsSubmitting(true);
 
     try {
+      if (!isValidEmail(normalizedSignUpEmail)) {
+        addToast('Please enter a valid email address.', 'warning');
+        return;
+      }
       if (!isCampusEmail) {
         addToast(
           'Please enter a valid official university email (.edu or .ac.in)',
@@ -356,9 +394,10 @@ export const AuthPage: React.FC = () => {
         }
 
         const { data, error } = await supabase.auth.signUp({
-          email: signUpEmail.trim(),
+          email: normalizedSignUpEmail,
           password: signUpPassword,
           options: {
+            emailRedirectTo: window.location.origin,
             data: {
               full_name: signUpName.trim(),
               name: signUpName.trim(),
@@ -378,7 +417,7 @@ export const AuthPage: React.FC = () => {
           return;
         }
         if (!data.session) {
-          setSignInIdentifier(signUpEmail.trim());
+          setSignInIdentifier(normalizedSignUpEmail);
           setAuthMode('signin');
           addToast(
             'Check your university email to confirm the account, then sign in.',
@@ -392,7 +431,7 @@ export const AuthPage: React.FC = () => {
           roll: signUpRoll.trim().toUpperCase(),
           role: authRole,
           department: signUpDept.trim(),
-          email: signUpEmail.trim(),
+          email: normalizedSignUpEmail,
           phone: signUpPhone,
           hasExtraHelmet: hasVehicleAndHelmet,
           vehiclePlate: hasVehicleAndHelmet ? vehiclePlate.toUpperCase() : '',
@@ -413,7 +452,7 @@ export const AuthPage: React.FC = () => {
       setAuthMode('otp');
       setOtpTimerSec(45);
       addToast(
-        `Demo verification code sent to ${signUpEmail}: 4 8 9 2 1 0`,
+        `Demo verification code sent to ${normalizedSignUpEmail}: 4 8 9 2 1 0`,
         'info'
       );
     } catch (error) {
@@ -484,7 +523,7 @@ export const AuthPage: React.FC = () => {
       const msg = getGoogleOAuthError(
         error instanceof Error ? error.message : 'Google sign-in is unavailable.'
       );
-      setOauthNotice(`${msg} Use Email/Magic Link below.`);
+      setOauthNotice(`${msg} Use Email/Password or Magic Link below.`);
       addToast(msg, 'error');
     } finally {
       setIsSubmitting(false);
@@ -492,6 +531,7 @@ export const AuthPage: React.FC = () => {
   };
 
   const handlePasswordReset = async () => {
+    const normalizedEmail = signInIdentifier.trim().toLowerCase();
     if (!supabase || !isSupabaseConfigured) {
       addToast('Password reset requires configured Supabase Auth.', 'warning');
       return;
@@ -500,15 +540,16 @@ export const AuthPage: React.FC = () => {
       addToast('You are offline. Reconnect before requesting a reset link.', 'error');
       return;
     }
-    if (!signInIdentifier.includes('@')) {
-      addToast('Enter your university email above to receive a reset link.', 'info');
+    if (!isValidEmail(normalizedEmail)) {
+      addToast('Enter a valid email above to receive a reset link.', 'info');
       return;
     }
 
     setIsSubmitting(true);
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(
-        signInIdentifier.trim()
+        normalizedEmail,
+        { redirectTo: window.location.origin }
       );
       addToast(
         error ? error.message : 'Password reset link sent to your email.',
@@ -549,7 +590,7 @@ export const AuthPage: React.FC = () => {
         name: signUpName,
         roll: signUpRoll.toUpperCase(),
         department: signUpDept,
-        email: signUpEmail,
+        email: normalizedSignUpEmail,
         phone: signUpPhone,
         hasExtraHelmet: hasVehicleAndHelmet,
         vehiclePlate: hasVehicleAndHelmet ? vehiclePlate.toUpperCase() : '',
@@ -570,7 +611,7 @@ export const AuthPage: React.FC = () => {
   };
 
   const handleDemoStudentLogin = () => {
-    setSignInIdentifier('21041042');
+    setSignInIdentifier('aarav.sharma@amrapali.ac.in');
     setSignInPassword('demo#campus');
     setAuthRole('commuter');
     loginUser({
@@ -586,7 +627,7 @@ export const AuthPage: React.FC = () => {
   };
 
   const handleDemoDriverLogin = () => {
-    setSignInIdentifier('21041088');
+    setSignInIdentifier('rohan.mehra@amrapali.ac.in');
     setSignInPassword('demo#driver');
     setAuthRole('driver');
     loginUser({
@@ -608,7 +649,7 @@ export const AuthPage: React.FC = () => {
   };
 
   const handleDemoGuardLogin = () => {
-    setSignInIdentifier('GUARD-GATE1');
+    setSignInIdentifier('security.gate1@amrapali.ac.in');
     setSignInPassword('warden#sec');
     setAuthRole('guard');
     loginUser({
@@ -888,26 +929,16 @@ export const AuthPage: React.FC = () => {
               <form onSubmit={handleSignInSubmit} className="space-y-4 text-xs">
                 <div>
                   <label className="mb-1.5 block font-bold text-slate-700 dark:text-slate-300">
-                    {isSupabaseConfigured
-                      ? 'Official University Email'
-                      : authRole === 'guard'
-                        ? 'Security Guard ID / Officer Badge'
-                        : 'College Email or Roll Number'}
+                    Email Address
                   </label>
                   <div className="relative">
                     <User className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
                     <input
-                      type={isSupabaseConfigured ? 'email' : 'text'}
+                      type="email"
                       required
                       value={signInIdentifier}
                       onChange={(e) => setSignInIdentifier(e.target.value)}
-                      placeholder={
-                        isSupabaseConfigured
-                          ? 'name@amrapali.ac.in'
-                          : authRole === 'guard'
-                            ? 'e.g. GUARD-GATE1'
-                            : 'e.g. 21BCSE042 or aarav@amrapali.ac.in'
-                      }
+                      placeholder="name@amrapali.ac.in"
                       className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3.5 font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:border-white/10 dark:bg-[#090D16] dark:text-white"
                     />
                   </div>
@@ -932,7 +963,7 @@ export const AuthPage: React.FC = () => {
                       <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
                       <input
                         type={showSignInPassword ? 'text' : 'password'}
-                        required={!useMagicLink}
+                        required={!useMagicLink && isSupabaseConfigured}
                         value={signInPassword}
                         onChange={(e) => setSignInPassword(e.target.value)}
                         placeholder="••••••••••••"
@@ -972,7 +1003,13 @@ export const AuthPage: React.FC = () => {
                   disabled={isSubmitting}
                   className="btn-shimmer active:scale-98 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-500 text-xs font-extrabold text-slate-950 shadow-lg shadow-emerald-500/20 transition-all hover:bg-emerald-400 disabled:cursor-wait disabled:opacity-70 sm:text-sm"
                 >
-                  <span>{isSubmitting ? 'Signing in…' : 'Sign In to BuggyRide →'}</span>
+                  <span>
+                    {isSubmitting
+                      ? 'Signing in…'
+                      : useMagicLink
+                        ? 'Send Email Magic Link →'
+                        : 'Sign In to BuggyRide →'}
+                  </span>
                 </button>
 
                 <button
@@ -1256,7 +1293,7 @@ export const AuthPage: React.FC = () => {
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     Enter the 6-digit verification code sent to <br />
                     <strong className="text-slate-900 dark:text-white">
-                      {signUpEmail}
+                      {normalizedSignUpEmail}
                     </strong>
                   </p>
                 </div>
