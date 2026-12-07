@@ -359,7 +359,7 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   // 10. Toast system (deduplicated & throttled)
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const toastSeqRef = useRef(0);
-  const toastCooldownRef = useRef>(new Map());
+  const toastCooldownRef = useRef<Map<string, number>>(new Map());
 
   const removeToast = useCallback((id: string) => {
     setToasts(prev => prev.filter(t => t.id !== id));
