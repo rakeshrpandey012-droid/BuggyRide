@@ -159,6 +159,7 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   });
 
   const isAuthenticated = !!currentUser;
+  const [isAuthReady, setIsAuthReady] = useState(!isSupabaseConfigured);
 
   useEffect(() => {
     if (!supabase || !isSupabaseConfigured) return;
@@ -211,6 +212,8 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       dataService.setItem('buggyride_current_user', restoredUser);
     }).catch(error => {
       if (active) console.error('Unable to restore the Supabase session.', error);
+    }).finally(() => {
+      if (active) setIsAuthReady(true);
     });
     return () => {
       active = false;
@@ -1191,6 +1194,7 @@ export const BuggyRideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         user,
         currentUser,
         isAuthenticated,
+        isAuthReady,
         loginUser,
         logoutUser,
         updateUserProfile,

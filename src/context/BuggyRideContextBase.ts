@@ -38,6 +38,7 @@ export interface BuggyRideContextType {
   user: UserProfile;
   currentUser: UserProfile | null;
   isAuthenticated: boolean;
+  isAuthReady: boolean;
   loginUser: (userData: Partial<UserProfile>) => void;
   logoutUser: () => void;
   updateUserProfile: (updates: Partial<UserProfile>) => void;

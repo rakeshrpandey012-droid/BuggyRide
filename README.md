@@ -169,7 +169,7 @@ supabase functions deploy verify-razorpay-payment
 }
 ```
 
-The canonical site URL is <https://buggy-ride-b2md.vercel.app/>. The Vercel
+The canonical site URL is <https://buggy-ride-erey.vercel.app/>. The Vercel
 rewrite serves the React app for direct visits and refreshes on `/rides`,
 `/gate-pass`, `/guard-portal`, `/live-tracker`, `/buddies`, `/profile`, and
 `/auth`; each path opens its matching view. Share links to the root URL when a
