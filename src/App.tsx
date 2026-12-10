@@ -47,9 +47,32 @@ const StudentProfile = lazy(() =>
 const AuthPage = lazy(() =>
   import('./pages/AuthPage').then((module) => ({ default: module.AuthPage }))
 );
+const ResetPasswordPage = lazy(() =>
+  import('./pages/ResetPasswordPage').then((module) => ({
+    default: module.ResetPasswordPage,
+  }))
+);
+
+/** Pages that need a signed-in campus account. */
+const PROTECTED_TABS = new Set([
+  'find-rides',
+  'gate-pass',
+  'guard-portal',
+  'ride-buddies',
+  'live-tracker',
+  'profile',
+]);
 
 export const AppContent: React.FC = () => {
-  const { activeTab, setActiveTab, isHydrating, addToast } = useBuggyRide();
+  const {
+    activeTab,
+    setActiveTab,
+    isHydrating,
+    addToast,
+    isAuthenticated,
+    isAuthReady,
+    currentUser,
+  } = useBuggyRide();
   const [legalModal, setLegalModal] = useState<LegalModalType>(null);
   const demoEnabled = isDemoModeEnabled();
   const [isOnline, setIsOnline] = useState(
@@ -92,6 +115,20 @@ export const AppContent: React.FC = () => {
       return false;
     }
   });
+
+  // Send signed-out visitors to the sign-in screen, and signed-in visitors
+  // away from it. This runs after the stored session has been checked once.
+  useEffect(() => {
+    if (!isAuthReady) return;
+    if (!isAuthenticated && PROTECTED_TABS.has(activeTab)) {
+      addToast('Please sign in to open that page.', 'info');
+      setActiveTab('auth');
+      return;
+    }
+    if (isAuthenticated && activeTab === 'auth') {
+      setActiveTab(currentUser?.role === 'guard' ? 'guard-portal' : 'find-rides');
+    }
+  }, [activeTab, isAuthenticated, isAuthReady, currentUser?.role, setActiveTab, addToast]);
 
   useEffect(() => {
     const handleReplay = () => setShowLoading(true);
@@ -196,7 +233,11 @@ export const AppContent: React.FC = () => {
             </span>
           </div>
         )}
-        {sessionCount >= 2 && !installBannerDismissed && !isInstalled && (
+        {sessionCount >= 2 &&
+          !installBannerDismissed &&
+          !isInstalled &&
+          activeTab !== 'auth' &&
+          activeTab !== 'reset-password' && (
           <div
             className="animate-banner-enter pointer-events-auto flex items-center gap-3 rounded-2xl border border-emerald-400/30 bg-[#0B1120]/95 px-4 py-3 text-white shadow-2xl backdrop-blur-xl"
             onTouchStart={(event) => {
@@ -241,28 +282,15 @@ export const AppContent: React.FC = () => {
         )}
       </div>
 
-      {/* Ambient Atmospheric Mesh Background */}
-      <div className="bg-dot-matrix theme-animated-aura pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div
-          className="animate-orbit-1 pointer-events-none fixed left-[12%] top-[10%] -z-10 h-[420px] w-[420px] rounded-full blur-[85px] transition-colors duration-500"
-          style={{ backgroundColor: 'rgba(16, 185, 129, 0.09)' }}
-        />
-        <div
-          className="animate-orbit-2 pointer-events-none fixed bottom-[18%] right-[10%] -z-10 h-[340px] w-[340px] rounded-full blur-[85px] transition-colors duration-500"
-          style={{ backgroundColor: 'rgba(245, 158, 11, 0.07)' }}
-        />
-        <div
-          className="animate-orbit-1 pointer-events-none fixed right-[28%] top-[42%] -z-10 h-[260px] w-[260px] rounded-full blur-[90px] transition-colors duration-500"
-          style={{ backgroundColor: 'rgba(56, 189, 248, 0.05)' }}
-        />
-      </div>
+      {/* Quiet ruled paper backdrop */}
+      <div className="bg-paper-grain pointer-events-none fixed inset-0 -z-10" aria-hidden="true" />
 
-      {activeTab === 'auth' ? (
+      {activeTab === 'auth' || activeTab === 'reset-password' ? (
         <>
           <ErrorBoundary onReset={handleRecoverTab}>
             <Suspense fallback={<PageSkeleton />}>
               <div className="animate-page-enter pb-24 lg:pb-0">
-                <AuthPage />
+                {activeTab === 'reset-password' ? <ResetPasswordPage /> : <AuthPage />}
               </div>
             </Suspense>
           </ErrorBoundary>

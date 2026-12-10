@@ -1339,3 +1339,248 @@ section[id] {
     border-right: 0;
   }
 }
+/* ========================================================
+   PLAYFUL, TACTILE SURFACES
+   Quiet paper grid, 3D pressable buttons and a 3D pass scene.
+   ======================================================== */
+
+.bg-paper-grain {
+  background-color: transparent;
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.05) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 0%, #000 25%, transparent 78%);
+  mask-image: radial-gradient(ellipse 75% 65% at 50% 0%, #000 25%, transparent 78%);
+}
+
+.dark .bg-paper-grain {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.09) 1px, transparent 1px);
+}
+
+/* Every clickable surface answers the tap. */
+button:not(:disabled),
+[role='button'] {
+  transition:
+    transform 0.12s cubic-bezier(0.2, 0.8, 0.3, 1),
+    box-shadow 0.12s cubic-bezier(0.2, 0.8, 0.3, 1),
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+button:not(:disabled):active {
+  transform: translateY(1px) scale(0.985);
+}
+
+/* --- 3D pressable button --- */
+.btn-3d {
+  --btn-depth: 5px;
+  --btn-edge: #047857;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transform: translateY(0);
+  box-shadow:
+    0 var(--btn-depth) 0 0 var(--btn-edge),
+    0 14px 24px -18px rgba(15, 23, 42, 0.7);
+}
+
+.btn-3d:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow:
+    0 calc(var(--btn-depth) + 1px) 0 0 var(--btn-edge),
+    0 18px 28px -18px rgba(15, 23, 42, 0.65);
+}
+
+.btn-3d:active:not(:disabled) {
+  transform: translateY(var(--btn-depth));
+  box-shadow:
+    0 0 0 0 var(--btn-edge),
+    0 4px 10px -8px rgba(15, 23, 42, 0.6);
+}
+
+.btn-3d:disabled {
+  cursor: wait;
+  opacity: 0.65;
+  box-shadow: 0 3px 0 0 var(--btn-edge);
+}
+
+.btn-3d--sm {
+  height: 2.25rem;
+  padding: 0 0.85rem;
+  font-size: 0.75rem;
+}
+
+.btn-3d--md {
+  height: 2.85rem;
+  padding: 0 1.15rem;
+  font-size: 0.8125rem;
+}
+
+.btn-3d--lg {
+  height: 3.25rem;
+  padding: 0 1.6rem;
+  font-size: 0.95rem;
+}
+
+.btn-3d--block {
+  width: 100%;
+}
+
+.btn-3d--primary {
+  background: #10b981;
+  color: #04231a;
+  border-color: #0f9d76;
+  --btn-edge: #047857;
+}
+
+.btn-3d--primary:hover:not(:disabled) {
+  background: #14c98d;
+}
+
+.btn-3d--ink {
+  background: #0f172a;
+  color: #f8fafc;
+  border-color: #0b1220;
+  --btn-edge: #020617;
+}
+
+.btn-3d--ink:hover:not(:disabled) {
+  background: #1c2740;
+}
+
+.dark .btn-3d--ink {
+  background: #f8fafc;
+  color: #0f172a;
+  border-color: #e2e8f0;
+  --btn-edge: #94a3b8;
+}
+
+.dark .btn-3d--ink:hover:not(:disabled) {
+  background: #ffffff;
+}
+
+.btn-3d--warm {
+  background: #f59e0b;
+  color: #251604;
+  border-color: #d98a06;
+  --btn-edge: #b45309;
+}
+
+.btn-3d--warm:hover:not(:disabled) {
+  background: #fbb025;
+}
+
+.btn-3d--ghost {
+  background: transparent;
+  color: inherit;
+  border-color: rgba(15, 23, 42, 0.18);
+  --btn-depth: 3px;
+  --btn-edge: rgba(15, 23, 42, 0.18);
+}
+
+.btn-3d--ghost:hover:not(:disabled) {
+  background: rgba(15, 23, 42, 0.04);
+}
+
+.dark .btn-3d--ghost {
+  border-color: rgba(255, 255, 255, 0.18);
+  --btn-edge: rgba(255, 255, 255, 0.16);
+}
+
+.dark .btn-3d--ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.btn-3d__spinner {
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 9999px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  animation: btnSpin 0.7s linear infinite;
+}
+
+@keyframes btnSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* --- 3D gate-pass scene on the login screen --- */
+.scene-3d {
+  perspective: 1000px;
+}
+
+.scene-3d__stack {
+  transform-style: preserve-3d;
+  animation: sceneSway 9s ease-in-out infinite alternate;
+}
+
+.scene-3d__layer {
+  transform-style: preserve-3d;
+}
+
+.scene-3d__layer--back {
+  transform: translate3d(14px, 12px, -70px) rotateZ(-4deg);
+  opacity: 0.5;
+}
+
+.scene-3d__layer--mid {
+  transform: translate3d(7px, 6px, -35px) rotateZ(-2deg);
+  opacity: 0.75;
+}
+
+.scene-3d__layer--front {
+  transform: translateZ(0);
+  box-shadow: 0 22px 45px -25px rgba(0, 0, 0, 0.85);
+}
+
+.scene-3d__float {
+  transform: translate3d(0, 0, 55px);
+  animation: floatChip 4.5s ease-in-out infinite;
+}
+
+@keyframes sceneSway {
+  from {
+    transform: rotateX(7deg) rotateY(-13deg) translateY(0);
+  }
+  to {
+    transform: rotateX(3deg) rotateY(9deg) translateY(-8px);
+  }
+}
+
+@keyframes floatChip {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 55px);
+  }
+  50% {
+    transform: translate3d(0, -9px, 55px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-3d__stack,
+  .scene-3d__float,
+  .btn-3d__spinner {
+    animation: none;
+  }
+
+  .btn-3d,
+  .btn-3d:hover:not(:disabled),
+  .btn-3d:active:not(:disabled),
+  button:not(:disabled):active {
+    transform: none;
+  }
+}

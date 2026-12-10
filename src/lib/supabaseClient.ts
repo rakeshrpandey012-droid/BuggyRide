@@ -25,6 +25,41 @@ export const isSupabaseConfigured = Boolean(
   isValidSupabaseUrl(supabaseUrl) && isValidAnonKey(supabaseAnonKey),
 );
 
+/** Path the email confirmation and OAuth providers send the visitor back to. */
+export const AUTH_CALLBACK_PATH = '/auth';
+/** Path used for the "set a new password" screen. */
+export const RESET_PASSWORD_PATH = '/reset-password';
+
+/**
+ * Builds an absolute redirect URL for Supabase Auth.
+ * Supabase only accepts redirects that are listed in
+ * Authentication → URL Configuration → Redirect URLs.
+ */
+export const getAuthRedirectUrl = (path: string = AUTH_CALLBACK_PATH): string => {
+  if (typeof window === 'undefined') return path;
+  return `${window.location.origin}${path.startsWith('/') ? path : `/${path}`}`;
+};
+
+/** Removes the `#access_token=...` / `?code=...` tail Supabase adds after a redirect. */
+export const cleanAuthUrl = (): void => {
+  if (typeof window === 'undefined') return;
+  const { pathname, search, hash } = window.location;
+  const hasAuthPayload =
+    /(?:^|[#&?])(access_token|refresh_token|error_description|type=recovery|code)=/.test(
+      `${search}${hash}`,
+    );
+  if (!hasAuthPayload) return;
+  window.history.replaceState(null, '', pathname);
+};
+
 export const supabase: SupabaseClient | null = isSupabaseConfigured
-  ? createClient(supabaseUrl!, supabaseAnonKey!)
+  ? createClient(supabaseUrl!, supabaseAnonKey!, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+        storageKey: 'buggyride-auth',
+        flowType: 'pkce',
+      },
+    })
   : null;

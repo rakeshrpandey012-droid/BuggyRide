@@ -21,8 +21,14 @@ import {
 import confetti from 'canvas-confetti';
 
 import { CAMPUS_CONFIG } from '../config/campusConfig';
-import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
+import {
+  RESET_PASSWORD_PATH,
+  getAuthRedirectUrl,
+  isSupabaseConfigured,
+  supabase,
+} from '../lib/supabaseClient';
 import { isDemoModeEnabled } from '../utils/demoMode';
+import { PlayfulButton } from '../components/PlayfulButton';
 
 const DEFAULT_AVATAR =
   '/photos/woman-using-taxi-app-smartphone-vector-illustration-holding-open-interface-shows-map-car-location-icons-445318165.webp';
@@ -57,6 +63,8 @@ export const AuthPage: React.FC = () => {
   const [showSignInPassword, setShowSignInPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [oauthNotice, setOauthNotice] = useState<string | null>(null);
+  const [pendingConfirmEmail, setPendingConfirmEmail] = useState<string | null>(null);
+  const [isResendingConfirm, setIsResendingConfirm] = useState(false);
 
   const allowDemoFallback = showDemoControls;
 
@@ -173,7 +181,7 @@ export const AuthPage: React.FC = () => {
           const { error } = await supabase.auth.signInWithOtp({
             email: rawIdentifier,
             options: {
-              emailRedirectTo: window.location.origin,
+              emailRedirectTo: getAuthRedirectUrl('/auth'),
             },
           });
           if (error) {
@@ -198,14 +206,16 @@ export const AuthPage: React.FC = () => {
         });
         if (error || !data.user) {
           const isUnconfirmed = /email not confirmed/i.test(error?.message || '');
+          setPendingConfirmEmail(isUnconfirmed ? rawIdentifier : null);
           addToast(
             isUnconfirmed
-              ? 'Please confirm your email address via the verification link sent to your inbox before signing in.'
+              ? 'Confirm your email first. Check your inbox for the verification link.'
               : error?.message || 'Invalid email or password. Please check and try again.',
             'error'
           );
           return;
         }
+        setPendingConfirmEmail(null);
 
         let { data: profile, error: profileError } = await supabase
           .from('profiles')
@@ -397,7 +407,7 @@ export const AuthPage: React.FC = () => {
           email: normalizedSignUpEmail,
           password: signUpPassword,
           options: {
-            emailRedirectTo: window.location.origin,
+            emailRedirectTo: getAuthRedirectUrl('/auth'),
             data: {
               full_name: signUpName.trim(),
               name: signUpName.trim(),
@@ -466,6 +476,29 @@ export const AuthPage: React.FC = () => {
     }
   };
 
+  const handleResendConfirmation = async () => {
+    if (!supabase || !pendingConfirmEmail) return;
+    setIsResendingConfirm(true);
+    try {
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: pendingConfirmEmail,
+        options: { emailRedirectTo: getAuthRedirectUrl('/auth') },
+      });
+      addToast(
+        error
+          ? error.message
+          : `New verification link sent to ${pendingConfirmEmail}.`,
+        error ? 'error' : 'success'
+      );
+    } catch (error) {
+      console.error('Unable to resend the confirmation email.', error);
+      addToast('Unable to resend the verification email.', 'error');
+    } finally {
+      setIsResendingConfirm(false);
+    }
+  };
+
   const handleGoogleSignIn = async () => {
     if (!supabase || !isSupabaseConfigured) {
       setOauthNotice(
@@ -505,7 +538,7 @@ export const AuthPage: React.FC = () => {
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: window.location.origin,
+          redirectTo: getAuthRedirectUrl('/auth'),
           skipBrowserRedirect: true,
         },
       });
@@ -549,7 +582,7 @@ export const AuthPage: React.FC = () => {
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(
         normalizedEmail,
-        { redirectTo: window.location.origin }
+        { redirectTo: getAuthRedirectUrl(RESET_PASSWORD_PATH) }
       );
       addToast(
         error ? error.message : 'Password reset link sent to your email.',
@@ -729,9 +762,7 @@ export const AuthPage: React.FC = () => {
       {/* Main Full-Viewport Split-Screen Grid */}
       <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col items-center justify-center gap-8 px-4 pb-24 lg:flex-row lg:gap-12 lg:px-8 lg:pb-12">
         {/* Left Editorial Showcase Panel */}
-        <div className="story-panel relative hidden min-h-[650px] w-full flex-col justify-between overflow-hidden rounded-[2rem] border border-white/10 bg-[#0B1120] p-8 shadow-2xl lg:flex lg:w-[48%] xl:p-10">
-          <div className="pointer-events-none absolute -right-20 -top-20 h-80 w-80 rounded-full bg-emerald-500/20 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-20 -left-20 h-80 w-80 rounded-full bg-amber-500/15 blur-3xl" />
+        <div className="scene-3d relative hidden min-h-[650px] w-full flex-col justify-between overflow-hidden rounded-xl border border-white/10 bg-[#0B1424] p-8 lg:flex lg:w-[48%] xl:p-10">
 
           <div className="relative z-10 space-y-6">
             <div className="flex items-center justify-between gap-3">
@@ -778,15 +809,15 @@ export const AuthPage: React.FC = () => {
                 </div>
               </div>
 
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-300">
-                <Sparkles className="h-3 w-3" /> 00 • GATEWAY
+              <span className="inline-flex items-center gap-1.5 border-l border-emerald-400/40 pl-3 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-slate-400">
+                Gate 1 · Haldwani
               </span>
             </div>
 
             <div className="space-y-3">
-              <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight text-white xl:text-4xl">
-                Verified Campus Rides &amp;{' '}
-                <span className="text-emerald-400">15-Min Gate Passes.</span>
+              <h1 className="font-display text-[2rem] font-semibold leading-[1.15] tracking-[-0.02em] text-white xl:text-[2.5rem]">
+                Two wheels. One campus.{' '}
+                <span className="text-emerald-400">No empty seats.</span>
               </h1>
               <p className="max-w-md text-xs leading-relaxed text-slate-300 xl:text-sm">
                 Strictly restricted to verified university students, department
@@ -794,65 +825,81 @@ export const AuthPage: React.FC = () => {
               </p>
             </div>
 
-            <div className="space-y-3 pt-2">
-              <div className="flex items-start gap-3.5 rounded-2xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-md transition-colors hover:bg-white/[0.08]">
-                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400">
-                  <Bike className="h-5 w-5" />
-                </div>
-                <div>
-                  <h3 className="text-xs font-bold text-white">
-                    Spare-Helmet Bike &amp; Buggy Pooling
-                  </h3>
-                  <p className="mt-0.5 text-[11px] leading-relaxed text-slate-300">
-                    Travel between campus gates and city center with guaranteed DOT/ISI
-                    spare helmets and ₹30–₹60 fair UPI splits.
+            {/* 3D gate-pass stack: the product, in the visitor's hand */}
+            <div className="scene-3d relative flex h-[210px] items-center justify-center">
+              <div className="scene-3d__stack relative h-[170px] w-[248px]">
+                <div className="scene-3d__layer scene-3d__layer--back absolute inset-0 rounded-xl border border-white/10 bg-white/[0.05]" />
+                <div className="scene-3d__layer scene-3d__layer--mid absolute inset-0 rounded-xl border border-white/15 bg-white/[0.07]" />
+                <div className="scene-3d__layer scene-3d__layer--front absolute inset-0 overflow-hidden rounded-xl border border-emerald-400/30 bg-[#0C1A2A] p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-emerald-300">
+                      Quick-exit pass
+                    </span>
+                    <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
+                      GP-2419
+                    </span>
+                  </div>
+                  <p className="mt-3 font-mono text-[2.5rem] font-bold leading-none tabular-nums text-white">
+                    15:00
                   </p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3.5 rounded-2xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-md transition-colors hover:bg-white/[0.08]">
-                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/20 text-amber-400">
-                  <Clock className="h-5 w-5" />
-                </div>
-                <div>
-                  <h3 className="text-xs font-bold text-white">
-                    15-Min Parking Quick-Exit Pass
-                  </h3>
-                  <p className="mt-0.5 text-[11px] leading-relaxed text-slate-300">
-                    Left your helmet on your bike? Step out to outer lots with a live
-                    ticking QR pass scanned instantly at Gate 1.
+                  <p className="mt-1 text-[10px] text-slate-400">
+                    Forgot helmet · Outer two-wheeler lot
                   </p>
+                  <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-2 text-[10px] text-slate-400">
+                    <span>Aarav Sharma · 21041042</span>
+                    <span className="font-bold text-emerald-300">Gate 1</span>
+                  </div>
                 </div>
-              </div>
-
-              <div className="flex items-start gap-3.5 rounded-2xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-md transition-colors hover:bg-white/[0.08]">
-                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-500/20 text-sky-400">
-                  <ShieldCheck className="h-5 w-5" />
-                </div>
-                <div>
-                  <h3 className="text-xs font-bold text-white">
-                    Live Route Tracker &amp; Gate Guard Sync
-                  </h3>
-                  <p className="mt-0.5 text-[11px] leading-relaxed text-slate-300">
-                    Real-time perimeter telemetry keeps security wardens aware of
-                    student movements along Kaladhungi Road.
-                  </p>
+                <div className="scene-3d__float absolute -right-5 -top-5 flex h-12 w-12 items-center justify-center rounded-xl border border-amber-300/40 bg-[#1B1408] text-amber-300 shadow-lg">
+                  <Bike className="h-6 w-6" />
                 </div>
               </div>
             </div>
+
+            <div className="border-t border-white/10 pt-5">
+              <div className="mb-3 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-300">
+                <Sparkles className="h-3.5 w-3.5" />
+                What you get
+              </div>
+              <ul className="space-y-3 text-[11px] leading-relaxed text-slate-300">
+                <li className="flex gap-2.5">
+                  <Bike className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                  <span>
+                    <strong className="font-bold text-white">Spare helmet, always.</strong>{' '}
+                    Bike and buggy pooling with ISI spare helmets and ₹30–₹60 UPI
+                    splits.
+                  </span>
+                </li>
+                <li className="flex gap-2.5">
+                  <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                  <span>
+                    <strong className="font-bold text-white">15-minute gate pass.</strong>{' '}
+                    Left your helmet on the bike? Get a ticking QR pass for Gate 1.
+                  </span>
+                </li>
+                <li className="flex gap-2.5">
+                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" />
+                  <span>
+                    <strong className="font-bold text-white">Guard and buddy sync.</strong>{' '}
+                    Security sees every exit, and your ride buddies see your route.
+                  </span>
+                </li>
+              </ul>
+            </div>
           </div>
 
-          <div className="relative z-10 flex items-center justify-between border-t border-white/10 pt-6 font-mono text-[11px] font-medium text-slate-400">
-            <span className="flex items-center gap-1.5 text-emerald-300">
-              <CheckCircle2 className="h-3.5 w-3.5" /> AES-256 OTP ENCRYPTED
+          <div className="relative z-10 flex items-center justify-between border-t border-white/10 pt-6 text-[11px] text-slate-400">
+            <span className="flex items-center gap-1.5">
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+              Amrapali University · Kaladhungi Road
             </span>
-            <span>PROTOCOL v2.4</span>
+            <span className="font-mono text-[10px] uppercase tracking-[0.16em]">Gate 1</span>
           </div>
         </div>
 
         {/* Right Authentication Panel */}
         <div className="flex w-full items-center justify-center lg:w-[52%]">
-          <div className="w-full max-w-[470px] space-y-6 rounded-[2rem] border border-slate-200/80 bg-white/95 p-6 shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-[#111827]/95 sm:p-8">
+          <div className="w-full max-w-[460px] space-y-6 rounded-xl border border-slate-200 bg-white p-6 shadow-[0_20px_60px_-38px_rgba(15,23,42,0.55)] dark:border-white/10 dark:bg-[#111827] sm:p-8">
             <div className="space-y-3">
               {authMode !== 'otp' && (
                 <div className="flex rounded-2xl border border-slate-200/80 bg-[#FAF7F0] p-1 dark:border-white/10 dark:bg-[#090D16]">
@@ -884,7 +931,7 @@ export const AuthPage: React.FC = () => {
               {authMode !== 'otp' && (
                 <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
                   <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Portal:
+                    I am a:
                   </span>
                   <div className="inline-flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 text-[11px] dark:bg-[#090D16]">
                     <button
@@ -998,19 +1045,20 @@ export const AuthPage: React.FC = () => {
                   </div>
                 )}
 
-                <button
+                <PlayfulButton
                   type="submit"
-                  disabled={isSubmitting}
-                  className="btn-shimmer active:scale-98 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-500 text-xs font-extrabold text-slate-950 shadow-lg shadow-emerald-500/20 transition-all hover:bg-emerald-400 disabled:cursor-wait disabled:opacity-70 sm:text-sm"
+                  variant="primary"
+                  size="lg"
+                  fullWidth
+                  loading={isSubmitting}
+                  className="text-sm"
                 >
-                  <span>
-                    {isSubmitting
-                      ? 'Signing in…'
-                      : useMagicLink
-                        ? 'Send Email Magic Link →'
-                        : 'Sign In to BuggyRide →'}
-                  </span>
-                </button>
+                  {isSubmitting
+                    ? 'Signing in…'
+                    : useMagicLink
+                      ? 'Send email magic link'
+                      : 'Sign in to BuggyRide'}
+                </PlayfulButton>
 
                 <button
                   type="button"
@@ -1039,6 +1087,22 @@ export const AuthPage: React.FC = () => {
                   <span>Continue with University Google Workspace (.edu)</span>
                 </button>
 
+                {pendingConfirmEmail && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
+                    <span>
+                      Waiting for <strong>{pendingConfirmEmail}</strong> to be verified.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleResendConfirmation}
+                      disabled={isResendingConfirm}
+                      className="cursor-pointer font-bold text-emerald-700 underline-offset-2 hover:underline disabled:cursor-wait disabled:opacity-60 dark:text-emerald-400"
+                    >
+                      {isResendingConfirm ? 'Sending…' : 'Resend link'}
+                    </button>
+                  </div>
+                )}
+
                 {oauthNotice && (
                   <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 text-[11px] leading-relaxed text-amber-800 dark:text-amber-200">
                     <p className="font-bold">Google OAuth Setup Required</p>
@@ -1052,27 +1116,33 @@ export const AuthPage: React.FC = () => {
                       Instant Demo Access (Testing Mode)
                     </span>
                     <div className="grid grid-cols-3 gap-2">
-                      <button
-                        type="button"
+                      <PlayfulButton
+                        variant="ghost"
+                        size="sm"
+                        fullWidth
                         onClick={handleDemoStudentLogin}
-                        className="cursor-pointer rounded-xl border border-emerald-200 bg-emerald-50 p-2 text-center text-[11px] font-bold text-emerald-800 transition-colors hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
+                        className="rounded-lg border-emerald-300 bg-emerald-50 text-[11px] font-bold text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
                       >
                         Student
-                      </button>
-                      <button
-                        type="button"
+                      </PlayfulButton>
+                      <PlayfulButton
+                        variant="ghost"
+                        size="sm"
+                        fullWidth
                         onClick={handleDemoDriverLogin}
-                        className="cursor-pointer rounded-xl border border-sky-200 bg-sky-50 p-2 text-center text-[11px] font-bold text-sky-800 transition-colors hover:bg-sky-100 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-300"
+                        className="rounded-lg border-sky-300 bg-sky-50 text-[11px] font-bold text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-300"
                       >
                         Driver
-                      </button>
-                      <button
-                        type="button"
+                      </PlayfulButton>
+                      <PlayfulButton
+                        variant="ghost"
+                        size="sm"
+                        fullWidth
                         onClick={handleDemoGuardLogin}
-                        className="cursor-pointer rounded-xl border border-amber-200 bg-amber-50 p-2 text-center text-[11px] font-bold text-amber-800 transition-colors hover:bg-amber-100 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+                        className="rounded-lg border-amber-300 bg-amber-50 text-[11px] font-bold text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
                       >
                         Guard
-                      </button>
+                      </PlayfulButton>
                     </div>
                   </div>
                 )}

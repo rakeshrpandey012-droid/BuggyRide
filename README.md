@@ -1,7 +1,7 @@
 # BuggyRide — Smart Campus Mobility & 15-Minute Parking Quick-Exit Platform
 ### Amrapali University • Haldwani, Uttarakhand
 
-🔗 Live Demo: [https://buggy-ride-b2md.vercel.app/](https://buggy-ride-b2md.vercel.app/)
+🔗 Live App: [https://buggy-ride-erey.vercel.app/](https://buggy-ride-erey.vercel.app/)
 
 > A zero-hassle, high-trust campus carpool, bike-pool, electric buggy tracker, and 15-minute geo-fenced parking quick-exit gate pass platform built for college students, staff, and gate security.
 
@@ -95,6 +95,21 @@ Google OAuth client's authorized redirect URIs. Add the deployed site and local
 development URL to Supabase's allowed redirect URLs. If Google is disabled,
 the sign-in page explains the setup and keeps email/password, magic-link, and
 local demo access available.
+
+### Authentication redirect URLs (required for login)
+
+Add these values in Supabase → Authentication → URL Configuration:
+
+- **Site URL**: `https://buggy-ride-erey.vercel.app`
+- **Redirect URLs**:
+  - `https://buggy-ride-erey.vercel.app/auth`
+  - `https://buggy-ride-erey.vercel.app/reset-password`
+  - `http://localhost:5173/auth`
+  - `http://localhost:5173/reset-password`
+
+Every email confirmation, magic link and OAuth return goes to `/auth`.
+Password reset links go to `/reset-password`. Supabase rejects a link that is
+not in this list, and the visitor stays signed out.
 
 The schema enables RLS and limits student/guard data to authenticated campus
 accounts. Provision each Supabase Auth user's `profiles` row with `id` equal to
