@@ -2,6 +2,7 @@
 ### Amrapali University • Haldwani, Uttarakhand
 
 🔗 Vercel Project: [https://vercel.com/rakeshrpandey012-droids-projects/buggy-ride-q232](https://vercel.com/rakeshrpandey012-droids-projects/buggy-ride-q232)
+🌐 Live App: [https://buggy-ride-q232.vercel.app/](https://buggy-ride-q232.vercel.app/)
 
 > A zero-hassle, high-trust campus carpool, bike-pool, electric buggy tracker, and 15-minute geo-fenced parking quick-exit gate pass platform built for college students, staff, and gate security.
 
@@ -100,10 +101,10 @@ local demo access available.
 
 Add these values in Supabase → Authentication → URL Configuration:
 
-- **Site URL**: `https://buggy-ride-erey.vercel.app`
+- **Site URL**: `https://buggy-ride-q232.vercel.app`
 - **Redirect URLs**:
-  - `https://buggy-ride-erey.vercel.app/auth`
-  - `https://buggy-ride-erey.vercel.app/reset-password`
+  - `https://buggy-ride-q232.vercel.app/auth`
+  - `https://buggy-ride-q232.vercel.app/reset-password`
   - `http://localhost:5173/auth`
   - `http://localhost:5173/reset-password`
 
@@ -169,7 +170,7 @@ supabase functions deploy verify-razorpay-payment
 }
 ```
 
-The canonical site URL is <https://buggy-ride-erey.vercel.app/>. The Vercel
+The canonical site URL is <https://buggy-ride-q232.vercel.app/>. The Vercel
 rewrite serves the React app for direct visits and refreshes on `/rides`,
 `/gate-pass`, `/guard-portal`, `/live-tracker`, `/buddies`, `/profile`, and
 `/auth`; each path opens its matching view. Share links to the root URL when a
