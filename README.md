@@ -1,7 +1,7 @@
 # BuggyRide — Smart Campus Mobility & 15-Minute Parking Quick-Exit Platform
 ### Amrapali University • Haldwani, Uttarakhand
 
-🔗 Live App: [https://buggy-ride-erey.vercel.app/](https://buggy-ride-erey.vercel.app/)
+🔗 Vercel Project: [https://vercel.com/rakeshrpandey012-droids-projects/buggy-ride-q232](https://vercel.com/rakeshrpandey012-droids-projects/buggy-ride-q232)
 
 > A zero-hassle, high-trust campus carpool, bike-pool, electric buggy tracker, and 15-minute geo-fenced parking quick-exit gate pass platform built for college students, staff, and gate security.
 
