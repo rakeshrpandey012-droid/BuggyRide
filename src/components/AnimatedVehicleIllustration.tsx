@@ -1,4 +1,5 @@
-import React, { useId } from 'react';
+import React, { useId, useState, useRef, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import type { VehicleType } from '../types';
 
 export type VehicleIllustrationKind = VehicleType | 'parked-buggy';
@@ -235,11 +236,56 @@ export const AnimatedVehicleIllustration: React.FC<
   const label = VEHICLE_LABELS[type];
   const showHelmet = spareHelmet ?? type === 'bike';
 
+  const [honking, setHonking] = useState(false);
+  const honkTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (honkTimerRef.current) window.clearTimeout(honkTimerRef.current);
+    };
+  }, []);
+
+  const triggerHorn = () => {
+    setHonking(true);
+    if (honkTimerRef.current) window.clearTimeout(honkTimerRef.current);
+    honkTimerRef.current = window.setTimeout(() => setHonking(false), 1100);
+  };
+
   return (
-    <div
-      className={`fleet-illustration ${isParked ? 'fleet-illustration--parked' : ''} ${className}`}
+    <motion.div
+      onClick={triggerHorn}
+      whileTap={{ scale: 0.97 }}
+      animate={honking ? { y: [0, -7, 0], scale: [1, 1.025, 1] } : { y: 0, scale: 1 }}
+      transition={{ type: 'spring', stiffness: 420, damping: 18 }}
+      title="Tap to honk!"
+      data-testid="buggy-vehicle"
+      className={`fleet-illustration relative cursor-pointer select-none ${isParked ? 'fleet-illustration--parked' : ''} ${className}`}
       data-vehicle={type}
     >
+      <AnimatePresence>
+        {honking && (
+          <motion.div
+            initial={{ opacity: 0, y: 6, scale: 0.85 }}
+            animate={{ opacity: 1, y: -4, scale: 1 }}
+            exit={{ opacity: 0, y: -12, scale: 0.9 }}
+            transition={{ type: 'spring', stiffness: 450, damping: 22 }}
+            className="pointer-events-none absolute right-3 top-3 z-20 rounded-full border border-amber-400/50 bg-amber-400/95 px-2.5 py-1 text-[11px] font-extrabold tracking-tight text-slate-950 shadow-lg"
+          >
+            Beep! 🛺
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {honking && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: [0, 0.55, 0] }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.55 }}
+            className="pointer-events-none absolute inset-0 z-10 bg-radial from-amber-300/25 via-transparent to-transparent"
+          />
+        )}
+      </AnimatePresence>
       <svg
         viewBox="0 0 380 250"
         role="img"
@@ -368,6 +414,6 @@ export const AnimatedVehicleIllustration: React.FC<
           )}
         </g>
       </svg>
-    </div>
+    </motion.div>
   );
 };

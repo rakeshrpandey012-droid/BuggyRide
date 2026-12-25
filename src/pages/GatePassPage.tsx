@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import confetti from 'canvas-confetti';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useBuggyRide } from '../context/useBuggyRide';
@@ -204,6 +205,14 @@ export const GatePassPage: React.FC = () => {
     }
 
     createGatePass(reason, currentGate.parkingZone, vehiclePlate, currentGate.id);
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      confetti({
+        particleCount: 55,
+        spread: 65,
+        origin: { y: 0.72 },
+        colors: ['#10B981', '#F59E0B', '#34D399', '#FBBF24'],
+      });
+    }
   };
 
   const handlePhotoCapture = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -527,13 +536,19 @@ export const GatePassPage: React.FC = () => {
               </div>
               <div className="flex items-center gap-2">
                 <span
-                  className="flex items-center gap-1 rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                  className="flex items-center gap-1.5 rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
                   title={
                     activeGatePass
                       ? 'Pass details are saved on this device for offline access'
                       : undefined
                   }
                 >
+                  {activeGatePass && (
+                    <span className="relative flex h-2 w-2">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                      <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                    </span>
+                  )}
                   {activeGatePass ? '⚡ Offline pass saved' : 'Pass preview'}
                 </span>
                 <span className="rounded bg-slate-100 px-2 py-1 font-mono text-xs font-bold text-slate-800 dark:bg-slate-800 dark:text-slate-200">
@@ -577,7 +592,7 @@ export const GatePassPage: React.FC = () => {
                         : 'TIME LEFT'}
                   </span>
                   <span
-                    className={`font-mono text-3xl font-extrabold tracking-wider transition-colors ${
+                    className={`tabular-nums font-mono text-3xl font-extrabold tracking-wider transition-colors ${
                       isOverdue
                         ? 'animate-pulse text-red-500'
                         : timeLeft < 30

@@ -1,0 +1,186 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: ui.spec.ts >> BuggyRide | mobile | light >> Gate Pass timer ticks down with tabular-nums
+- Location: tests\ui.spec.ts:98:7
+
+# Error details
+
+```
+Error: expect(received).not.toBe(expected) // Object.is equality
+
+Expected: not "15:00"
+```
+
+# Page snapshot
+
+```yaml
+- generic [ref=e2]:
+  - generic [ref=e4]:
+    - generic [ref=e5]:
+      - button "Back to Home" [ref=e6] [cursor=pointer]
+      - group "Theme switcher" [ref=e10]:
+        - 'button "Theme: Light" [ref=e11] [cursor=pointer]'
+        - 'button "Theme: Dark" [ref=e18] [cursor=pointer]'
+        - 'button "Theme: System (Auto: Light)" [ref=e21] [cursor=pointer]'
+    - generic [ref=e27]:
+      - generic [ref=e28]:
+        - generic [ref=e29]:
+          - button "Sign In" [ref=e30] [cursor=pointer]
+          - button "Create Account" [ref=e31] [cursor=pointer]
+        - generic [ref=e32]:
+          - generic [ref=e33]: "I am a:"
+          - generic [ref=e34]:
+            - button "Commuter / Student" [ref=e35] [cursor=pointer]
+            - button "Driver / Partner" [ref=e36] [cursor=pointer]
+            - button "Gate Security" [ref=e37] [cursor=pointer]
+      - generic [ref=e38]:
+        - generic [ref=e39]:
+          - generic [ref=e40]: Email Address
+          - textbox "name@amrapali.ac.in" [required] [ref=e45]
+        - generic [ref=e46]:
+          - generic [ref=e47]:
+            - generic [ref=e48]: Password
+            - button "Forgot Password?" [ref=e49] [cursor=pointer]
+          - generic [ref=e50]:
+            - textbox "••••••••••••" [required] [ref=e54]
+            - button [ref=e55] [cursor=pointer]
+        - button "Sign in with Email Magic Link" [ref=e60] [cursor=pointer]
+        - button "Sign in to BuggyRide" [ref=e61] [cursor=pointer]
+        - button "Continue with University Google Workspace (.edu)" [ref=e63] [cursor=pointer]
+  - navigation "Mobile Bottom Navigation" [ref=e70]:
+    - generic [ref=e71]:
+      - button "Rides" [ref=e72] [cursor=pointer]
+      - button "Gate Pass" [ref=e79] [cursor=pointer]
+      - button "Buddies" [ref=e86] [cursor=pointer]
+      - button "Live Map" [ref=e94] [cursor=pointer]
+      - button "Guard" [ref=e99] [cursor=pointer]
+      - button "Profile" [ref=e105] [cursor=pointer]
+      - button "Sign In" [ref=e111] [cursor=pointer]
+  - generic [ref=e118]:
+    - generic [ref=e121]: Please sign in to open that page.
+    - button "Dismiss notification" [ref=e122] [cursor=pointer]
+```
+
+# Test source
+
+```ts
+  22  |   for (const theme of THEMES) {
+  23  |     test.describe(`BuggyRide | ${vp.name} | ${theme}`, () => {
+  24  |       test.use({ viewport: { width: vp.width, height: vp.height } });
+  25  | 
+  26  |       test('loads cleanly without errors or horizontal overflow', async ({ page }) => {
+  27  |         const errors: string[] = [];
+  28  |         page.on('pageerror', (err) => errors.push(`PageError: ${err.message}`));
+  29  |         page.on('console', (msg) => {
+  30  |           if (msg.type() === 'error') errors.push(`ConsoleError: ${msg.text()}`);
+  31  |         });
+  32  | 
+  33  |         await page.goto('/', { waitUntil: 'networkidle' });
+  34  |         await applyTheme(page, theme);
+  35  | 
+  36  |         // Ensure no horizontal overflow at target viewport
+  37  |         const hasOverflow = await page.evaluate(
+  38  |           () => document.documentElement.scrollWidth > window.innerWidth
+  39  |         );
+  40  |         expect(hasOverflow).toBe(false);
+  41  | 
+  42  |         // Verify tabular-nums is applied to telemetry/timer elements if present
+  43  |         const tabularCount = await page.locator('.tabular-nums, .tabular-telemetry').count();
+  44  |         expect(tabularCount).toBeGreaterThan(0);
+  45  | 
+  46  |         await page.screenshot({
+  47  |           path: `test-results/home-${vp.name}-${theme}.png`,
+  48  |           fullPage: false,
+  49  |         });
+  50  | 
+  51  |         expect(errors).toEqual([]);
+  52  |       });
+  53  | 
+  54  |       test('buggy horn click shows Beep badge without clipping', async ({ page }) => {
+  55  |         await page.goto('/', { waitUntil: 'networkidle' });
+  56  |         await applyTheme(page, theme);
+  57  | 
+  58  |         const vehicle = page
+  59  |           .locator('[data-testid="buggy-vehicle"], [aria-label*="buggy" i], [aria-label*="vehicle" i]')
+  60  |           .first();
+  61  | 
+  62  |         if ((await vehicle.count()) > 0) {
+  63  |           await vehicle.scrollIntoViewIfNeeded();
+  64  |           await vehicle.click();
+  65  | 
+  66  |           const beepBadge = page.getByText(/Beep!.*🛺|🛺.*Beep!/i).first();
+  67  |           await expect(beepBadge).toBeVisible({ timeout: 3000 });
+  68  | 
+  69  |           // Confirm the badge is not clipped outside the viewport
+  70  |           const box = await beepBadge.boundingBox();
+  71  |           expect(box).not.toBeNull();
+  72  |           if (box) {
+  73  |             expect(box.x).toBeGreaterThanOrEqual(0);
+  74  |             expect(box.x + box.width).toBeLessThanOrEqual(vp.width);
+  75  |           }
+  76  | 
+  77  |           await page.screenshot({
+  78  |             path: `test-results/horn-${vp.name}-${theme}.png`,
+  79  |           });
+  80  |         }
+  81  |       });
+  82  | 
+  83  |       test('tab transitions update active state cleanly', async ({ page }) => {
+  84  |         await page.goto('/', { waitUntil: 'networkidle' });
+  85  |         await applyTheme(page, theme);
+  86  | 
+  87  |         const navButtons = page.locator('nav a, nav button, [role="tab"]');
+  88  |         const count = await navButtons.count();
+  89  | 
+  90  |         if (count > 1) {
+  91  |           const targetTab = navButtons.nth(1);
+  92  |           await targetTab.click();
+  93  |           await page.waitForTimeout(250);
+  94  |           await expect(targetTab).toBeVisible();
+  95  |         }
+  96  |       });
+  97  | 
+  98  |       test('Gate Pass timer ticks down with tabular-nums', async ({ page }) => {
+  99  |         await page.goto('/gate-pass', { waitUntil: 'networkidle' });
+  100 |         await applyTheme(page, theme);
+  101 | 
+  102 |         // If a pass needs activation first, click an activate/generate button if present
+  103 |         const activateBtn = page
+  104 |           .getByRole('button', { name: /activate|generate|start.*pass/i })
+  105 |           .first();
+  106 |         if ((await activateBtn.count()) > 0 && (await activateBtn.isEnabled())) {
+  107 |           await activateBtn.click();
+  108 |         }
+  109 | 
+  110 |         const timerEl = page.locator('.tabular-nums, [data-testid="gate-pass-timer"]').first();
+  111 |         if ((await timerEl.count()) > 0) {
+  112 |           const initialText = (await timerEl.textContent())?.trim() ?? '';
+  113 |           const fontNum = await timerEl.evaluate(
+  114 |             (el) => getComputedStyle(el).fontVariantNumeric
+  115 |           );
+  116 |           expect(fontNum).toContain('tabular-nums');
+  117 | 
+  118 |           await page.waitForTimeout(2100);
+  119 |           const nextText = (await timerEl.textContent())?.trim() ?? '';
+  120 |           expect(nextText).not.toBe('');
+  121 |           if (/\d:\d{2}|\d+s/.test(initialText)) {
+> 122 |             expect(nextText).not.toBe(initialText);
+      |                                  ^ Error: expect(received).not.toBe(expected) // Object.is equality
+  123 |           }
+  124 | 
+  125 |           await page.screenshot({
+  126 |             path: `test-results/gate-pass-${vp.name}-${theme}.png`,
+  127 |           });
+  128 |         }
+  129 |       });
+  130 |     });
+  131 |   }
+  132 | }
+  133 | 
+```

@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import { ArrowLeftRight, LocateFixed, MapPin, Search } from 'lucide-react';
 import { useBuggyRide } from '../../context/useBuggyRide';
 import { searchHaldwaniPlaces, type PlaceSuggestion } from '../../services/mapService';
 import { CAMPUS_CONFIG } from '../../config/campusConfig';
+import { PlayfulButton } from '../PlayfulButton';
 
 export const QuickRideSearchCard: React.FC = () => {
   const { setActiveTab, addToast } = useBuggyRide();
@@ -10,6 +12,7 @@ export const QuickRideSearchCard: React.FC = () => {
   const [to, setTo] = useState('');
   const [leaveBy, setLeaveBy] = useState('');
   const [vehicle, setVehicle] = useState('All');
+  const [swapCount, setSwapCount] = useState(0);
   const [fromSuggestions, setFromSuggestions] = useState<PlaceSuggestion[]>([]);
   const [toSuggestions, setToSuggestions] = useState<PlaceSuggestion[]>([]);
 
@@ -86,7 +89,7 @@ export const QuickRideSearchCard: React.FC = () => {
               onChange={(event) => setFrom(event.target.value)}
               onBlur={() => window.setTimeout(() => setFromSuggestions([]), 150)}
               placeholder="Pickup point"
-              className="min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-slate-400"
+              className="min-w-0 flex-1 bg-transparent text-xs text-white placeholder:text-slate-400 focus-visible:outline-none"
             />
           </span>
           {fromSuggestions.length > 0 && (
@@ -115,20 +118,28 @@ export const QuickRideSearchCard: React.FC = () => {
           </button>
         </div>
 
-        <button
+        <motion.button
           type="button"
           aria-label="Swap pickup and destination"
+          whileTap={{ scale: 0.92 }}
           onClick={() => {
             setFrom(to);
             setTo(from);
             setFromSuggestions([]);
             setToSuggestions([]);
+            setSwapCount((c) => c + 1);
           }}
-          className="mt-0 inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 py-1.5 text-[10px] font-bold text-emerald-300 transition hover:border-emerald-400/40 hover:bg-emerald-500/15 sm:mt-6 sm:justify-self-center"
+          className="mt-0 inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[10px] font-bold text-emerald-300 transition-colors hover:border-emerald-400/50 hover:bg-emerald-500/15 sm:mt-6 sm:justify-self-center"
         >
-          <ArrowLeftRight className="h-3 w-3" />
+          <motion.span
+            animate={{ rotate: swapCount * 180 }}
+            transition={{ type: 'spring', stiffness: 320, damping: 20 }}
+            className="inline-flex"
+          >
+            <ArrowLeftRight className="h-3 w-3" />
+          </motion.span>
           Swap
-        </button>
+        </motion.button>
 
         <div className="relative min-w-0 text-left">
           <span className="mb-1.5 block font-mono text-[9px] font-bold tracking-[.16em] text-amber-300">
@@ -142,7 +153,7 @@ export const QuickRideSearchCard: React.FC = () => {
               onChange={(event) => setTo(event.target.value)}
               onBlur={() => window.setTimeout(() => setToSuggestions([]), 150)}
               placeholder="Destination"
-              className="min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-slate-400"
+              className="min-w-0 flex-1 bg-transparent text-xs text-white placeholder:text-slate-400 focus-visible:outline-none"
             />
           </span>
           {toSuggestions.length > 0 && (
@@ -179,15 +190,18 @@ export const QuickRideSearchCard: React.FC = () => {
             type="time"
             value={leaveBy}
             onChange={(event) => setLeaveBy(event.target.value)}
-            className="w-full rounded-xl border border-white/15 bg-[#1F2937] px-3 py-2 text-xs text-white outline-none focus:border-emerald-400 [color-scheme:dark]"
+            className="w-full rounded-xl border border-white/15 bg-[#1F2937] px-3 py-2 text-xs text-white focus-visible:border-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 [color-scheme:dark]"
           />
         </label>
-        <button
+        <PlayfulButton
           type="submit"
-          className="inline-flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 shadow-lg shadow-amber-400/20 transition hover:-translate-y-0.5 hover:bg-amber-300"
+          variant="amber"
+          size="md"
+          className="min-h-10 flex-1 rounded-xl text-xs font-extrabold"
         >
-          <Search className="h-4 w-4" /> Find rides
-        </button>
+          <Search className="h-4 w-4 transition-transform duration-300 group-hover:scale-110" />
+          <span>Find rides</span>
+        </PlayfulButton>
       </div>
 
       <div className="space-y-2 text-left">

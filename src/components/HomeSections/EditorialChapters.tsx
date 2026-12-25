@@ -32,6 +32,8 @@ interface RoadSceneStory {
   timeStamp: string;
   accentGradient: string;
   badgeText: string;
+  image: string;
+  fallbackImage: string;
 }
 
 const sixRoadScenes: RoadSceneStory[] = [
@@ -44,6 +46,8 @@ const sixRoadScenes: RoadSceneStory[] = [
     timeStamp: '08:00 IST',
     accentGradient: 'from-emerald-950 via-slate-900 to-emerald-900/80',
     badgeText: '120m Geo-Fence Ready',
+    image: '/photos/serene-landscape-featuring-open-gates-sunset-with-mountains-river_1294240-32057.webp',
+    fallbackImage: '/photos/stylized-gate-opens-serene-landscape-sunset_1294240-57777.webp',
   },
   {
     id: 'scene-2',
@@ -54,6 +58,8 @@ const sixRoadScenes: RoadSceneStory[] = [
     timeStamp: '08:18 IST',
     accentGradient: 'from-slate-900 via-teal-950 to-slate-950',
     badgeText: 'Shared Fuel Split',
+    image: '/photos/generative-ai-empty-suburban-road-bus-stop-with-city-transportation-scheme-placard-inside-sign_934909-1794.webp',
+    fallbackImage: '/photos/74acfd62af31b0305c3559f8d12b0af3.webp',
   },
   {
     id: 'scene-3',
@@ -64,6 +70,8 @@ const sixRoadScenes: RoadSceneStory[] = [
     timeStamp: '08:32 IST',
     accentGradient: 'from-amber-950/90 via-stone-900 to-slate-950',
     badgeText: 'Helmet Verified',
+    image: '/photos/couple-riding-the-scooter-illustration-svg-download-png-5126510.webp',
+    fallbackImage: '/photos/young-couple-on-scooter-in-rome-illustration-svg-download-png-8036338.webp',
   },
   {
     id: 'scene-4',
@@ -74,6 +82,8 @@ const sixRoadScenes: RoadSceneStory[] = [
     timeStamp: '11:45 IST',
     accentGradient: 'from-cyan-950 via-slate-900 to-indigo-950',
     badgeText: 'All-Weather Seats',
+    image: '/photos/a4da87381a8e722b1e410a771ca2be27.webp',
+    fallbackImage: '/photos/ride-sharing-car-hailing-mobile-app-concept-orange-vehicle-city-background-smartphone-navigation-448162230.webp',
   },
   {
     id: 'scene-5',
@@ -84,6 +94,8 @@ const sixRoadScenes: RoadSceneStory[] = [
     timeStamp: '03:15 PM',
     accentGradient: 'from-rose-950/85 via-slate-900 to-amber-950/80',
     badgeText: '4-Digit OTP Lock',
+    image: '/photos/friends-traveling-cabriolet-sea-background-with-men-women_1284-9146.webp',
+    fallbackImage: '/photos/ride-sharing-car-hailing-mobile-app-concept-orange-vehicle-city-background-smartphone-navigation-448162230.webp',
   },
   {
     id: 'scene-6',
@@ -94,6 +106,8 @@ const sixRoadScenes: RoadSceneStory[] = [
     timeStamp: '06:20 PM',
     accentGradient: 'from-indigo-950 via-slate-900 to-emerald-950',
     badgeText: 'Live GPS + SOS',
+    image: '/photos/stylized-gate-opens-serene-landscape-sunset_1294240-57777.webp',
+    fallbackImage: '/photos/cartoon-alley-3d-animation-style-kids_720722-6795.webp',
   },
 ];
 
@@ -283,9 +297,20 @@ export const EditorialChapters: React.FC = () => {
         {/* Interactive Story Spotlight Banner */}
         <div
           key={activeScene.id}
-          className={`animate-fade-in relative overflow-hidden rounded-[2rem] border border-white/15 bg-gradient-to-br ${activeScene.accentGradient} p-6 text-white shadow-xl sm:p-8`}
+          className={`animate-fade-in relative min-h-[240px] overflow-hidden rounded-[2rem] border border-white/15 bg-gradient-to-br ${activeScene.accentGradient} p-6 text-white shadow-xl sm:p-8`}
         >
-          <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-emerald-400/15 blur-3xl" />
+          <img
+            src={activeScene.image}
+            alt={`${activeScene.title} — ${activeScene.corridor}`}
+            onError={(e) => {
+              const target = e.currentTarget;
+              if (target.dataset.fallbackApplied) return;
+              target.dataset.fallbackApplied = 'true';
+              target.src = activeScene.fallbackImage;
+            }}
+            className="absolute inset-0 h-full w-full object-cover object-center opacity-55 transition-transform duration-700"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#071014]/90 via-[#071014]/65 to-[#071014]/35" />
           <div className="relative z-10 flex flex-col justify-between gap-6 md:flex-row md:items-center">
             <div className="max-w-2xl space-y-2.5">
               <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-300">
@@ -335,16 +360,23 @@ export const EditorialChapters: React.FC = () => {
                     : 'border-slate-800/80 hover:border-emerald-400/50'
                 }`}
               >
-                <div
-                  className={`absolute inset-0 bg-gradient-to-br ${scene.accentGradient} transition-transform duration-500 group-hover:scale-105`}
+                <img
+                  src={scene.image}
+                  alt={`${scene.title} — ${scene.corridor}`}
+                  loading="lazy"
+                  decoding="async"
+                  onError={(e) => {
+                    const target = e.currentTarget;
+                    if (target.dataset.fallbackApplied) return;
+                    target.dataset.fallbackApplied = 'true';
+                    target.src = scene.fallbackImage;
+                  }}
+                  className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105"
                 />
                 <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 opacity-25"
-                  style={{
-                    backgroundImage:
-                      'radial-gradient(circle at 80% 20%, rgba(255,255,255,0.28), transparent 45%)',
-                  }}
+                  className={`absolute inset-0 bg-gradient-to-t from-[#071014]/95 via-[#071014]/55 to-[#071014]/25 transition-opacity duration-300 ${
+                    isSelected ? 'opacity-80' : 'opacity-90 group-hover:opacity-75'
+                  }`}
                 />
                 <div className="relative z-10 flex items-center justify-between font-mono text-[10px] font-bold tracking-[0.16em]">
                   <span className="rounded-full bg-black/35 px-2.5 py-1 text-emerald-300 backdrop-blur-sm">

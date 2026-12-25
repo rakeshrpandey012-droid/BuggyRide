@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { motion } from 'framer-motion';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useBuggyRide } from '../context/useBuggyRide';
@@ -459,18 +460,28 @@ export const FindAndOfferRides: React.FC = () => {
             <span>📝 9:00 AM Exam Slot</span>
           </button>
 
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.96 }}
             onClick={() => setSpareHelmetOnly((prev) => !prev)}
-            className={`flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all active:scale-95 ${
+            className={`flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
               spareHelmetOnly
                 ? 'bg-emerald-100 text-emerald-900 shadow-xs ring-2 ring-emerald-500/50 dark:bg-emerald-950/60 dark:text-emerald-200'
                 : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400'
             }`}
           >
-            <HardHat className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+            <motion.span
+              animate={{
+                rotate: spareHelmetOnly ? [0, -14, 10, 0] : 0,
+                scale: spareHelmetOnly ? [1, 1.2, 1] : 1,
+              }}
+              transition={{ type: 'spring', stiffness: 450, damping: 20 }}
+              className="inline-flex"
+            >
+              <HardHat className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+            </motion.span>
             <span>Spare Helmet Only</span>
-          </button>
+          </motion.button>
         </div>
       </div>
 

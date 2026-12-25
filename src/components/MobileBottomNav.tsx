@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import { Car, Clock, Navigation, ShieldCheck, Users, User, LogIn } from 'lucide-react';
 import { useBuggyRide } from '../context/useBuggyRide';
 import { getTranslations } from '../utils/i18n';
@@ -27,16 +28,24 @@ export const MobileBottomNav: React.FC = () => {
           const isActive = activeTab === item.id;
           const Icon = item.icon;
           return (
-            <button
+            <motion.button
               key={item.id}
               type="button"
+              whileTap={{ scale: 0.95 }}
               onClick={() => setActiveTab(item.id)}
-              className={`relative flex min-w-0 cursor-pointer flex-col items-center justify-center rounded-xl py-1.5 transition-all active:scale-95 ${
+              className={`relative flex min-w-0 cursor-pointer flex-col items-center justify-center rounded-xl py-1.5 transition-colors ${
                 isActive
-                  ? 'bg-emerald-500/15 text-emerald-700 ring-1 ring-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300'
+                  ? 'text-emerald-700 dark:text-emerald-300'
                   : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
               }`}
             >
+              {isActive && (
+                <motion.span
+                  layoutId="mobile-nav-pill"
+                  transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+                  className="absolute inset-0 rounded-xl bg-emerald-500/15 ring-1 ring-emerald-500/30 dark:bg-emerald-500/15"
+                />
+              )}
               <div className="relative">
                 <Icon className={`h-4 w-4 sm:h-5 sm:w-5 ${isActive ? 'stroke-[2.4]' : 'stroke-[1.9]'}`} />
                 {item.badge && (
@@ -46,10 +55,10 @@ export const MobileBottomNav: React.FC = () => {
                   <span className="absolute -right-1 -top-0.5 h-2 w-2 animate-ping rounded-full bg-red-500" />
                 )}
               </div>
-              <span className="mt-0.5 truncate text-[8px] font-bold leading-none sm:text-[10px]">
+              <span className="relative z-10 mt-0.5 truncate text-[8px] font-bold leading-none sm:text-[10px]">
                 {item.label}
               </span>
-            </button>
+            </motion.button>
           );
         })}
       </div>

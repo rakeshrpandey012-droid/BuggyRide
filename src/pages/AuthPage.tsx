@@ -97,6 +97,8 @@ export const AuthPage: React.FC = () => {
   const isCampusEmail = CAMPUS_CONFIG.allowedEmailDomains.some((domain) =>
     normalizedSignUpEmail.endsWith(domain.toLowerCase())
   );
+  // Allow personal emails during sign-up; tighten to `isCampusEmail` in production if desired
+  const canRegisterEmail = isValidEmail(normalizedSignUpEmail);
 
   useEffect(() => {
     let interval: ReturnType<typeof window.setInterval> | null = null;
@@ -147,6 +149,8 @@ export const AuthPage: React.FC = () => {
     e.preventDefault();
     if (isSubmitting) return;
     setIsSubmitting(true);
+    setPendingConfirmEmail(null);
+    setOauthNotice(null);
 
     const rawIdentifier = signInIdentifier.trim().toLowerCase();
 
@@ -163,17 +167,14 @@ export const AuthPage: React.FC = () => {
 
         if (isPhoneLike(rawIdentifier)) {
           addToast(
-            'Enter your registered email address (e.g., name@amrapali.ac.in) to sign in with email.',
+            'Enter your registered email address (personal or campus) to sign in.',
             'info'
           );
           return;
         }
 
         if (!isValidEmail(rawIdentifier)) {
-          addToast(
-            'Enter a valid email address (e.g., name@amrapali.ac.in) to sign in.',
-            'warning'
-          );
+          addToast('Enter a valid email address to sign in.', 'warning');
           return;
         }
 
@@ -181,6 +182,7 @@ export const AuthPage: React.FC = () => {
           const { error } = await supabase.auth.signInWithOtp({
             email: rawIdentifier,
             options: {
+              shouldCreateUser: true,
               emailRedirectTo: getAuthRedirectUrl('/auth'),
             },
           });
@@ -215,7 +217,6 @@ export const AuthPage: React.FC = () => {
           );
           return;
         }
-        setPendingConfirmEmail(null);
 
         let { data: profile, error: profileError } = await supabase
           .from('profiles')
@@ -226,6 +227,7 @@ export const AuthPage: React.FC = () => {
         if (!profile && !profileError) {
           const derivedRoll =
             (data.user.user_metadata?.roll_no as string) ||
+            (data.user.user_metadata?.roll_or_id as string) ||
             rawIdentifier.split('@')[0].toUpperCase();
           const derivedName =
             (data.user.user_metadata?.full_name as string) ||
@@ -239,16 +241,19 @@ export const AuthPage: React.FC = () => {
               name: derivedName,
               full_name: derivedName,
               roll_no: derivedRoll,
+              roll_or_id: derivedRoll,
               email: data.user.email || rawIdentifier,
               phone: (data.user.user_metadata?.phone as string) || '',
               role: 'student',
               department:
-                (data.user.user_metadata?.department as string) || 'Amrapali University',
+                (data.user.user_metadata?.department as string) || 'Personal / Campus',
             })
             .select('*')
             .single();
 
-          if (!createErr && createdProfile) {
+          if (createErr) {
+            profileError = createErr;
+          } else if (createdProfile) {
             profile = createdProfile;
           }
         }
@@ -257,7 +262,7 @@ export const AuthPage: React.FC = () => {
           await supabase.auth.signOut();
           addToast(
             profileError?.message ||
-              'Unable to load your campus profile. Contact campus support.',
+              'Unable to load your profile. Check your profiles table and RLS policies.',
             'error'
           );
           return;
@@ -285,7 +290,7 @@ export const AuthPage: React.FC = () => {
           phone: profile.phone || undefined,
           vehiclePlate: profile.vehicle_plate,
           upiId: profile.upi_id || undefined,
-          hasExtraHelmet: profile.spare_helmets > 0,
+          hasExtraHelmet: Number(profile.spare_helmets || 0) > 0,
           avatar: profile.avatar_url || DEFAULT_AVATAR,
         });
         addToast(
@@ -298,11 +303,12 @@ export const AuthPage: React.FC = () => {
 
       if (isValidEmail(rawIdentifier)) {
         const localHandle = rawIdentifier.split('@')[0];
-        const formattedName = localHandle
-          .split(/[._-]+/)
-          .filter(Boolean)
-          .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-          .join(' ') || 'Campus Member';
+        const formattedName =
+          localHandle
+            .split(/[._-]+/)
+            .filter(Boolean)
+            .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+            .join(' ') || 'Member';
 
         loginUser({
           name: formattedName,
@@ -314,7 +320,7 @@ export const AuthPage: React.FC = () => {
               ? 'Campus Security'
               : authRole === 'driver'
                 ? 'Verified Fleet Partner'
-                : 'B.Tech CSE • Campus Member',
+                : 'B.Tech CSE • Member',
           avatar: DEFAULT_AVATAR,
         });
         addToast(`Signed in with ${rawIdentifier}.`, 'success');
@@ -379,11 +385,8 @@ export const AuthPage: React.FC = () => {
         addToast('Please enter a valid email address.', 'warning');
         return;
       }
-      if (!isCampusEmail) {
-        addToast(
-          'Please enter a valid official university email (.edu or .ac.in)',
-          'warning'
-        );
+      if (!canRegisterEmail) {
+        addToast('Please enter a valid email address.', 'warning');
         return;
       }
       if (isSupabaseConfigured) {
@@ -403,15 +406,22 @@ export const AuthPage: React.FC = () => {
           return;
         }
 
+        const resolvedRoll =
+          signUpRoll.trim().toUpperCase() ||
+          `BR-${normalizedSignUpEmail.split('@')[0].replace(/[^A-Z0-9]/gi, '').slice(0, 8).toUpperCase() || 'USER'}`;
+        const resolvedName =
+          signUpName.trim() || normalizedSignUpEmail.split('@')[0];
+
         const { data, error } = await supabase.auth.signUp({
           email: normalizedSignUpEmail,
           password: signUpPassword,
           options: {
             emailRedirectTo: getAuthRedirectUrl('/auth'),
             data: {
-              full_name: signUpName.trim(),
-              name: signUpName.trim(),
-              roll_no: signUpRoll.trim().toUpperCase(),
+              full_name: resolvedName,
+              name: resolvedName,
+              roll_no: resolvedRoll,
+              roll_or_id: resolvedRoll,
               role: authRole,
               department: signUpDept.trim(),
               phone: signUpPhone.trim(),
@@ -428,17 +438,18 @@ export const AuthPage: React.FC = () => {
         }
         if (!data.session) {
           setSignInIdentifier(normalizedSignUpEmail);
+          setPendingConfirmEmail(normalizedSignUpEmail);
           setAuthMode('signin');
           addToast(
-            'Check your university email to confirm the account, then sign in.',
+            'Check your email inbox (and spam folder) to confirm your account, then sign in.',
             'info'
           );
           return;
         }
 
         loginUser({
-          name: signUpName.trim(),
-          roll: signUpRoll.trim().toUpperCase(),
+          name: resolvedName,
+          roll: resolvedRoll,
           role: authRole,
           department: signUpDept.trim(),
           email: normalizedSignUpEmail,
@@ -446,7 +457,7 @@ export const AuthPage: React.FC = () => {
           hasExtraHelmet: hasVehicleAndHelmet,
           vehiclePlate: hasVehicleAndHelmet ? vehiclePlate.toUpperCase() : '',
         });
-        addToast('Campus account created and signed in.', 'success');
+        addToast('Account created and signed in.', 'success');
         setActiveTab('find-rides');
         return;
       }
@@ -477,7 +488,7 @@ export const AuthPage: React.FC = () => {
   };
 
   const handleResendConfirmation = async () => {
-    if (!supabase || !pendingConfirmEmail) return;
+    if (!supabase || !pendingConfirmEmail || isResendingConfirm) return;
     setIsResendingConfirm(true);
     try {
       const { error } = await supabase.auth.resend({
@@ -502,7 +513,7 @@ export const AuthPage: React.FC = () => {
   const handleGoogleSignIn = async () => {
     if (!supabase || !isSupabaseConfigured) {
       setOauthNotice(
-        'Google Workspace OAuth is not configured in this environment. Use Email/Magic Link below.'
+        'Google OAuth is not configured in this environment. Use Email/Magic Link below.'
       );
       addToast('Google sign-in requires configured Supabase OAuth.', 'warning');
       return;
@@ -512,11 +523,15 @@ export const AuthPage: React.FC = () => {
     setOauthNotice(null);
     try {
       const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
-      const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
+      const authKey = (
+        import.meta.env.VITE_SUPABASE_ANON_KEY ||
+        import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+        ''
+      ).trim();
 
-      if (supabaseUrl && supabaseAnonKey) {
+      if (supabaseUrl && authKey) {
         const settingsRes = await fetch(`${supabaseUrl}/auth/v1/settings`, {
-          headers: { apikey: supabaseAnonKey },
+          headers: { apikey: authKey },
         });
         if (settingsRes.ok) {
           const settings = (await settingsRes.json()) as {
@@ -763,7 +778,6 @@ export const AuthPage: React.FC = () => {
       <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col items-center justify-center gap-8 px-4 pb-24 lg:flex-row lg:gap-12 lg:px-8 lg:pb-12">
         {/* Left Editorial Showcase Panel */}
         <div className="scene-3d relative hidden min-h-[650px] w-full flex-col justify-between overflow-hidden rounded-xl border border-white/10 bg-[#0B1424] p-8 lg:flex lg:w-[48%] xl:p-10">
-
           <div className="relative z-10 space-y-6">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -820,12 +834,11 @@ export const AuthPage: React.FC = () => {
                 <span className="text-emerald-400">No empty seats.</span>
               </h1>
               <p className="max-w-md text-xs leading-relaxed text-slate-300 xl:text-sm">
-                Strictly restricted to verified university students, department
-                faculty, and campus gate security patrol.
+                Sign in with your personal or university email to access campus
+                rides, spare-helmet pooling, and gate passes.
               </p>
             </div>
 
-            {/* 3D gate-pass stack: the product, in the visitor's hand */}
             <div className="scene-3d relative flex h-[210px] items-center justify-center">
               <div className="scene-3d__stack relative h-[170px] w-[248px]">
                 <div className="scene-3d__layer scene-3d__layer--back absolute inset-0 rounded-xl border border-white/10 bg-white/[0.05]" />
@@ -985,7 +998,7 @@ export const AuthPage: React.FC = () => {
                       required
                       value={signInIdentifier}
                       onChange={(e) => setSignInIdentifier(e.target.value)}
-                      placeholder="name@amrapali.ac.in"
+                      placeholder="you@gmail.com or name@amrapali.ac.in"
                       className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3.5 font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:border-white/10 dark:bg-[#090D16] dark:text-white"
                     />
                   </div>
@@ -1084,7 +1097,7 @@ export const AuthPage: React.FC = () => {
                       d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
                     />
                   </svg>
-                  <span>Continue with University Google Workspace (.edu)</span>
+                  <span>Continue with Google</span>
                 </button>
 
                 {pendingConfirmEmail && (
@@ -1117,6 +1130,7 @@ export const AuthPage: React.FC = () => {
                     </span>
                     <div className="grid grid-cols-3 gap-2">
                       <PlayfulButton
+                        type="button"
                         variant="ghost"
                         size="sm"
                         fullWidth
@@ -1126,6 +1140,7 @@ export const AuthPage: React.FC = () => {
                         Student
                       </PlayfulButton>
                       <PlayfulButton
+                        type="button"
                         variant="ghost"
                         size="sm"
                         fullWidth
@@ -1135,6 +1150,7 @@ export const AuthPage: React.FC = () => {
                         Driver
                       </PlayfulButton>
                       <PlayfulButton
+                        type="button"
                         variant="ghost"
                         size="sm"
                         fullWidth
@@ -1167,20 +1183,14 @@ export const AuthPage: React.FC = () => {
                   </div>
 
                   <div>
-                    <div className="mb-1 flex items-center justify-between">
-                      <label className="block font-bold text-slate-700 dark:text-slate-300">
-                        University Roll No.
-                      </label>
-                      <span className="text-[10px] text-slate-400">
-                        {CAMPUS_CONFIG.rollNumberHint}
-                      </span>
-                    </div>
+                    <label className="mb-1 block font-bold text-slate-700 dark:text-slate-300">
+                      ID / Roll No. <span className="font-normal text-slate-400">(optional)</span>
+                    </label>
                     <input
                       type="text"
-                      required
                       value={signUpRoll}
                       onChange={(e) => setSignUpRoll(e.target.value)}
-                      placeholder="21151042"
+                      placeholder="e.g. 21151042"
                       className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 font-mono font-bold uppercase text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:border-white/10 dark:bg-[#090D16] dark:text-white"
                     />
                   </div>
@@ -1189,12 +1199,11 @@ export const AuthPage: React.FC = () => {
                 <div>
                   <div className="mb-1 flex items-center justify-between">
                     <label className="font-bold text-slate-700 dark:text-slate-300">
-                      Official College Email
+                      Email Address (Personal or College)
                     </label>
                     {isCampusEmail && (
                       <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
                         <CheckCircle2 className="h-3.5 w-3.5" /> Campus Domain
-                        Verified
                       </span>
                     )}
                   </div>
@@ -1205,7 +1214,7 @@ export const AuthPage: React.FC = () => {
                       required
                       value={signUpEmail}
                       onChange={(e) => setSignUpEmail(e.target.value)}
-                      placeholder="student@amrapali.ac.in"
+                      placeholder="you@gmail.com"
                       className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:border-white/10 dark:bg-[#090D16] dark:text-white"
                     />
                   </div>
@@ -1239,11 +1248,10 @@ export const AuthPage: React.FC = () => {
 
                   <div>
                     <label className="mb-1 block font-bold text-slate-700 dark:text-slate-300">
-                      Mobile Number
+                      Mobile Number <span className="font-normal text-slate-400">(optional)</span>
                     </label>
                     <input
                       type="tel"
-                      required
                       value={signUpPhone}
                       onChange={(e) => setSignUpPhone(e.target.value)}
                       placeholder="+91 98765 43210"
@@ -1339,10 +1347,35 @@ export const AuthPage: React.FC = () => {
                   className="btn-shimmer active:scale-98 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-500 text-xs font-extrabold text-slate-950 shadow-lg shadow-emerald-500/20 transition-all hover:bg-emerald-400 disabled:cursor-wait disabled:opacity-70 sm:text-sm"
                 >
                   <span>
-                    {isSubmitting
-                      ? 'Creating account…'
-                      : 'Send Campus OTP & Create Account'}
+                    {isSubmitting ? 'Creating account…' : 'Create Account'}
                   </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleGoogleSignIn}
+                  disabled={isSubmitting}
+                  className="flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-wait disabled:opacity-70 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
+                >
+                  <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      fill="#4285F4"
+                      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                    />
+                    <path
+                      fill="#34A853"
+                      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                    />
+                    <path
+                      fill="#FBBC05"
+                      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+                    />
+                    <path
+                      fill="#EA4335"
+                      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+                    />
+                  </svg>
+                  <span>Continue with Google</span>
                 </button>
               </form>
             )}
@@ -1358,7 +1391,7 @@ export const AuthPage: React.FC = () => {
 
                 <div className="space-y-1">
                   <h3 className="font-display text-lg font-extrabold text-slate-900 dark:text-white">
-                    Verify Campus Identity
+                    Verify Identity
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     Enter the 6-digit verification code sent to <br />
@@ -1411,7 +1444,7 @@ export const AuthPage: React.FC = () => {
                         type="button"
                         onClick={() => {
                           setOtpTimerSec(45);
-                          addToast('New OTP dispatched to college email.', 'info');
+                          addToast('New OTP dispatched to email.', 'info');
                         }}
                         className="flex cursor-pointer items-center gap-1 font-bold text-emerald-600 hover:underline"
                       >

@@ -1,10 +1,11 @@
 import React, { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowDown, Clock, Navigation, QrCode, Sparkles } from 'lucide-react';
+import { ArrowDown, Clock, Compass, Navigation, QrCode, Sparkles } from 'lucide-react';
 import { useBuggyRide } from '../../context/useBuggyRide';
 import { ThreeDBuggyStage } from '../ThreeDBuggyStage';
 import { QuickRideSearchCard } from './QuickRideSearchCard';
+import { PlayfulButton } from '../PlayfulButton';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -108,10 +109,7 @@ export const HeroSection: React.FC = () => {
           </div>
 
           <div className="space-y-1">
-            <h1
-              className="hero-stagger text-4xl font-bold leading-[1.02] tracking-[-0.03em] sm:text-5xl lg:text-[56px]"
-              style={{ fontFamily: "'Space Grotesk', sans-serif" }}
-            >
+            <h1 className="hero-stagger font-display text-4xl font-bold leading-[1.02] tracking-[-0.03em] sm:text-5xl lg:text-[56px]">
               <span className="block text-white">Going the same way?</span>
               <span className="block text-white">
                 Share the{' '}
@@ -136,14 +134,22 @@ export const HeroSection: React.FC = () => {
           </div>
 
           <div className="hero-stagger flex flex-wrap gap-3.5 pt-1">
-            <button
-              type="button"
-              onClick={() => setActiveTab('gate-pass')}
-              className="btn-shimmer flex cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-white/10 px-7 py-3.5 text-sm font-bold text-white backdrop-blur-md transition-all hover:scale-105 hover:bg-white/15 active:scale-95"
+            <PlayfulButton
+              variant="emerald"
+              size="lg"
+              onClick={() => setActiveTab('find-rides')}
             >
-              <Clock className="h-4 w-4 text-amber-400" />
-              <span>{isHi ? 'गेट पास लें' : 'Get Gate Pass'}</span>
-            </button>
+              <Compass className="h-4 w-4 transition-transform duration-300 group-hover:rotate-45" />
+              <span>{isHi ? 'राइड खोजें' : 'Explore Live Rides'}</span>
+            </PlayfulButton>
+            <PlayfulButton
+              variant="glass"
+              size="lg"
+              onClick={() => setActiveTab('gate-pass')}
+            >
+              <Clock className="h-4 w-4 text-amber-400 transition-transform duration-300 group-hover:-rotate-12" />
+              <span>{isHi ? 'गेट पास लें' : 'Get 15-Min Gate Pass'}</span>
+            </PlayfulButton>
           </div>
         </div>
 
@@ -155,7 +161,7 @@ export const HeroSection: React.FC = () => {
             ref={passCardRef}
             type="button"
             onClick={() => setActiveTab('gate-pass')}
-            className="story-float-card absolute left-0 top-2 z-30 hidden w-48 cursor-pointer flex-col gap-1 rounded-2xl border border-emerald-400/35 border-t-white/20 bg-[#111827]/90 p-3 text-left shadow-[0_16px_40px_rgba(16,185,129,0.28)] backdrop-blur-xl transition-transform hover:scale-105 sm:flex"
+            className="story-float-card absolute left-0 top-2 z-30 hidden w-48 cursor-pointer flex-col gap-1 rounded-2xl border border-emerald-400/35 border-t-white/20 bg-[#111827]/90 p-3 text-left shadow-[0_16px_40px_rgba(16,185,129,0.28)] backdrop-blur-xl transition-transform active:scale-95 sm:flex"
           >
             <div className="flex items-center justify-between tabular-telemetry text-[10px] font-bold text-amber-300">
               <span>{activeGatePass?.id || 'GP-8492'}</span>

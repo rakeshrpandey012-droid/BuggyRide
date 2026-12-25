@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import { useBuggyRide } from '../context/useBuggyRide';
 import {
   Sun,
@@ -207,7 +208,7 @@ export const Navbar: React.FC = () => {
             <button
               type="button"
               onClick={cancelSos}
-              className="shrink-0 cursor-pointer rounded-full bg-white px-3.5 py-1 text-xs font-bold text-red-600 shadow transition-all hover:bg-red-50"
+              className="shrink-0 cursor-pointer rounded-full bg-white px-3.5 py-1 text-xs font-bold text-red-600 shadow transition-colors hover:bg-red-50"
             >
               Cancel SOS
             </button>
@@ -224,7 +225,7 @@ export const Navbar: React.FC = () => {
               onClick={() => setActiveTab('home')}
               className="group flex cursor-pointer items-center gap-2 text-left"
             >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-[#0F172A] shadow-sm transition-transform group-hover:scale-105 dark:border-emerald-400/20 dark:bg-[#111827]">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-[#0F172A] shadow-sm transition-transform group-hover:-rotate-6 group-active:scale-95 dark:border-emerald-400/20 dark:bg-[#111827]">
                 <svg
                   width="20"
                   height="20"
@@ -299,9 +300,10 @@ export const Navbar: React.FC = () => {
                         pill: 'bg-emerald-100/90 dark:bg-emerald-400/15 ring-1 ring-emerald-500/25',
                       };
               return (
-                <button
+                <motion.button
                   key={item.id}
                   type="button"
+                  whileTap={{ scale: 0.97 }}
                   onClick={() => {
                     if (item.anchor) {
                       navigateToAnchor(item.anchor);
@@ -316,8 +318,10 @@ export const Navbar: React.FC = () => {
                   }`}
                 >
                   {isActive && (
-                    <span
-                      className={`absolute inset-0 rounded-full ${activeTone.pill} transition-all duration-200`}
+                    <motion.span
+                      layoutId="navbar-active-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className={`absolute inset-0 rounded-full ${activeTone.pill}`}
                     />
                   )}
                   {item.chapter && (
@@ -346,7 +350,7 @@ export const Navbar: React.FC = () => {
                   {item.alert && (
                     <span className="relative z-10 h-2 w-2 animate-ping rounded-full bg-red-500" />
                   )}
-                </button>
+                </motion.button>
               );
             })}
           </nav>
@@ -357,7 +361,7 @@ export const Navbar: React.FC = () => {
               type="button"
               onClick={() => setLanguage(language === 'en' ? 'hi' : 'en')}
               title={isHi ? 'Switch to English' : 'हिंदी में बदलें'}
-              className="hidden shrink-0 cursor-pointer items-center gap-1 rounded-full border border-slate-200/80 bg-white/90 px-2 py-1 text-[10.5px] font-bold text-[#0F172A] transition-all hover:border-emerald-500 dark:border-white/10 dark:bg-[#111827] dark:text-[#F8FAFC] sm:inline-flex"
+              className="hidden shrink-0 cursor-pointer items-center gap-1 rounded-full border border-slate-200/80 bg-white/90 px-2 py-1 text-[10.5px] font-bold text-[#0F172A] transition-colors hover:border-emerald-500 dark:border-white/10 dark:bg-[#111827] dark:text-[#F8FAFC] sm:inline-flex"
             >
               <span
                 className={

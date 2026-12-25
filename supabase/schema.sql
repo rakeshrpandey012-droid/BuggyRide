@@ -194,33 +194,66 @@ create table if not exists public.sos_alerts (
 
 alter table public.sos_alerts add column if not exists resolved_by text;
 
+-- Conflict-safe auth trigger supporting both personal and university emails
 create or replace function public.handle_new_auth_user()
 returns trigger
 language plpgsql
 security definer
 set search_path = public, pg_temp
 as $$
+declare
+  v_name text;
+  v_base_roll text;
+  v_final_roll text;
+  v_role text;
 begin
+  v_name := coalesce(
+    nullif(trim(new.raw_user_meta_data ->> 'full_name'), ''),
+    nullif(trim(new.raw_user_meta_data ->> 'name'), ''),
+    split_part(coalesce(new.email, 'member'), '@', 1)
+  );
+
+  v_base_roll := upper(coalesce(
+    nullif(trim(new.raw_user_meta_data ->> 'roll_no'), ''),
+    nullif(trim(new.raw_user_meta_data ->> 'roll_or_id'), ''),
+    'USER-' || substr(new.id::text, 1, 8)
+  ));
+
+  -- Avoid unique constraint violation if a roll_no is already taken
+  if exists (select 1 from public.profiles where roll_no = v_base_roll and id <> new.id::text) then
+    v_final_roll := v_base_roll || '-' || upper(substr(new.id::text, 1, 4));
+  else
+    v_final_roll := v_base_roll;
+  end if;
+
+  v_role := case
+    when lower(coalesce(new.raw_user_meta_data ->> 'role', '')) = 'driver' then 'driver'
+    when lower(coalesce(new.raw_user_meta_data ->> 'role', '')) = 'commuter' then 'commuter'
+    else 'student'
+  end;
+
   insert into public.profiles (
     id, name, full_name, roll_no, roll_or_id, email, phone, role, department, vehicle_plate, spare_helmets, avatar_url
   ) values (
     new.id::text,
-    coalesce(new.raw_user_meta_data ->> 'name', new.raw_user_meta_data ->> 'full_name', 'Campus Student'),
-    coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name', 'Campus Student'),
-    coalesce(new.raw_user_meta_data ->> 'roll_no', 'STUDENT-' || upper(substr(new.id::text, 1, 8))),
-    coalesce(new.raw_user_meta_data ->> 'roll_no', 'STUDENT-' || upper(substr(new.id::text, 1, 8))),
-    new.email,
+    v_name,
+    v_name,
+    v_final_roll,
+    v_final_roll,
+    lower(new.email),
     coalesce(new.raw_user_meta_data ->> 'phone', ''),
-    case
-      when lower(coalesce(new.raw_user_meta_data ->> 'role', '')) = 'driver' then 'driver'
-      else 'student'
-    end,
+    v_role,
     coalesce(new.raw_user_meta_data ->> 'department', ''),
-    coalesce(new.raw_user_meta_data ->> 'vehicle_plate', 'UK-04-'),
+    coalesce(nullif(trim(new.raw_user_meta_data ->> 'vehicle_plate'), ''), 'UK-04-'),
     case when lower(coalesce(new.raw_user_meta_data ->> 'has_spare_helmet', 'false')) = 'true' then 1 else 0 end,
     new.raw_user_meta_data ->> 'avatar_url'
   )
-  on conflict (id) do nothing;
+  on conflict (id) do update set
+    email = excluded.email,
+    name = coalesce(nullif(excluded.name, ''), public.profiles.name),
+    full_name = coalesce(nullif(excluded.full_name, ''), public.profiles.full_name),
+    updated_at = now();
+
   return new;
 end;
 $$;
@@ -351,10 +384,12 @@ drop policy if exists "Profiles visible to owner and campus staff" on public.pro
 create policy "Profiles visible to owner and campus staff"
   on public.profiles for select to authenticated
   using (id = auth.uid()::text or public.has_campus_role(array['guard', 'admin']));
+
 drop policy if exists "Users create their own profile" on public.profiles;
 create policy "Users create their own profile"
   on public.profiles for insert to authenticated
-  with check (id = auth.uid()::text and role in ('commuter', 'student'));
+  with check (id = auth.uid()::text and role in ('commuter', 'student', 'driver'));
+
 drop policy if exists "Users update their own profile" on public.profiles;
 create policy "Users update their own profile"
   on public.profiles for update to authenticated

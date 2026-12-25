@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { ArrowRight, BatteryCharging, MapPin, ShieldCheck, Users } from 'lucide-react';
 import { VEHICLE_OPTIONS } from '../data/vehicleOptions';
-import { AnimatedVehicleIllustration, type VehicleIllustrationKind } from './AnimatedVehicleIllustration';
+import { type VehicleIllustrationKind } from './AnimatedVehicleIllustration';
+import { ThreeDVehicleShowcase } from './ThreeDVehicleShowcase';
 
 const SHOWCASE_VEHICLES = [
   {
@@ -66,15 +67,14 @@ export const AnimatedVehicleFleet: React.FC<AnimatedVehicleFleetProps> = ({
   return (
     <section className="fleet-showcase grid gap-6 overflow-hidden rounded-[1.75rem] border border-emerald-500/20 bg-[#09140f] p-4 text-white shadow-[0_24px_70px_rgba(0,0,0,.32)] sm:p-6 lg:grid-cols-[1.05fr_.95fr] lg:items-center">
       <div className="relative min-w-0">
-        <AnimatedVehicleIllustration
+        <ThreeDVehicleShowcase
           key={selected.type}
           type={selected.type}
-          spareHelmet={selected.type === 'bike'}
-          className="h-[230px] rounded-2xl border border-white/10 sm:h-[300px]"
+          className="h-[250px] w-full rounded-2xl border border-white/10 sm:h-[320px]"
         />
         <div className="pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-300/25 bg-[#08130e]/75 px-3 py-1.5 font-mono text-[9px] font-bold tracking-[.12em] text-emerald-200 backdrop-blur-md">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 shadow-[0_0_10px_#34d399]" />
-          HALDWANI CAMPUS FLEET
+          3D LIVE FLEET · DRAG TO ROTATE
         </div>
         <div className="pointer-events-none absolute bottom-3 right-3 rounded-full border border-white/10 bg-[#08130e]/80 px-3 py-1.5 font-mono text-[9px] font-semibold text-slate-200 backdrop-blur-md">
           {selected.capacity}
